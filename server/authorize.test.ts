@@ -53,7 +53,7 @@ test('authorize accepts only strictly formatted, valid HS256 bearer tokens', asy
 
       for (const authorization of credentials) {
         const response = await request(authorization);
-        assert.equal(response.status, 401, authorization);
+        assert.equal(response.status, 401, String(authorization));
         assert.deepEqual(await response.json(), { success: false, message: 'Invalid token' });
       }
       assert.equal(protectedHandlerCalls, initialCalls);
