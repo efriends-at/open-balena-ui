@@ -9,6 +9,8 @@ on:
     paths-ignore:
       - ".github/dependabot.yml"
       - ".github/workflows/codeql.yml"
+  # manual image builds from the Actions tab
+  workflow_dispatch:
   pull_request:
     branches-ignore:
       - 'renovate/3rd-party**'
