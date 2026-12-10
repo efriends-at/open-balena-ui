@@ -16,6 +16,12 @@ if (typeof globalThis.Buffer === 'undefined') {
   (globalThis as typeof globalThis & { Buffer: typeof Buffer }).Buffer = Buffer;
 }
 
+// The app used hash URLs (/#/device/1/show) before; keep old bookmarks and links working by turning the
+// hash route into the path (also /devices/<uuid>/summary#/device/1/show -> /device/1/show).
+if (window.location.hash.startsWith('#/')) {
+  window.history.replaceState(window.history.state, '', window.location.hash.slice(1));
+}
+
 const container = document.getElementById('root');
 
 if (!container) {

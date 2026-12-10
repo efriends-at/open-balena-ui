@@ -5,7 +5,7 @@ import CodeIcon from '@mui/icons-material/Code';
 export const EnvVarButton: React.FC<ButtonProps & { resource: string; record: any; label?: string }> = (props) => {
   return (
     <Button
-      href={`/#/${props.resource}%20environment%20variable?filter={"${props.resource}":${props.record['id']}}`}
+      href={`/${props.resource}%20environment%20variable?filter={"${props.resource}":${props.record['id']}}`}
       {...props}
     >
       <CodeIcon />

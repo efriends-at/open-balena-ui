@@ -26,7 +26,7 @@ import VpnKeyIcon from '@mui/icons-material/VpnKey';
 import SystemUpdateAltIcon from '@mui/icons-material/SystemUpdateAlt';
 import * as React from 'react';
 import { Admin, CustomRoutes, Layout, Resource, fetchUtils } from 'react-admin';
-import { Navigate, Route, useParams } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, useParams } from 'react-router-dom';
 import type { Options } from 'ra-core';
 import openbalenaAuthProvider from './authProvider/openbalenaAuthProvider';
 import apiKey from './components/apiKey';
@@ -60,7 +60,7 @@ import serviceLabel from './components/serviceLabel';
 import user from './components/user';
 import userKey from './components/userKey';
 import balenaOs from './components/balenaOs';
-import DeviceDashboard from './dashboards/device';
+import DeviceDashboard, { DeviceByUuid, deviceUrl } from './dashboards/device';
 import MainDashboard from './dashboards/main';
 import openBalenaDataProvider from './dataProvider/openBalenaDataProvider';
 import TreeMenu from './ui/TreeMenu';
@@ -86,20 +86,24 @@ const dataProvider = openBalenaDataProvider(
 
 const deviceTypeAliasVer = versions.optionalResource('deviceTypeAlias', environment.REACT_APP_OPEN_BALENA_API_VERSION);
 
+// Path URLs (not #/...) so device links follow the balena convention /devices/<uuid>/summary.
+// Old #/ links are rewritten to paths in index.tsx before the router starts.
 const App: React.FC = () => (
-  <ThemeModeProvider>
-    <OpenBalenaAdmin />
-  </ThemeModeProvider>
+  <BrowserRouter>
+    <ThemeModeProvider>
+      <OpenBalenaAdmin />
+    </ThemeModeProvider>
+  </BrowserRouter>
 );
 
-const NavigateToDevice: React.FC = () => {
+const NavigateToDeviceSummary: React.FC = () => {
   const { uuid } = useParams<{ uuid?: string }>();
-  const targetUuid = uuid ?? '';
-  return <Navigate to={`/#/device/0/show?uuid=${targetUuid}`} replace />;
+  return <Navigate to={uuid ? deviceUrl(uuid) : '/device'} replace />;
 };
 
 const customRoutes: React.ReactElement[] = [
-  <Route key='custom-route-device-summary' path='/devices/:uuid/summary' element={<NavigateToDevice />} />,
+  <Route key='custom-route-device-summary' path='/devices/:uuid/summary/*' element={<DeviceByUuid />} />,
+  <Route key='custom-route-device' path='/devices/:uuid' element={<NavigateToDeviceSummary />} />,
 ];
 
 const treeLayout: React.FC<React.ComponentProps<typeof Layout>> = (props) => {

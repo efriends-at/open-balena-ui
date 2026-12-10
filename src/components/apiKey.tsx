@@ -79,7 +79,7 @@ const ActorField: React.FC<ActorFieldProps> = ({ record, link = true }) => {
             const actorName = username ?? appName ?? deviceName ?? 'Unknown';
             const actorType = username ? 'User' : appName ? 'Fleet' : 'Device';
             const actorRecordType = username ? 'user' : appName ? 'application' : 'device';
-            const actorLink = `/#/${actorRecordType}/${id}`;
+            const actorLink = `/${actorRecordType}/${id}`;
 
             setActorRecord({
               actorName,

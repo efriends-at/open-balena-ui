@@ -45,16 +45,16 @@ const Banner: React.FC = () => {
           <CardActions sx={styles.actionCard}>
             <Button
               variant='contained'
-              href='#/organization'
+              href='/organization'
               style={{ minWidth: '120px' }}
               startIcon={<CorporateFareIcon />}
             >
               Orgs
             </Button>
-            <Button variant='contained' href='#/user' style={{ minWidth: '120px' }} startIcon={<PersonIcon />}>
+            <Button variant='contained' href='/user' style={{ minWidth: '120px' }} startIcon={<PersonIcon />}>
               Users
             </Button>
-            <Button variant='contained' href='#/api%20key' style={{ minWidth: '120px' }} startIcon={<KeyIcon />}>
+            <Button variant='contained' href='/api%20key' style={{ minWidth: '120px' }} startIcon={<KeyIcon />}>
               API Keys
             </Button>
           </CardActions>

@@ -127,7 +127,7 @@ const TreeMenu: React.FC<TreeMenuProps> = (props) => {
       : accessContext?.enforcementEnabled
         ? 'RBAC'
         : 'Legacy';
-  const pathname = window.location.hash;
+  const pathname = window.location.pathname;
   let allResources = useResourceDefinitions();
   const resources = Object.keys(allResources)
     .map((name) => allResources[name])
@@ -231,7 +231,7 @@ const TreeMenu: React.FC<TreeMenuProps> = (props) => {
     if (isParent(resource)) {
       initialExpansionState[resource.name] = false;
     } else if (
-      pathname.startsWith(`#/${encodeURIComponent(resource.name)}`) &&
+      pathname.startsWith(`/${encodeURIComponent(resource.name)}`) &&
       resource?.options?.hasOwnProperty?.('menuParent')
     ) {
       parentActiveResName = resource.options.menuParent;

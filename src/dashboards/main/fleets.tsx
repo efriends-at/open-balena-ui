@@ -181,7 +181,7 @@ export const FleetCards: React.FC = () => (
                       </CardContent>
                       <CardActions sx={{ paddingTop: '0px', paddingBottom: '4px' }}>
                         <Button
-                          href={`/#/device?filter={"belongs to-application": ${record['id']}}`}
+                          href={`/device?filter={"belongs to-application": ${record['id']}}`}
                           size='small'
                           variant='outlined'
                           style={{ minWidth: '0' }}
@@ -190,7 +190,7 @@ export const FleetCards: React.FC = () => (
                         </Button>
 
                         <Button
-                          href={`/#/device/create?source={"belongs to-application": ${record['id']}}`}
+                          href={`/device/create?source={"belongs to-application": ${record['id']}}`}
                           size='small'
                           variant='outlined'
                           style={{ minWidth: '0' }}
