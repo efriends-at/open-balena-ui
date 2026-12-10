@@ -62,6 +62,7 @@ import userKey from './components/userKey';
 import balenaOs from './components/balenaOs';
 import DeviceDashboard, { DeviceByUuid, deviceUrl } from './dashboards/device';
 import MainDashboard from './dashboards/main';
+import CliLogin from './dashboards/cliLogin';
 import openBalenaDataProvider from './dataProvider/openBalenaDataProvider';
 import TreeMenu from './ui/TreeMenu';
 import versions from './versions';
@@ -106,6 +107,12 @@ const customRoutes: React.ReactElement[] = [
   <Route key='custom-route-device' path='/devices/:uuid' element={<NavigateToDeviceSummary />} />,
 ];
 
+// Without the admin layout; the page checks the login itself (react-admin renders layout-less custom
+// routes before its auth check).
+const customRoutesWithoutLayout: React.ReactElement[] = [
+  <Route key='custom-route-cli-login' path='/login/cli/*' element={<CliLogin />} />,
+];
+
 const treeLayout: React.FC<React.ComponentProps<typeof Layout>> = (props) => {
   return (
     <>
@@ -129,6 +136,7 @@ const OpenBalenaAdmin: React.FC = () => {
       layout={treeLayout}
       theme={theme}
     >
+      <CustomRoutes noLayout>{customRoutesWithoutLayout}</CustomRoutes>
       <CustomRoutes>{customRoutes}</CustomRoutes>
       <Resource name='menu-access' icon={SecurityIcon} options={{ label: 'Access', isMenuParent: true }} />
       <Resource
