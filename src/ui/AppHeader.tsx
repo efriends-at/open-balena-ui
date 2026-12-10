@@ -1,14 +1,8 @@
-import {
-  AppBar as RaAppBar,
-  AppBarProps,
-  LoadingIndicator,
-  SidebarToggleButton,
-  TitlePortal,
-  UserMenu,
-} from 'react-admin';
+import { AppBar as RaAppBar, AppBarProps, SidebarToggleButton, TitlePortal, UserMenu } from 'react-admin';
 import { Box, Toolbar, Typography } from '@mui/material';
 import React from 'react';
 import ThemePreferenceToggle from './ThemePreferenceToggle';
+import QuietLoadingIndicator from './QuietLoadingIndicator';
 
 const AppHeader: React.FC<AppBarProps> = ({ userMenu, ...rest }) => {
   const resolvedUserMenu = userMenu === false ? null : React.isValidElement(userMenu) ? userMenu : <UserMenu />;
@@ -42,7 +36,7 @@ const AppHeader: React.FC<AppBarProps> = ({ userMenu, ...rest }) => {
             ml: 2,
           }}
         >
-          <LoadingIndicator sx={{ color: 'inherit' }} />
+          <QuietLoadingIndicator sx={{ color: 'inherit' }} />
           <ThemePreferenceToggle />
           {resolvedUserMenu}
         </Box>
