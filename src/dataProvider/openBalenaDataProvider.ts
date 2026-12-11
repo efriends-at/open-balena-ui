@@ -4,6 +4,8 @@ import createODataDataProvider, { ODATA_RESOURCES, type HttpClient } from './oda
 import versions from '../versions';
 import { withPermissionHints } from './httpClient';
 import { DeviceSnapshots } from '../lib/deviceSnapshots';
+import { expandGenericFilter } from '../lib/genericFilter';
+import { expandFleetTypeFilter } from '../lib/fleetType';
 
 export type BalenaOsSyncMode = 'all' | 'latest-and-in-use' | 'newer-and-in-use' | 'in-use' | 'single';
 
@@ -178,6 +180,17 @@ export const openBalenaDataProvider = (
       `Resource "${resource}" has no data-provider route. Add it explicitly to the OData or direct database allowlist.`,
     );
   };
+  // generic list conditions ("Filter" button) in the syntax of the resource's backend
+  const withExpandedFilter = <P extends { filter?: any }>(resource: string, params: P): P =>
+    params.filter
+      ? {
+          ...params,
+          filter: expandFleetTypeFilter(
+            expandGenericFilter(params.filter, DIRECT_DB_RESOURCES.has(resource) ? 'postgrest' : 'odata'),
+            resource,
+          ),
+        }
+      : params;
   const sanitizeUpdateData = (resource: string, data: Record<string, unknown>): Record<string, unknown> => {
     const sanitized = { ...data };
     if (resource === 'user') {
@@ -281,7 +294,8 @@ export const openBalenaDataProvider = (
       const { json } = await httpClient('/admin-db/actions/access-context', { signal });
       return json as AdminAccessContext;
     },
-    getList: async (resource, params) => {
+    getList: async (resource, rawParams) => {
+      const params = withExpandedFilter(resource, rawParams);
       // Projected lists are not authoritative device snapshots.
       const request = resource === 'device' && !params.filter?.['select@'] ? deviceSnapshots.begin() : undefined;
       const result = await route(resource).getList(resource, params);
@@ -303,7 +317,8 @@ export const openBalenaDataProvider = (
         ? { ...result, data: deviceSnapshots.reconcile(result.data, request) }
         : result;
     },
-    getManyReference: async (resource, params) => route(resource).getManyReference(resource, params),
+    getManyReference: async (resource, params) =>
+      route(resource).getManyReference(resource, withExpandedFilter(resource, params)),
     create: async (resource, params) => {
       if (resource === 'user') {
         const { json } = await httpClient('/admin-db/actions/create-user', {

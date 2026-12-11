@@ -2,10 +2,12 @@
 //
 // A fleet environment variable can be overridden per device (device environment variable) and
 // per device + service (device service environment variable); a fleet configuration variable per
-// device (device config variable); a fleet tag by a device tag with the same key. These helpers
-// count and load such overrides for one fleet.
+// device (device config variable); a fleet tag by a device tag with the same key; a fleet service
+// variable (service environment variable) per device (device environment variable, which applies
+// to all services) and per device + that service (device service environment variable). These
+// helpers count, load and delete such overrides for one fleet (and one service for 'service').
 
-export type FleetVarKind = 'env' | 'config' | 'tag';
+export type FleetVarKind = 'env' | 'config' | 'tag' | 'service';
 
 /** Fleet-level resource and its name field for each kind. */
 export const fleetResource = (kind: FleetVarKind): { resource: string; nameField: string } =>
@@ -13,7 +15,12 @@ export const fleetResource = (kind: FleetVarKind): { resource: string; nameField
     ? { resource: 'application tag', nameField: 'tag key' }
     : kind === 'config'
       ? { resource: 'application config variable', nameField: 'name' }
-      : { resource: 'application environment variable', nameField: 'name' };
+      : kind === 'service'
+        ? { resource: 'service environment variable', nameField: 'name' }
+        : { resource: 'application environment variable', nameField: 'name' };
+
+/** Whether overrides of this kind can be limited to one service (the dialog shows a service column). */
+export const hasServiceColumn = (kind: FleetVarKind) => kind === 'env' || kind === 'service';
 
 export interface VarOverride {
   /** `${resource}:${id}` - unique across the merged resources */
@@ -33,8 +40,8 @@ interface Source {
   resource: string;
   /** field holding the variable name / tag key */
   nameField: string;
-  /** filter for overrides of `name` (or of every name) in fleet `fleetId` */
-  filter: (fleetId: number, name?: string) => Record<string, unknown>;
+  /** filter for overrides of `name` (or of every name) in fleet `fleetId` (and service `serviceId`) */
+  filter: (fleetId: number, name?: string, serviceId?: number) => Record<string, unknown>;
   perService: boolean;
 }
 
@@ -52,18 +59,32 @@ export const overrideSources = (kind: FleetVarKind): Source[] =>
     ? [perDevice('device tag', 'tag key')]
     : kind === 'config'
       ? [perDevice('device config variable')]
-      : [
-          perDevice('device environment variable'),
-          {
-            resource: 'device service environment variable',
-            nameField: 'name',
-            filter: (fleetId, name) => ({
-              ...(name ? { name } : {}),
-              'service install@any': { 'device/belongs to-application': fleetId },
-            }),
-            perService: true,
-          },
-        ];
+      : kind === 'service'
+        ? [
+            perDevice('device environment variable'),
+            {
+              resource: 'device service environment variable',
+              nameField: 'name',
+              // the service belongs to the fleet, so the service install pins both
+              filter: (_fleetId, name, serviceId) => ({
+                ...(name ? { name } : {}),
+                'service install@any': { 'installs-service': serviceId ?? -1 },
+              }),
+              perService: true,
+            },
+          ]
+        : [
+            perDevice('device environment variable'),
+            {
+              resource: 'device service environment variable',
+              nameField: 'name',
+              filter: (fleetId, name) => ({
+                ...(name ? { name } : {}),
+                'service install@any': { 'device/belongs to-application': fleetId },
+              }),
+              perService: true,
+            },
+          ];
 
 /** Minimal data provider surface used here (react-admin's DataProvider fits). */
 export interface OverridesDataProvider {
@@ -76,6 +97,7 @@ export interface OverridesDataProvider {
     },
   ) => Promise<{ data: any[]; total?: number }>;
   getMany: (resource: string, params: { ids: any[] }) => Promise<{ data: any[] }>;
+  delete: (resource: string, params: { id: any; previousData?: any }) => Promise<{ data: any }>;
 }
 
 const PAGE = 1000;
@@ -87,7 +109,7 @@ const chunks = <T>(items: T[], size: number): T[][] => {
   return out;
 };
 
-const refId = (value: unknown): number | undefined => {
+export const refId = (value: unknown): number | undefined => {
   if (typeof value === 'number') return value;
   if (Array.isArray(value)) return refId(value[0]);
   if (value && typeof value === 'object' && 'id' in (value as any)) return refId((value as any).id);
@@ -124,13 +146,14 @@ export const countOverrides = async (
   kind: FleetVarKind,
   fleetId: number,
   name: string,
+  serviceId?: number,
 ): Promise<number> => {
   const totals = await Promise.all(
     overrideSources(kind).map(async (source) => {
       const { total } = await dp.getList(source.resource, {
         pagination: { page: 1, perPage: 1 },
         sort: { field: 'id', order: 'ASC' },
-        filter: source.filter(fleetId, name),
+        filter: source.filter(fleetId, name, serviceId),
       });
       return total ?? 0;
     }),
@@ -144,10 +167,11 @@ export const loadOverrides = async (
   kind: FleetVarKind,
   fleetId: number,
   name?: string,
+  serviceId?: number,
 ): Promise<VarOverride[]> => {
   const result: VarOverride[] = [];
   for (const source of overrideSources(kind)) {
-    const rows = await getAll(dp, source.resource, source.filter(fleetId, name));
+    const rows = await getAll(dp, source.resource, source.filter(fleetId, name, serviceId));
     if (!rows.length) continue;
 
     let deviceOf: (row: any) => number | undefined = (row) => refId(row.device);
@@ -210,4 +234,51 @@ export const deviceOnlyVariables = (overrides: VarOverride[], fleetVarNames: Ite
     if (!fleetNames.has(o.name)) counts.set(o.name, (counts.get(o.name) ?? 0) + 1);
   }
   return new Map([...counts.entries()].sort(([a], [b]) => a.localeCompare(b)));
+};
+
+/** Deletes the device-level record behind an override (the fleet value applies again afterwards). */
+export const deleteOverride = (dp: OverridesDataProvider, override: VarOverride) =>
+  dp.delete(override.resource, { id: override.id, previousData: { id: override.id, value: override.value } });
+
+/**
+ * Query keys to refresh after an override was deleted: the override dialog/badge/device-only
+ * queries and react-admin's queries of the deleted resource (its lists on the device page).
+ */
+export const overrideQueryKeysToInvalidate = (override: Pick<VarOverride, 'resource'>): string[][] => [
+  ['var-overrides'],
+  ['var-overrides-count'],
+  ['var-overrides-device-only'],
+  [override.resource],
+];
+
+/** Text of the delete confirmation for one override. */
+export const deleteOverrideMessage = (override: VarOverride, kind: FleetVarKind): string => {
+  const what = kind === 'tag' ? 'tag' : 'variable';
+  const device = override.deviceName || `#${override.deviceId}`;
+  const scope = hasServiceColumn(kind)
+    ? override.serviceName
+      ? ` (service ${override.serviceName})`
+      : ' (all services)'
+    : '';
+  const fallback =
+    kind === 'tag'
+      ? 'Only the device tag is removed, the fleet tag stays.'
+      : 'The device then uses the fleet value (if any) again.';
+  return `Delete the ${what} ${override.name} = "${override.value}" on device ${device}${scope}? ${fallback}`;
+};
+
+export type OverrideSortField = 'deviceName' | 'deviceUuid' | 'serviceName' | 'name' | 'value';
+
+const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+
+/**
+ * Sorts overrides by one column (numbers inside values compare numerically, so 2 < 10); ties keep
+ * the device / name / service order of loadOverrides. "All services" (null) sorts first.
+ */
+export const sortOverrides = (rows: VarOverride[], field: OverrideSortField, order: 'asc' | 'desc'): VarOverride[] => {
+  const sign = order === 'asc' ? 1 : -1;
+  return rows
+    .map((row, index) => ({ row, index }))
+    .sort((a, b) => sign * collator.compare(a.row[field] ?? '', b.row[field] ?? '') || a.index - b.index)
+    .map(({ row }) => row);
 };

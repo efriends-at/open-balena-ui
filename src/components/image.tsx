@@ -3,7 +3,6 @@ import * as React from 'react';
 import {
   Datagrid,
   FunctionField,
-  List,
   ReferenceField,
   ReferenceManyField,
   SearchInput,
@@ -11,6 +10,7 @@ import {
   TextField,
 } from 'react-admin';
 import SemVerChip from '../ui/SemVerChip';
+import List from '../ui/AppList';
 
 const searchFilters = [<SearchInput key='search' source='status@ilike' alwaysOn />];
 
@@ -24,12 +24,7 @@ export const ImageList: React.FC = () => {
           <TextField source='service name' />
         </ReferenceField>
 
-        <ReferenceManyField
-          label='Release Rev.'
-          source='id'
-          reference='image-is part of-release'
-          target='image'
-        >
+        <ReferenceManyField label='Release Rev.' source='id' reference='image-is part of-release' target='image'>
           <SingleFieldList linkType={false}>
             <ReferenceField
               source='is part of-release'

@@ -60,6 +60,7 @@ export const DeviceConfigVarList: React.FC = () => {
 
         <FunctionField
           label='Value'
+          source='value'
           render={(record) => (
             <CopyChip
               title={record.value}

@@ -23,6 +23,7 @@ import CopyChip from '../ui/CopyChip';
 import JsonValueInput from '../ui/JsonValueInput';
 import Row from '../ui/Row';
 import VarNameInput from '../ui/VarNameInput';
+import { OverridesField } from '../ui/VarOverrides';
 
 const searchFilters = [<SearchInput key='search' source='#name,value,service/service name@ilike' alwaysOn />];
 
@@ -44,6 +45,7 @@ export const ServiceEnvVarList: React.FC = () => {
 
         <FunctionField
           label='Value'
+          source='value'
           render={(record) => (
             <CopyChip
               title={record.value}
@@ -51,6 +53,8 @@ export const ServiceEnvVarList: React.FC = () => {
             />
           )}
         />
+
+        <OverridesField kind='service' label='Overrides' />
 
         <Toolbar>
           <EditButton label='' size='small' variant='outlined' />

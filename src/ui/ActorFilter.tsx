@@ -1,6 +1,5 @@
 import Box from '@mui/material/Box';
 import FormControl from '@mui/material/FormControl';
-import InputLabel from '@mui/material/InputLabel';
 import MenuItem from '@mui/material/MenuItem';
 import Select from '@mui/material/Select';
 import * as React from 'react';
@@ -43,15 +42,24 @@ const ActorFilter: React.FC<ActorFilterProps> = ({
 
   const selectedTypeConfig = actorTypeOptions.find((opt) => opt.id === actorType);
 
+  // compact like the search box: placeholders instead of labels, one 32px line
   return (
-    <Box sx={{ display: 'flex', gap: 1, alignItems: 'flex-end' }}>
-      <FormControl size='small' sx={{ minWidth: 120 }}>
-        <InputLabel id='actor-type-label'>{label}</InputLabel>
+    <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
+      <FormControl size='small' sx={{ minWidth: 150 }}>
         <Select
           value={actorType}
-          label={label}
-          labelId='actor-type-label'
           size='small'
+          displayEmpty
+          inputProps={{ 'aria-label': label }}
+          renderValue={(value) =>
+            value ? (
+              (actorTypeOptions.find((opt) => opt.id === value)?.name ?? value)
+            ) : (
+              <Box component='span' sx={{ color: 'text.disabled' }}>
+                {label}
+              </Box>
+            )
+          }
           onChange={(e) => handleTypeChange(e.target.value as ActorType)}
         >
           <MenuItem value=''>
@@ -69,9 +77,11 @@ const ActorFilter: React.FC<ActorFilterProps> = ({
           <AutocompleteInput
             optionText={selectedTypeConfig.optionText}
             optionValue='actor'
-            label={`Select ${selectedTypeConfig.name}`}
+            label={false}
+            helperText={false}
             size='small'
-            sx={{ minWidth: 200 }}
+            TextFieldProps={{ placeholder: `Select ${selectedTypeConfig.name}`, hiddenLabel: true }}
+            sx={{ minWidth: 200, mt: 0 }}
             filterToQuery={(searchText) => ({
               [`${selectedTypeConfig.optionText}@ilike`]: searchText,
             })}
@@ -83,4 +93,3 @@ const ActorFilter: React.FC<ActorFilterProps> = ({
 };
 
 export default ActorFilter;
-

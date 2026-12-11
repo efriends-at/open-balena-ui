@@ -12,6 +12,8 @@ interface SemVerTextFieldProps extends TypographyProps {
   label?: string;
   sortable?: boolean;
   sortBy?: string;
+  /** field the generic filter uses for this column (read by the list's column model) */
+  filterSource?: string;
 }
 
 const SemVerTextField: React.FC<SemVerTextFieldProps> = ({
@@ -21,6 +23,7 @@ const SemVerTextField: React.FC<SemVerTextFieldProps> = ({
   label,
   sortable,
   sortBy,
+  filterSource: _filterSource,
   ...rest
 }) => {
   const translate = useTranslate();

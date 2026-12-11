@@ -1,6 +1,6 @@
 import * as React from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { Link, useDataProvider, useListContext, useRecordContext } from 'react-admin';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Confirm, Link, useDataProvider, useGetOne, useListContext, useNotify, useRecordContext } from 'react-admin';
 import {
   Alert,
   Box,
@@ -19,19 +19,28 @@ import {
   TableHead,
   TablePagination,
   TableRow,
+  TableSortLabel,
   TextField,
   Tooltip,
   Typography,
 } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
+import DeleteIcon from '@mui/icons-material/DeleteOutline';
 import DevicesIcon from '@mui/icons-material/Devices';
 import SearchIcon from '@mui/icons-material/Search';
 import CopyChip from './CopyChip';
 import {
   countOverrides,
+  deleteOverride,
+  deleteOverrideMessage,
   deviceOnlyVariables,
   fleetResource,
+  hasServiceColumn,
   loadOverrides,
+  overrideQueryKeysToInvalidate,
+  refId,
+  sortOverrides,
+  type OverrideSortField,
   type FleetVarKind,
   type OverridesDataProvider,
   type VarOverride,
@@ -57,24 +66,98 @@ export const OverridesBadge: React.FC<{ count: number; onClick: () => void }> = 
     </Tooltip>
   ) : null;
 
-/** List column for fleet env/config variables and fleet tags: number of device overrides of the row. */
+/**
+ * Fleet (and service) of a fleet-level record: fleet variables and tags carry `application`, fleet
+ * service variables carry `service` (whose fleet is looked up).
+ */
+const useOverrideScope = (kind: FleetVarKind, record?: Record<string, any>) => {
+  const serviceId = kind === 'service' ? refId(record?.service) : undefined;
+  const { data: service } = useGetOne('service', { id: serviceId }, { enabled: serviceId != null });
+  const fleetId = kind === 'service' ? refId(service?.application) : refId(record?.application);
+  return { fleetId: fleetId ?? NaN, serviceId };
+};
+
+/** List column for fleet env/config/service variables and fleet tags: number of device overrides of the row. */
 export const OverridesField: React.FC<{ kind: FleetVarKind; label?: string }> = ({ kind }) => {
   const record = useRecordContext<Record<string, any>>();
   const dp = useOverridesProvider();
   const [open, setOpen] = React.useState(false);
-  const fleetId = Number(record?.application);
+  const { fleetId, serviceId } = useOverrideScope(kind, record);
   const name = record?.[fleetResource(kind).nameField] as string | undefined;
   const { data: count } = useQuery({
-    queryKey: ['var-overrides-count', kind, fleetId, name],
-    queryFn: () => countOverrides(dp, kind, fleetId, name as string),
-    enabled: Number.isFinite(fleetId) && !!name,
+    queryKey: ['var-overrides-count', kind, fleetId, name, serviceId],
+    queryFn: () => countOverrides(dp, kind, fleetId, name as string, serviceId),
+    enabled: Number.isFinite(fleetId) && !!name && (kind !== 'service' || serviceId != null),
     staleTime: 30_000,
   });
   if (!record || !count) return null;
   return (
     <>
       <OverridesBadge count={count} onClick={() => setOpen(true)} />
-      <OverridesDialog kind={kind} fleetId={fleetId} name={name} open={open} onClose={() => setOpen(false)} />
+      <OverridesDialog
+        kind={kind}
+        fleetId={fleetId}
+        serviceId={serviceId}
+        name={name}
+        open={open}
+        onClose={() => setOpen(false)}
+      />
+    </>
+  );
+};
+
+/** Delete button of one override row: confirmation, delete, then refresh dialog, badges and lists. */
+const DeleteOverrideButton: React.FC<{ kind: FleetVarKind; override: VarOverride }> = ({ kind, override }) => {
+  const dp = useOverridesProvider();
+  const notify = useNotify();
+  const queryClient = useQueryClient();
+  const [confirming, setConfirming] = React.useState(false);
+  const [deleting, setDeleting] = React.useState(false);
+  const what = kind === 'tag' ? 'device tag' : 'device value';
+
+  const onConfirm = async () => {
+    setDeleting(true);
+    try {
+      await deleteOverride(dp, override);
+      notify(`Deleted the ${what} on ${override.deviceName || `#${override.deviceId}`}`, { type: 'info' });
+      await Promise.all(
+        overrideQueryKeysToInvalidate(override).map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+      );
+    } catch (error) {
+      notify(`Could not delete: ${(error as Error)?.message ?? error}`, { type: 'error' });
+    } finally {
+      setDeleting(false);
+      setConfirming(false);
+    }
+  };
+
+  return (
+    <>
+      <Tooltip title={`Delete this ${what}`}>
+        <span>
+          <IconButton
+            size='small'
+            aria-label={`delete ${what}`}
+            disabled={deleting}
+            onClick={(event) => {
+              event.stopPropagation();
+              setConfirming(true);
+            }}
+          >
+            <DeleteIcon fontSize='small' />
+          </IconButton>
+        </span>
+      </Tooltip>
+      <Confirm
+        isOpen={confirming}
+        loading={deleting}
+        title={`Delete ${what}?`}
+        content={deleteOverrideMessage(override, kind)}
+        confirm='Delete'
+        confirmColor='warning'
+        onConfirm={onConfirm}
+        onClose={() => setConfirming(false)}
+      />
     </>
   );
 };
@@ -85,31 +168,54 @@ const shortUuid = (uuid: string) => uuid.slice(0, 7);
 export const OverridesDialog: React.FC<{
   kind: FleetVarKind;
   fleetId: number;
+  /** kind 'service': the fleet service whose variable is overridden */
+  serviceId?: number;
   name?: string;
   open: boolean;
   onClose: () => void;
-}> = ({ kind, fleetId, name, open, onClose }) => {
+}> = ({ kind, fleetId, serviceId, name, open, onClose }) => {
   const dp = useOverridesProvider();
-  const withServices = kind === 'env';
+  const withServices = hasServiceColumn(kind);
   const [search, setSearch] = React.useState('');
   const [page, setPage] = React.useState(0);
   const [rowsPerPage, setRowsPerPage] = React.useState(100);
   const { data, isPending, error } = useQuery({
-    queryKey: ['var-overrides', kind, fleetId, name],
-    queryFn: () => loadOverrides(dp, kind, fleetId, name),
+    queryKey: ['var-overrides', kind, fleetId, name, serviceId],
+    queryFn: () => loadOverrides(dp, kind, fleetId, name, serviceId),
     enabled: open,
     staleTime: 30_000,
   });
 
+  const [sort, setSort] = React.useState<{ field: OverrideSortField; order: 'asc' | 'desc' } | null>(null);
   const rows = React.useMemo(() => {
     const words = search.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    if (!words.length) return data ?? [];
-    return (data ?? []).filter((row) => {
-      const text = `${row.deviceName} ${row.deviceUuid} ${row.serviceName ?? 'all services'} ${row.name} ${row.value}`;
-      return words.every((word) => text.toLowerCase().includes(word));
-    });
-  }, [data, search]);
-  React.useEffect(() => setPage(0), [search, name]);
+    const filtered = !words.length
+      ? (data ?? [])
+      : (data ?? []).filter((row) => {
+          const text = `${row.deviceName} ${row.deviceUuid} ${row.serviceName ?? 'all services'} ${row.name} ${row.value}`;
+          return words.every((word) => text.toLowerCase().includes(word));
+        });
+    return sort ? sortOverrides(filtered, sort.field, sort.order) : filtered;
+  }, [data, search, sort]);
+  React.useEffect(() => setPage(0), [search, name, sort]);
+
+  const header = (field: OverrideSortField, label: string) => (
+    <TableCell sortDirection={sort?.field === field ? sort.order : false}>
+      <TableSortLabel
+        active={sort?.field === field}
+        direction={sort?.field === field ? sort.order : 'asc'}
+        onClick={() =>
+          setSort((current) =>
+            current?.field === field
+              ? { field, order: current.order === 'asc' ? 'desc' : 'asc' }
+              : { field, order: 'asc' },
+          )
+        }
+      >
+        {label}
+      </TableSortLabel>
+    </TableCell>
+  );
 
   return (
     <Dialog open={open} onClose={onClose} maxWidth='lg' fullWidth onClick={(event) => event.stopPropagation()}>
@@ -153,11 +259,12 @@ export const OverridesDialog: React.FC<{
               <Table stickyHeader size='small'>
                 <TableHead>
                   <TableRow>
-                    <TableCell>Device name</TableCell>
-                    <TableCell>Device UUID</TableCell>
-                    {withServices ? <TableCell>Service name</TableCell> : null}
-                    <TableCell>{kind === 'tag' ? 'Tag key' : 'Name'}</TableCell>
-                    <TableCell>Value</TableCell>
+                    {header('deviceName', 'Device name')}
+                    {header('deviceUuid', 'Device UUID')}
+                    {withServices ? header('serviceName', 'Service name') : null}
+                    {header('name', kind === 'tag' ? 'Tag key' : 'Name')}
+                    {header('value', 'Value')}
+                    <TableCell padding='checkbox' />
                   </TableRow>
                 </TableHead>
                 <TableBody>
@@ -187,11 +294,14 @@ export const OverridesDialog: React.FC<{
                           label={row.value.slice(0, 40) + (row.value.length > 40 ? '...' : '')}
                         />
                       </TableCell>
+                      <TableCell padding='checkbox'>
+                        <DeleteOverrideButton kind={kind} override={row} />
+                      </TableCell>
                     </TableRow>
                   ))}
                   {!rows.length ? (
                     <TableRow>
-                      <TableCell colSpan={withServices ? 5 : 4}>
+                      <TableCell colSpan={withServices ? 6 : 5}>
                         <Typography color='text.secondary'>No overrides.</Typography>
                       </TableCell>
                     </TableRow>

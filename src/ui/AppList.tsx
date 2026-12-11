@@ -7,11 +7,16 @@ import {
   List as RaList,
   TopToolbar,
   useListContext,
+  useResourceContext,
   useResourceDefinition,
   type ListProps,
 } from 'react-admin';
 import { Box, Button, Divider, Popover, Typography } from '@mui/material';
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
+import GenericFilter from './GenericFilter';
+import { GENERIC_FILTER } from '../lib/genericFilter';
+import type { ColumnSpec } from '../lib/listColumns';
+import { withConfigurableDatagrid } from './ListColumns';
 
 // List toolbar: "Save Filters" (react-admin's FilterButton; all our filters are alwaysOn, so it only
 // offers saved queries) and one "Actions" dropdown holding everything else: the list's own actions
@@ -100,13 +105,22 @@ const ActionsMenu: React.FC<{ base: React.ReactNode; bulk: React.ReactNode }> = 
             'minWidth': 200,
             // the lists' own actions come wrapped in a TopToolbar: flatten it into this column
             '& .MuiToolbar-root': { display: 'contents' },
+            // every entry looks the same, whatever variant (contained, outlined, error, ...) the
+            // button has when it stands in a toolbar
             '& .MuiButton-root': {
-              justifyContent: 'flex-start',
-              borderRadius: 0,
-              border: 'none',
-              px: 2,
-              py: 0.75,
-              whiteSpace: 'nowrap',
+              'justifyContent': 'flex-start',
+              'borderRadius': 0,
+              'border': 'none',
+              'boxShadow': 'none',
+              'background': 'none',
+              'color': 'text.primary',
+              'height': 36,
+              'px': 2,
+              'py': 0.75,
+              'whiteSpace': 'nowrap',
+              '&:hover': { background: 'none', backgroundColor: 'action.hover', boxShadow: 'none' },
+              '&.Mui-disabled': { color: 'text.disabled', background: 'none' },
+              '& .MuiButton-startIcon, & .MuiButton-icon': { color: 'inherit' },
             },
           }}
         >
@@ -145,25 +159,58 @@ export interface AppListProps extends ListProps {
    * row selection (Datagrid `bulkActionButtons={false}`).
    */
   bulkActions?: React.ReactNode | false;
+  /** Label of the generic field filter button (every list has one); false hides it. */
+  genericFilterLabel?: string | false;
 }
 
-export const List: React.FC<AppListProps> = ({ actions, bulkActions, sx, ...props }) => {
+/** The list's own filters plus the generic field filter (always shown, after the others). */
+const withGenericFilter = (
+  filters: ListProps['filters'],
+  label: string | false,
+  columns: ColumnSpec[] | undefined,
+): ListProps['filters'] => {
+  if (label === false) return filters;
+  const generic = (
+    <GenericFilter key='generic-filter' source={GENERIC_FILTER} alwaysOn label={label} columns={columns} />
+  );
+  if (!filters) return [generic];
+  return Array.isArray(filters) ? [...filters, generic] : filters;
+};
+
+export const List: React.FC<AppListProps> = ({
+  actions,
+  bulkActions,
+  sx,
+  genericFilterLabel = 'Filter',
+  filters,
+  children,
+  ...props
+}) => {
+  const resource = useResourceContext(props);
+  // the Datagrid gets the column chooser; the generic filter offers the same columns
+  const { children: listChildren, declared } = React.useMemo(
+    () => withConfigurableDatagrid(children, resource),
+    [children, resource],
+  );
   const bulk = bulkActions === undefined ? <BulkDeleteButton label='Delete' /> : bulkActions;
   const base = actions === undefined ? <DefaultActions /> : actions;
   const hasMenu = Boolean(base) || bulk !== false;
   const toolbar = (
     <TopToolbar sx={{ alignItems: 'center', ...saveFiltersSx }}>
       {bulk !== false ? <SelectionInfo /> : null}
-      {props.filters ? <FilterButton /> : null}
+      <FilterButton />
       {hasMenu ? <ActionsMenu base={base || null} bulk={bulk || null} /> : null}
     </TopToolbar>
   );
   return (
     <RaList
       {...props}
+      filters={withGenericFilter(filters, genericFilterLabel, declared)}
       actions={toolbar}
       sx={[{ '& .RaBulkActionsToolbar-toolbar': { display: 'none' } }, ...(Array.isArray(sx) ? sx : [sx])]}
-    />
+    >
+      {listChildren}
+    </RaList>
   );
 };
 

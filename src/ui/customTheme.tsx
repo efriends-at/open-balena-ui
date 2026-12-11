@@ -264,22 +264,50 @@ const createCustomTheme = (mode: PaletteMode) => {
             }
           }
 
+          /* List toolbar: filters on the left (may wrap into several rows), Save Filters + Actions on
+             the right, aligned with the last filter row. Every control is 32px high (small inputs),
+             with 8px gaps, so all items of a row share one line. */
           .RaList-actions {
-            align-items: center !important;
+            align-items: flex-end !important;
             padding-left: 2px;
+            padding-bottom: 8px;
+            gap: 8px;
 
             .MuiToolbar-root {
               align-items: center !important;
-              padding: 4px !important;
+              padding: 0 4px !important;
+              min-height: 0 !important;
+              gap: 8px;
             }
 
             & > form {
               min-height: 0 !important;
               padding: 0 !important;
+              gap: 8px;
+              align-items: center;
 
               .MuiFormControl-root {
-                margin-top: 0 !important;
+                margin: 0 !important;
               }
+
+              .RaFilterForm-filterFormInput {
+                align-items: center;
+                margin: 0;
+              }
+
+              .RaFilterFormInput-spacer {
+                display: none;
+              }
+            }
+
+            .MuiButton-sizeSmall,
+            .MuiChip-root {
+              height: 32px;
+            }
+
+            .MuiButton-sizeSmall {
+              padding: 0 12px;
+              font-size: 13px;
             }
           }
 

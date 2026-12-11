@@ -254,6 +254,8 @@ export const DeviceList: React.FC<ListProps<any>> = (props) => {
     <List
       {...props}
       filters={deviceFilters}
+      // the device filter dialog covers the device-specific filters; this one any other field
+      genericFilterLabel='Field filter'
       actions={<DeviceListActions />}
       bulkActions={DeviceBulkActionButtons}
       // keep the toolbar (Add device / Register device) when a fleet has no devices yet, instead

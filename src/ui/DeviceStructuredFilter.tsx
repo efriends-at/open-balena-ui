@@ -5,6 +5,7 @@ import { useListContext } from 'react-admin';
 import DeviceFilterModal, { DeviceFilterState, devicePendingKinds, PendingKind } from './DeviceFilterModal';
 import { DEVICE_PENDING_FILTER } from '../dataProvider/odataDataProvider';
 import ActiveFilterChips from './ActiveFilterChips';
+import { pointlessWhenEmpty } from '../lib/genericFilter';
 import { deviceOnlineStatusField, getDeviceOnlineFilterValue, parseDeviceOnlineFilterValue } from '../lib/deviceStatus';
 
 const onlineStatusFilter = `${deviceOnlineStatusField}@eq`;
@@ -21,6 +22,7 @@ const DeviceFilterButton: React.FC<{
   onClick: () => void;
   hasActiveFilters: boolean;
 }> = ({ onClick, hasActiveFilters }) => {
+  const { total, isPending } = useListContext();
   return (
     <Button
       variant='outlined'
@@ -28,7 +30,7 @@ const DeviceFilterButton: React.FC<{
       startIcon={<ManageSearch />}
       onClick={onClick}
       color={hasActiveFilters ? 'primary' : 'inherit'}
-      sx={{ ml: 1 }}
+      disabled={pointlessWhenEmpty({ total, isPending }, hasActiveFilters)}
     >
       Filter
     </Button>
@@ -36,7 +38,7 @@ const DeviceFilterButton: React.FC<{
 };
 
 const OnlineOnlyButton: React.FC = () => {
-  const { filterValues, setFilters } = useListContext();
+  const { filterValues, setFilters, total, isPending } = useListContext();
   const onlineValue = getDeviceOnlineFilterValue(true);
   const onlineOnly = parseDeviceOnlineFilterValue(filterValues?.[onlineStatusFilter]) === true;
 
@@ -53,7 +55,12 @@ const OnlineOnlyButton: React.FC = () => {
   };
 
   return (
-    <Button variant={onlineOnly ? 'contained' : 'outlined'} size='small' onClick={toggleOnlineOnly}>
+    <Button
+      variant={onlineOnly ? 'contained' : 'outlined'}
+      size='small'
+      onClick={toggleOnlineOnly}
+      disabled={pointlessWhenEmpty({ total, isPending }, onlineOnly)}
+    >
       Online only
     </Button>
   );
@@ -256,7 +263,7 @@ const DeviceStructuredFilter: React.FC<DeviceStructuredFilterProps> = ({
   const hasActiveFilters = hasActiveStructuredFilters(structuredFilters);
 
   return (
-    <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
+    <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
       <OnlineOnlyButton />
       <DeviceFilterButton onClick={() => setIsFilterModalOpen(true)} hasActiveFilters={hasActiveFilters} />
       {hasActiveFilters && <ActiveFilterChips filters={structuredFilters} onRemoveFilter={handleRemoveFilter} />}

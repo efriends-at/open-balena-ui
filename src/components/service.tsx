@@ -1,5 +1,6 @@
 import * as React from 'react';
-import { Datagrid, List, ReferenceField, SearchInput, TextField } from 'react-admin';
+import { Datagrid, ReferenceField, SearchInput, TextField } from 'react-admin';
+import List from '../ui/AppList';
 
 const searchFilters = [<SearchInput key='search' source='service name@ilike' alwaysOn />];
 

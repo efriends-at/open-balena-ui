@@ -1,6 +1,5 @@
 import * as React from 'react';
 import {
-  BooleanField,
   ChipField,
   Datagrid,
   DateField,
@@ -16,26 +15,17 @@ import {
   useListContext,
 } from 'react-admin';
 import List from '../ui/AppList';
-import type { FunctionFieldProps, RaRecord } from 'react-admin';
+import type { RaRecord } from 'react-admin';
 import DeleteReleaseButton from '../ui/DeleteReleaseButton';
 import SemVerTextField from '../ui/SemVerTextField';
+import FleetTypeFilter from '../ui/FleetTypeFilter';
+import { FLEET_TYPE_FILTER, fleetTypeLabels, fleetTypeOf } from '../lib/fleetType';
 
-const releaseFilters = [<SearchInput source='status@ilike' alwaysOn />];
-
-type BooleanBinaryFieldProps = Omit<FunctionFieldProps<RaRecord>, 'render'>;
-
-const BooleanBinaryField: React.FC<BooleanBinaryFieldProps> = ({ source = 'enabled', ...props }) => (
-  <FunctionField
-    {...props}
-    source={source}
-    render={(record: RaRecord) => {
-      const rawValue = record[source];
-      const enabled = rawValue === 1 || rawValue === true;
-
-      return <BooleanField source='enabled' record={{ ...record, enabled }} />;
-    }}
-  />
-);
+// search: fleet name, version, commit and status
+const releaseFilters = [
+  <SearchInput source='#belongs to-application/app name,raw version,commit,status@ilike' alwaysOn />,
+  <FleetTypeFilter source={FLEET_TYPE_FILTER} alwaysOn />,
+];
 
 const TagChipField: React.FC = (props) => {
   return (
@@ -47,6 +37,15 @@ const TagChipField: React.FC = (props) => {
     />
   );
 };
+
+// Tags column; filterPath / filterMany tell the list's column model (generic filter) what to match.
+const ReleaseTagsField: React.FC<{ label?: string; filterPath?: string; filterMany?: boolean }> = () => (
+  <ReferenceManyField source='id' reference='release tag' target='release'>
+    <SingleFieldList linkType={false}>
+      <TagChipField />
+    </SingleFieldList>
+  </ReferenceManyField>
+);
 
 // Bulk action buttons do not receive the selection as a prop in react-admin 5; read it from the
 // list context (as the device list does), otherwise the bulk Delete button never enables.
@@ -78,15 +77,20 @@ export const ReleaseList: React.FC = () => {
           <TextField source='app name' />
         </ReferenceField>
         <ReferenceField
-          label='Host'
+          label='Type'
           source='belongs to-application'
           reference='application'
           sortable={false}
           link={false}
         >
-          <BooleanBinaryField source='is host' />
+          <FunctionField
+            render={(app: RaRecord) => {
+              const type = fleetTypeOf(app);
+              return type ? fleetTypeLabels[type] : '';
+            }}
+          />
         </ReferenceField>
-        <SemVerTextField label='Version' sortable sortBy='version' />
+        <SemVerTextField label='Version' sortable sortBy='version' filterSource='raw version' />
         <DateField label='Date' source='created at' />
         <ReferenceManyCount
           label='Devices'
@@ -99,11 +103,7 @@ export const ReleaseList: React.FC = () => {
 
         <TextField label='Status' source='status' />
 
-        <ReferenceManyField label='Tags' source='id' reference='release tag' target='release'>
-          <SingleFieldList linkType={false}>
-            <TagChipField />
-          </SingleFieldList>
-        </ReferenceManyField>
+        <ReleaseTagsField label='Tags' filterPath='release tag/value' filterMany />
 
         <Toolbar>
           <DeleteReleaseButton variant='outlined' size='small' context={useDataProvider()} redirect={false} />

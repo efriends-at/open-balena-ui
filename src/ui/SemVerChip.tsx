@@ -2,26 +2,11 @@ import Chip, { ChipProps } from '@mui/material/Chip';
 import Tooltip from '@mui/material/Tooltip';
 import React from 'react';
 import { RaRecord, useRecordContext } from 'react-admin';
+import { releaseVersionLabel } from '../lib/releaseVersion';
 
+/** Version label of a release, e.g. "1.0.0+rev2" (see releaseVersionLabel). */
 export function getSemver(record: RaRecord | Record<string, any>): string {
-  const major = record['semver major'] ?? '0';
-  const minor = record['semver minor'] ?? '0';
-  const patch = record['semver patch'] ?? '0';
-  const prerelease = record['semver prerelease'] ?? '';
-  const build = record['semver build'] ?? '';
-  const revision = record['semver revision'] ?? '0';
-
-  let versionLabel = [major, minor, patch].join('.');
-  if (prerelease) {
-    versionLabel += '-' + prerelease;
-  } else if (build) {
-    versionLabel += '+' + build;
-  }
-  if (revision !== '0') {
-    versionLabel += `+rev${revision}`;
-  }
-
-  return versionLabel;
+  return releaseVersionLabel(record);
 }
 
 interface SemVerChipProps extends Omit<ChipProps, 'label'> {

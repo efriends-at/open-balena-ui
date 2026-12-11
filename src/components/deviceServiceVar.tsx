@@ -14,7 +14,6 @@ import {
   TextInput,
   Toolbar,
   required,
-  useGetManyReference,
 } from 'react-admin';
 import List from '../ui/AppList';
 import type { SimpleFormProps } from 'react-admin';
@@ -25,6 +24,7 @@ import Row from '../ui/Row';
 import { useReturnTo } from '../ui/returnTo';
 import { DialogListActions, EditDialogButton } from '../ui/FormDialog';
 import VarNameInput from '../ui/VarNameInput';
+import DeviceVarsWithFleet from '../ui/DeviceVarsWithFleet';
 import SelectDevice from '../ui/SelectDevice';
 import SelectDeviceService from '../ui/SelectDeviceService';
 
@@ -118,42 +118,21 @@ export const DeviceServiceVarList: React.FC = () => {
   );
 };
 
-export const DeviceServiceVarListForDevice: React.FC<{ deviceId: string | number }> = ({ deviceId }) => {
+// Device page: own service variables plus the fleet's service variables of the installed services,
+// with "Override" / "Overrides fleet" like the other device variable views.
+export const DeviceServiceVarListForDevice: React.FC<{ deviceId?: string | number }> = () => {
   const createDeviceServiceVar = useCreateDeviceServiceVar();
-  const { data, isLoading } = useGetManyReference('service install', {
-    target: 'device',
-    id: deviceId,
-    pagination: { page: 1, perPage: 1000 },
-    sort: { field: 'id', order: 'ASC' },
-    filter: {},
-  });
-
-  if (isLoading) {
-    return null;
-  }
-
-  const serviceInstallIds = data?.map((x) => x.id) ?? [];
-
+  const modifyDeviceServiceVar = useModifyDeviceServiceVar();
   return (
-    <List
-      resource='device service environment variable'
-      title='Device Service Vars'
-      filters={searchFilters}
-      filter={{ 'service install@in': serviceInstallIds }}
-      sx={{ width: '100%', minWidth: 0 }}
-      actions={
-        <DialogListActions
-          title='Create Device Service Var'
-          record={{ device: deviceId }}
-          form={<DeviceServiceVarCreateForm />}
-          transform={createDeviceServiceVar}
-        />
-      }
-      // keep the toolbar (create button with the device prefilled) when there are no vars yet
-      empty={false}
-    >
-      <DeviceServiceVarDatagrid embedded />
-    </List>
+    <DeviceVarsWithFleet
+      kind='service'
+      form={<DeviceServiceVarEditForm />}
+      createForm={<DeviceServiceVarCreateForm />}
+      createTitle='Create Device Service Var'
+      editTitle='Edit Device Service Var'
+      createTransform={createDeviceServiceVar}
+      editTransform={modifyDeviceServiceVar}
+    />
   );
 };
 

@@ -23,34 +23,29 @@ import CopyChip from '../ui/CopyChip';
 import Row from '../ui/Row';
 import { useReturnTo } from '../ui/returnTo';
 import { DialogListActions, EditDialogButton } from '../ui/FormDialog';
+import DeviceVarsWithFleet from '../ui/DeviceVarsWithFleet';
 
 const searchFilters = [<SearchInput key='search' source='#tag key,value,device/device name@ilike' alwaysOn />];
 
 export const DeviceTagList = () => {
-  let listProps: Partial<ListProps> = {
-    title: 'Device Tags',
-  };
-
+  let embeddedInDevicePage = false;
   try {
-    const showContext = useShowContext();
-    if (showContext?.record?.id != null) {
-      listProps = {
-        ...listProps,
-        resource: 'device tag',
-        filter: { device: showContext.record.id },
-        actions: (
-          <DialogListActions
-            title='Create Device Tag'
-            record={{ device: showContext.record.id }}
-            form={<DeviceTagForm />}
-          />
-        ),
-        // keep the toolbar (create button with the device prefilled) when the device has none yet;
-        // react-admin's empty page has its own create button without that state
-        empty: false,
-      };
-    }
+    embeddedInDevicePage = useShowContext()?.record?.id != null;
   } catch (error) {}
+
+  // device page: own tags plus the fleet's tags with "Override"
+  if (embeddedInDevicePage) {
+    return (
+      <DeviceVarsWithFleet
+        kind='tag'
+        form={<DeviceTagForm />}
+        createTitle='Create Device Tag'
+        editTitle='Edit Device Tag'
+      />
+    );
+  }
+
+  const listProps: Partial<ListProps> = { title: 'Device Tags' };
 
   return (
     <List
@@ -67,6 +62,7 @@ export const DeviceTagList = () => {
 
         <FunctionField
           label='Value'
+          source='value'
           render={(record: { value?: string }) => {
             const value = record.value ?? '';
             const truncated = value.length > 40 ? `${value.slice(0, 40)}...` : value;
