@@ -1,9 +1,10 @@
 import * as React from 'react';
 import { FunctionField, useGetManyAggregate, type FunctionFieldProps } from 'react-admin';
 import { Box, Tooltip } from '@mui/material';
+import { NOT_REPORTED, notReportedHint, versionState } from '../lib/deviceVersionDisplay';
 import DeviceUpdateStatusIcon from './DeviceUpdateStatusIcon';
 import { getDeviceOsUpdateProgress } from '../lib/deviceUpdateProgress';
-import { compareVersions, normalizeVersion, relationId } from '../lib/deviceBulkUpdate';
+import { normalizeVersion, relationId } from '../lib/deviceBulkUpdate';
 import { isDeviceOnline } from '../lib/deviceStatus';
 
 // Device list: reported OS / Supervisor version and, while a target is set and not reached yet,
@@ -22,13 +23,24 @@ const VersionCell: React.FC<{ record: Record<string, any>; kind: Kind }> = ({ re
   const { data } = useGetManyAggregate('release', { ids: targetId ? [targetId] : [] }, { enabled: Boolean(targetId) });
   const current = normalizeVersion(record[reported]);
   const targetVersion = normalizeVersion(data?.[0]?.['raw version']);
-  const pending = Boolean(targetVersion) && (!current || compareVersions(current, targetVersion) < 0);
+  const state = versionState(current, targetVersion);
   const progress = kind === 'os' ? getDeviceOsUpdateProgress(record) : undefined;
   const variant = kind === 'os' && record['os variant'] ? `-${record['os variant']}` : '';
-
-  if (!pending) return <>{current ? `${current}${variant}` : ''}</>;
-
   const updating = progress?.status === 'active';
+
+  // unknown current version: no "outdated" warning, we cannot tell whether an update is needed
+  if (state === 'unreported' && !updating) {
+    return (
+      <Tooltip title={notReportedHint(label, targetVersion)}>
+        <Box component='span' sx={{ color: 'text.secondary', whiteSpace: 'nowrap' }}>
+          {NOT_REPORTED}
+          {targetVersion ? ` → ${targetVersion}` : ''}
+        </Box>
+      </Tooltip>
+    );
+  }
+  if (state === 'current') return <>{`${current}${variant}`}</>;
+
   const status = updating ? 'updating' : 'outdated';
   const detail = updating
     ? `${label} update running: ${progress?.stage ?? ''}${progress?.progress !== undefined ? ` (${progress.progress}%)` : ''}`
@@ -41,7 +53,7 @@ const VersionCell: React.FC<{ record: Record<string, any>; kind: Kind }> = ({ re
     <Tooltip title={detail}>
       <Box component='span' sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5, whiteSpace: 'nowrap' }}>
         <DeviceUpdateStatusIcon status={status} fontSize='small' color={updating ? 'info' : 'warning'} />
-        {current || '?'} → {targetVersion}
+        {current || NOT_REPORTED} → {targetVersion}
         {updating && progress?.progress !== undefined ? ` (${progress.progress}%)` : ''}
       </Box>
     </Tooltip>

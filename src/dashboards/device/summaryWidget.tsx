@@ -10,7 +10,8 @@ import {
   useRecordContext,
   RecordContextProvider,
 } from 'react-admin';
-import { styled, Alert, Box, Chip } from '@mui/material';
+import { styled, Alert, Box, Chip, Tooltip } from '@mui/material';
+import { NOT_REPORTED, notReportedHint } from '../../lib/deviceVersionDisplay';
 import SemVerChip from '../../ui/SemVerChip';
 import React from 'react';
 import { resolveDeviceTargetRelease } from '../../lib/targetRelease';
@@ -107,6 +108,17 @@ const DeviceVersionTransition: React.FC<{ reportedField: string; targetField: st
     isSupervisorTargetRunning(targetReleaseId, refresh?.installs ?? []);
   const reportedVersion =
     targetRunning && targetVersion ? targetVersion : normalizedDeviceVersion(currentRecord[reportedField]);
+  if (!reportedVersion) {
+    const label = reportedField === 'os version' ? 'Host OS' : 'Supervisor';
+    return (
+      <Tooltip title={notReportedHint(label, targetVersion)}>
+        <Box component='span' sx={{ color: 'text.secondary' }}>
+          {NOT_REPORTED}
+          {targetVersion ? ` \u2192 ${targetVersion}` : ''}
+        </Box>
+      </Tooltip>
+    );
+  }
   return (
     <>
       {reportedVersion}
@@ -247,7 +259,7 @@ const SummaryWidget: React.FC = () => {
                     source='should be operated by-release'
                     title='Host OS version'
                     currentValue={record['should be operated by-release'] as number | null | undefined}
-                    emptyLabel={`${record['os version']} (current)`}
+                    emptyLabel={`${record['os version'] || NOT_REPORTED} (current)`}
                     emptyChoiceLast
                     defaultToFirstChoice
                     notice={<QueuedOsUpdateNotice supervisorVersion={record['supervisor version']} />}
@@ -255,11 +267,16 @@ const SummaryWidget: React.FC = () => {
                     iconOnly
                   />
                 </Label>
-                <DeviceVersionTransition reportedField='os version' targetField='should be operated by-release' /> (
-                <Link to='https://github.com/balena-os/meta-balena/blob/master/CHANGELOG.md' target='_blank'>
-                  Changelog
-                </Link>
-                )
+                <DeviceVersionTransition reportedField='os version' targetField='should be operated by-release' />
+                {record['os version'] ? (
+                  <>
+                    {' ('}
+                    <Link to='https://github.com/balena-os/meta-balena/blob/master/CHANGELOG.md' target='_blank'>
+                      Changelog
+                    </Link>
+                    )
+                  </>
+                ) : null}
                 <DeviceOsUpdateProgress device={record} />
               </td>
 
@@ -284,7 +301,7 @@ const SummaryWidget: React.FC = () => {
                     source='should be managed by-release'
                     title='Supervisor version'
                     currentValue={record['should be managed by-release'] as number | null | undefined}
-                    emptyLabel={`${record['supervisor version']} (current)`}
+                    emptyLabel={`${record['supervisor version'] || NOT_REPORTED} (current)`}
                     emptyChoiceLast
                     defaultToFirstChoice
                     loadChoices={loadSupervisorChoices}
