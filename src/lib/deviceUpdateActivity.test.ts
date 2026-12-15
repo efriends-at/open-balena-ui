@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { getDeviceUpdateActivities, getReleaseInstallActivity } from './deviceUpdateActivity';
+import {
+  getDeviceListUpdateProgress,
+  getDeviceUpdateActivities,
+  getReleaseInstallActivity,
+} from './deviceUpdateActivity';
 
 const install = (release: number, status: string, progress?: number | null) => ({
   'is provided by-release': { __id: release },
@@ -71,4 +75,22 @@ test('finished or failed Host OS updates get no bar here', () => {
     }),
     [{ kind: 'release', label: 'Release', stage: 'Downloading', progress: 80 }],
   );
+});
+
+test('device list progress prefers the API overall progress, then Host OS, then downloads', () => {
+  assert.equal(getDeviceListUpdateProgress({ 'overall progress': 46 }, [install(7, 'Downloading', 10)]), 46);
+  assert.equal(
+    getDeviceListUpdateProgress({ 'provisioning state': 'Running OS update', 'provisioning progress': 70 }),
+    70,
+  );
+  assert.equal(
+    getDeviceListUpdateProgress({}, [
+      install(7, 'Downloading', 30),
+      install(7, 'Downloading', null),
+      install(6, 'Running'),
+    ]),
+    15,
+  );
+  assert.equal(getDeviceListUpdateProgress({}, [install(7, 'Installing')]), undefined);
+  assert.equal(getDeviceListUpdateProgress(null), undefined);
 });

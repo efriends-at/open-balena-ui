@@ -1,4 +1,4 @@
-import { useTheme } from '@mui/material';
+import { Box, LinearProgress, Typography, useTheme } from '@mui/material';
 import * as React from 'react';
 import {
   Create,
@@ -57,11 +57,35 @@ import { DeviceRefreshContext } from '../ui/DeviceRefreshContext';
 import FleetFilterInput from '../ui/FleetFilterInput';
 import { FLEET_FILTER } from '../lib/deviceListLink';
 import { CreateDialogButton } from '../ui/FormDialog';
+import { getDeviceListUpdateProgress } from '../lib/deviceUpdateActivity';
 
 const isPinnedOnRelease = versions.resource('isPinnedOnRelease', environment.REACT_APP_OPEN_BALENA_API_VERSION);
 const applicationClass = versions.optionalField('applicationIsOfClass', environment.REACT_APP_OPEN_BALENA_API_VERSION);
 
-export const OnlineField: React.FC<Omit<FunctionFieldProps<any>, 'render'>> = (props) => {
+// Updating devices in the device list: a slim bar with the update's progress under the status.
+const ListUpdateProgress: React.FC<{ record: Record<string, any> }> = ({ record }) => {
+  const installs = useDeviceListImageInstalls(record.id);
+  const progress = getDeviceListUpdateProgress(record, installs);
+  return (
+    <Box sx={{ mt: 0.5, minWidth: 90, maxWidth: 140 }}>
+      <LinearProgress
+        aria-label='Update progress'
+        variant={progress === undefined ? 'indeterminate' : 'determinate'}
+        value={progress}
+      />
+      {progress !== undefined ? (
+        <Typography component='div' variant='caption' color='text.secondary' sx={{ lineHeight: 1.4 }}>
+          {progress}%
+        </Typography>
+      ) : null}
+    </Box>
+  );
+};
+
+export const OnlineField: React.FC<Omit<FunctionFieldProps<any>, 'render'> & { showUpdateProgress?: boolean }> = ({
+  showUpdateProgress,
+  ...props
+}) => {
   const theme = useTheme();
 
   return (
@@ -79,7 +103,12 @@ export const OnlineField: React.FC<Omit<FunctionFieldProps<any>, 'render'>> = (p
             : normalizedStatus === 'disconnected' || normalizedStatus === 'update failed'
               ? theme.palette.error.light
               : theme.palette.warning.main;
-        return <strong style={{ color: statusColor }}>{status}</strong>;
+        return (
+          <>
+            <strong style={{ color: statusColor }}>{status}</strong>
+            {showUpdateProgress && status === 'Updating' ? <ListUpdateProgress record={record} /> : null}
+          </>
+        );
       }}
     />
   );
@@ -276,7 +305,7 @@ export const DeviceList: React.FC<ListProps<any>> = (props) => {
             <TextField source='device name' />
           </ReferenceField>
 
-          <OnlineField label='Status' source={deviceOnlineStatusField} />
+          <OnlineField label='Status' source={deviceOnlineStatusField} showUpdateProgress />
 
           <ReleaseField label='Current Release' source='is running-release' />
 

@@ -120,3 +120,23 @@ export const getDeviceUpdateActivities = ({
   }
   return activities;
 };
+
+/**
+ * One number for the device list's status column: the API's aggregated overall progress, else the
+ * Host OS update's reported progress, else the mean download progress of the device's downloading
+ * services. undefined = no percentage known (indeterminate bar).
+ */
+export const getDeviceListUpdateProgress = (
+  device: Record_ | null | undefined,
+  installs: Record_[] = [],
+): number | undefined => {
+  if (!device) return undefined;
+  const overall = getProgressPercentage(device['overall progress']);
+  if (overall !== undefined) return overall;
+  const os = getDeviceOsUpdateProgress(device);
+  if (os?.status === 'active') return os.progress;
+  const downloads = installs
+    .filter((install) => normalize(install.status) === 'downloading')
+    .map((install) => getProgressPercentage(install['download progress']) ?? 0);
+  return downloads.length ? Math.round(downloads.reduce((sum, value) => sum + value, 0) / downloads.length) : undefined;
+};
