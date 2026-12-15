@@ -33,6 +33,9 @@ import { isSupervisorTargetRunning, queuedOsUpdateMode } from '../../lib/deviceS
 import ConnectionLastConnected from '../../ui/ConnectionLastConnected';
 import { DeviceRefreshContext } from '../../ui/DeviceRefreshContext';
 import { DeviceOsUpdateProgress } from '../../ui/DeviceOsUpdateProgress';
+import { DeviceUpdateProgress } from '../../ui/DeviceUpdateProgress';
+import { getDeviceUpdateActivities } from '../../lib/deviceUpdateActivity';
+import { getDeviceOsUpdateProgress } from '../../lib/deviceUpdateProgress';
 import DevicePublicUrl from '../../ui/DevicePublicUrl';
 
 const isPinnedOnRelease = versions.resource('isPinnedOnRelease', environment.REACT_APP_OPEN_BALENA_API_VERSION);
@@ -136,7 +139,21 @@ const DeviceState: React.FC = () => {
     return null;
   }
 
-  return <span>{getDeviceOverallState(record, imageInstalls)}</span>;
+  const state = getDeviceOverallState(record, imageInstalls);
+  return (
+    <>
+      <span>{state}</span>
+      {state === 'Updating' ? (
+        <DeviceUpdateProgress
+          activities={getDeviceUpdateActivities({
+            device: record,
+            installs: imageInstalls,
+            appReleaseId: refresh?.targetAppReleaseId,
+          })}
+        />
+      ) : null}
+    </>
+  );
 };
 
 const TargetRelease: React.FC = () => {
@@ -277,7 +294,10 @@ const SummaryWidget: React.FC = () => {
                     )
                   </>
                 ) : null}
-                <DeviceOsUpdateProgress device={record} />
+                {/* a running OS update is a bar under the status; here only its outcome */}
+                {getDeviceOsUpdateProgress(record)?.status !== 'active' ? (
+                  <DeviceOsUpdateProgress device={record} />
+                ) : null}
               </td>
 
               <td>
