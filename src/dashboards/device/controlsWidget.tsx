@@ -62,6 +62,20 @@ const ControlsWidget: React.FC = () => {
         return;
       }
 
+      // Reboot/Shutdown also work through the host OS (like the dashboard's host console), for devices whose
+      // Supervisor API the api cannot reach, e.g. because they never reported its port after a migration
+      const viaHostOs = async (): Promise<boolean> => {
+        if (command !== 'reboot' && command !== 'shutdown') return false;
+        const response = await fetch('/remote/host-command', {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${session.jwt}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ deviceUuid: device.uuid, command }),
+        });
+        if (!response.ok) return false;
+        notify(`Executed ${label} on device ${device['device name']} through the host OS`, { type: 'success' });
+        return true;
+      };
+
       try {
         const path = command.startsWith('applications/') ? `v2/${command}` : `v1/${command}`;
         const response = await fetch(`${environment.REACT_APP_OPEN_BALENA_API_URL}/supervisor/${path}`, {
@@ -95,6 +109,7 @@ const ControlsWidget: React.FC = () => {
           });
         }
       } catch (error) {
+        if (await viaHostOs().catch(() => false)) return;
         notify(`Error: Could not execute command ${label} on device ${device['device name']}`, { type: 'error' });
       }
     },

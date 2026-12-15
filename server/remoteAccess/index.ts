@@ -14,6 +14,7 @@ import { UserSshKeyManager } from './keys';
 import { decodeChannelData, encodeChannelData, parseControlMessage } from './protocol';
 import { connectSsh, openSftp, openShell, OperationQuota, type SshLease } from './ssh';
 import { resolveTransferPath } from './files';
+import { isHostCommand, runHostCommand } from './hostCommand';
 import { parseRemoteTarget, type ContainerSelector } from '../../src/lib/remoteTarget';
 import { TicketLimitError, TicketStore, type RemoteTicket } from './tickets';
 import { resolveClientAddress } from './clientAddress';
@@ -142,6 +143,38 @@ export const createRemoteAccessBackend = (config = loadRemoteAccessConfig()): Re
         } else {
           sendError(res, error, 403);
         }
+      }
+    },
+  );
+
+  // Reboot/Shutdown through the host OS SSH, for devices whose Supervisor API the api cannot reach
+  router.post(
+    '/remote/host-command',
+    ...dosProtect,
+    authorize,
+    jsonBody({ limit: '1kb', strict: true }),
+    async (req, res) => {
+      let ssh: SshLease | undefined;
+      try {
+        const origin = requestOrigin(req);
+        if (!originAllowed(origin, effectiveRequestOrigin(req, config.publicOrigin), config.allowedOrigins)) {
+          res.status(403).json({ error: 'invalid_origin', message: 'Remote access origin is not allowed.' });
+          return;
+        }
+        const body = req.body as Record<string, unknown> | undefined;
+        if (!isDeviceUuid(body?.deviceUuid) || !isHostCommand(body?.command)) {
+          res.status(400).json({ error: 'invalid_request', message: 'A valid device UUID and command are required.' });
+          return;
+        }
+        const controller = requestAbort(req, res);
+        const identity = await identifyAndAuthorize(req, res, config, body.deviceUuid);
+        ssh = await connectSsh(config, keys, quota, identity, body.deviceUuid, controller.signal);
+        await runHostCommand(ssh.client, body.command);
+        res.status(202).json({ status: 'accepted' });
+      } catch (error) {
+        sendError(res, error);
+      } finally {
+        ssh?.close();
       }
     },
   );
