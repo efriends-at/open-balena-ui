@@ -10,6 +10,8 @@ import {
   authorizeResource,
   authorizeScopedMutation,
   authorizeSelfLockoutMutation,
+  LIST_BY_IDS_CHUNK_SIZE,
+  listByIds,
   buildAccessContext,
   canManageBalenaOsCatalog,
   organizationAssignableRoleNames,
@@ -520,4 +522,27 @@ test('secret redaction exposes managed device and fleet keys but not other users
     key: 'OPEN_BALENA_API_URL',
     value: 'https://api',
   });
+});
+
+test('listByIds splits large ID sets into several requests and merges the records', async () => {
+  const queries: string[] = [];
+  const database = {
+    list: async (_resource: string, query: URLSearchParams) => {
+      const filter = query.get('is of-actor')!;
+      queries.push(filter);
+      return filter.slice(4, -1).split(',').map((id) => ({ id: Number(id) }));
+    },
+  };
+  const ids = new Set(Array.from({ length: 3 * LIST_BY_IDS_CHUNK_SIZE + 1 }, (_, i) => i + 1));
+  const records = await listByIds(database, 'api key', 'is of-actor', ids);
+  assert.equal(queries.length, 4);
+  assert.ok(queries.every((q) => q.split(',').length <= LIST_BY_IDS_CHUNK_SIZE));
+  assert.deepEqual(records.map(({ id }) => id), [...ids]);
+});
+
+test('listByIds sends no request for an empty ID set', async () => {
+  let calls = 0;
+  const database = { list: async () => (calls++, []) };
+  assert.deepEqual(await listByIds(database, 'device', 'id', new Set()), []);
+  assert.equal(calls, 0);
 });

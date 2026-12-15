@@ -215,16 +215,23 @@ export const organizationAssignableRoleNames = (): Set<string> =>
       .filter((name) => name.length > 0 && name !== GLOBAL_ADMIN_ROLE && name !== ORGANIZATION_ADMIN_ROLE),
   );
 
-const listByIds = async (
+// IDs per PostgREST request. All IDs in one `in.(...)` filter made the URL too long once there were a
+// few thousand devices: PostgREST answered 431 and the admin access check failed.
+export const LIST_BY_IDS_CHUNK_SIZE = 200;
+
+export const listByIds = async (
   database: DatabaseReader,
   resource: string,
   field: string,
   values: Set<number>,
 ): Promise<Array<Record<string, unknown>>> => {
-  if (!values.size) {
-    return [];
+  const all = [...values];
+  const records: Array<Record<string, unknown>> = [];
+  for (let start = 0; start < all.length; start += LIST_BY_IDS_CHUNK_SIZE) {
+    const chunk = all.slice(start, start + LIST_BY_IDS_CHUNK_SIZE);
+    records.push(...(await database.list(resource, new URLSearchParams({ [field]: `in.(${chunk.join(',')})` }))));
   }
-  return database.list(resource, new URLSearchParams({ [field]: `in.(${[...values].join(',')})` }));
+  return records;
 };
 
 const getManagedCredentialActors = async (
