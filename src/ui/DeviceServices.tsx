@@ -167,7 +167,8 @@ const DeviceServiceTable: React.FC<{
 
   return (
     <ListContextProvider value={list}>
-      <Datagrid bulkActionButtons={false}>
+      {/* only the controls act; a click elsewhere in a row does nothing */}
+      <Datagrid bulkActionButtons={false} rowClick={false}>
         <FunctionField
           label='Service'
           sortable={false}
