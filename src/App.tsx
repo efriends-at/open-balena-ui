@@ -69,6 +69,7 @@ import versions from './versions';
 import environment from './lib/reactAppEnv';
 import ThemeModeProvider, { useThemeMode } from './ui/ThemeModeProvider';
 import AppHeader from './ui/AppHeader';
+import { DocumentTitleProvider } from './ui/DocumentTitle';
 
 const httpClient = (url: string, options: Options = {}): ReturnType<typeof fetchUtils.fetchJson> => {
   const headers = new Headers((options.headers as HeadersInit) ?? { Accept: 'application/json' });
@@ -116,7 +117,9 @@ const customRoutesWithoutLayout: React.ReactElement[] = [
 const treeLayout: React.FC<React.ComponentProps<typeof Layout>> = (props) => {
   return (
     <>
-      <Layout {...props} sidebar={TreeMenu} appBar={AppHeader} />
+      <DocumentTitleProvider>
+        <Layout {...props} sidebar={TreeMenu} appBar={AppHeader} />
+      </DocumentTitleProvider>
       <CssBaseline />
     </>
   );
@@ -128,7 +131,7 @@ const OpenBalenaAdmin: React.FC = () => {
   return (
     <Admin
       requireAuth
-      title='Open Balena Admin'
+      title='openBalena'
       disableTelemetry={true}
       dataProvider={dataProvider}
       authProvider={openbalenaAuthProvider}

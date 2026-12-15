@@ -17,6 +17,7 @@ import SummaryWidget from './summaryWidget';
 import environment from '../../lib/reactAppEnv';
 import { DeviceLogSelectionProvider } from '../../ui/DeviceLogSelection';
 import { DeviceViewMaximizeProvider, useDeviceViewMaximizeState } from '../../ui/DeviceViewMaximize';
+import { useDocumentTitle } from '../../ui/DocumentTitle';
 
 // full-width card for the content of a non-summary tab
 const TabCard: React.FC<{ children: React.ReactNode }> = ({ children }) => (
@@ -28,6 +29,7 @@ const DashboardLayout: React.FC = () => {
   const theme = useTheme();
   const summaryRef = React.useRef<HTMLDivElement>(null);
   const { value: maximizeValue, maximized, height } = useDeviceViewMaximizeState(summaryRef);
+  useDocumentTitle((record?.['device name'] as string | undefined) || (record?.uuid as string | undefined));
   // maximized panel: hide everything else of the summary (kept mounted), the panel fills the window
   const hidden = { display: 'none' };
   const panelSx = (panel: 'logs' | 'terminal') =>

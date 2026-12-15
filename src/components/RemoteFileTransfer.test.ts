@@ -268,6 +268,7 @@ test('the dashboard fullscreen button follows the selected legacy integration, n
             DeviceViewMaximizeProvider: 'DeviceViewMaximizeProvider',
             useDeviceViewMaximizeState: () => ({ value: {}, maximized: null, height: undefined }),
           },
+          '../../ui/DocumentTitle': { useDocumentTitle: () => undefined },
         },
       );
       assert.equal(
