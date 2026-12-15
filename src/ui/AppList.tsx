@@ -95,8 +95,12 @@ const ActionsMenu: React.FC<{ base: React.ReactNode; bulk: React.ReactNode }> = 
         transformOrigin={{ vertical: 'top', horizontal: 'right' }}
       >
         <Box
-          // a click on any action closes the menu (clicks inside its dialogs bubble here too, harmless)
-          onClick={close}
+          // A click on any action closes the menu. Capture phase: buttons like "Create" stop the
+          // click's propagation (so that it does not reach datagrid rows), a bubbling handler here
+          // would never see it. Clicks inside their dialogs pass here too; the menu is closed then.
+          onClickCapture={(event) => {
+            if (event.target instanceof Element && event.target.closest('button, a, [role="menuitem"]')) close();
+          }}
           sx={{
             'display': 'flex',
             'flexDirection': 'column',
