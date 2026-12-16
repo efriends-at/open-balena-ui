@@ -96,10 +96,8 @@ const ValueInput: React.FC<{ field: FilterField; draft: Draft; onChange: (text: 
     return (
       <TextField
         select
-        size='small'
         label='Value'
         value={draft.text}
-        SelectProps={{ size: 'small' }}
         onChange={(e) => onChange(e.target.value)}
         sx={{ flex: 1 }}
       >
@@ -111,7 +109,6 @@ const ValueInput: React.FC<{ field: FilterField; draft: Draft; onChange: (text: 
   const invalid = draft.text !== '' && parseValue(field.type, draft.text) === undefined;
   return (
     <TextField
-      size='small'
       label={field.type === 'reference' ? `${fieldLabel(field.path?.split('/').pop() ?? 'name')}` : 'Value'}
       type={field.type === 'date' ? 'date' : field.type === 'number' ? 'number' : 'text'}
       value={draft.text}
@@ -169,7 +166,6 @@ const FilterDialog: React.FC<{
           return (
             <Box key={index} sx={{ display: 'flex', gap: 1, alignItems: 'flex-end', mb: 2 }}>
               <Autocomplete
-                size='small'
                 options={fields}
                 groupBy={fields.some((f) => f.group) ? (option) => (option as FieldOption).group ?? '' : undefined}
                 value={draft.field ? field : null}
@@ -188,12 +184,9 @@ const FilterDialog: React.FC<{
               />
               <TextField
                 select
-                size='small'
                 label='Operator'
                 value={draft.operator}
                 onChange={(e) => update(index, { operator: e.target.value as Operator })}
-                // the theme's Select default (medium) would make it taller than the other inputs
-                SelectProps={{ size: 'small' }}
                 sx={{ width: 150 }}
               >
                 {operators.map((op) => (
@@ -205,7 +198,7 @@ const FilterDialog: React.FC<{
               <ValueInput field={field} draft={draft} onChange={(text) => update(index, { text })} />
               <IconButton
                 aria-label='remove condition'
-                sx={{ height: 32, width: 32 }}
+                sx={{ height: 48, width: 48 }}
                 onClick={() => setDrafts((current) => current.filter((_, i) => i !== index))}
               >
                 <CloseIcon fontSize='small' />
@@ -214,10 +207,8 @@ const FilterDialog: React.FC<{
           );
         })}
         <Button
-          size='small'
           variant='outlined'
           startIcon={<AddIcon />}
-          sx={{ height: 32 }}
           onClick={() => setDrafts((current) => [...current, { field: '', operator: 'contains', text: '' }])}
         >
           Add condition
