@@ -19,12 +19,24 @@ import type { RaRecord } from 'react-admin';
 import DeleteReleaseButton from '../ui/DeleteReleaseButton';
 import SemVerTextField from '../ui/SemVerTextField';
 import FleetTypeFilter from '../ui/FleetTypeFilter';
+import FleetFilterInput from '../ui/FleetFilterInput';
 import { FLEET_TYPE_FILTER, fleetTypeLabels, fleetTypeOf } from '../lib/fleetType';
+
+const RELEASE_FLEET_FILTER = 'belongs to-application@eq';
+
+// Fleet dropdown like the device list's; it offers the applications of the selected fleet type
+// (Fleet / OS / Supervisor / Block), or all of them for "All".
+const ReleaseFleetFilter: React.FC<{ source?: string; alwaysOn?: boolean }> = ({ source }) => {
+  const { filterValues } = useListContext();
+  const type = filterValues?.[FLEET_TYPE_FILTER];
+  return <FleetFilterInput source={source} optionsFilter={type ? { [FLEET_TYPE_FILTER]: type } : {}} />;
+};
 
 // search: fleet name, version, commit and status
 const releaseFilters = [
-  <SearchInput source='#belongs to-application/app name,raw version,commit,status@ilike' alwaysOn />,
-  <FleetTypeFilter source={FLEET_TYPE_FILTER} alwaysOn />,
+  <SearchInput source='#belongs to-application/app name,raw version,commit,status@ilike' alwaysOn key='search' />,
+  <ReleaseFleetFilter source={RELEASE_FLEET_FILTER} alwaysOn key='fleet' />,
+  <FleetTypeFilter source={FLEET_TYPE_FILTER} alwaysOn key='type' />,
 ];
 
 const TagChipField: React.FC = (props) => {

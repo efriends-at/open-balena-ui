@@ -17,6 +17,8 @@ interface FleetFilterInputProps {
    */
   source?: string;
   alwaysOn?: boolean;
+  /** filter for the offered fleets; default: only real fleets (fleetOptionsFilter) */
+  optionsFilter?: Record<string, unknown>;
 }
 
 /**
@@ -25,11 +27,11 @@ interface FleetFilterInputProps {
  *   const filters = [<SearchInput ... alwaysOn />, <FleetFilterInput key='fleet' alwaysOn />];
  * The selection lives in the list's URL filter, so links can pre-fill it.
  */
-export const FleetFilterInput: React.FC<FleetFilterInputProps> = ({ source = 'application' }) => (
+export const FleetFilterInput: React.FC<FleetFilterInputProps> = ({ source = 'application', optionsFilter }) => (
   <ReferenceInput
     source={source}
     reference='application'
-    filter={fleetOptionsFilter()}
+    filter={optionsFilter ?? fleetOptionsFilter()}
     sort={{ field: 'app name', order: 'ASC' }}
     perPage={1000}
   >
