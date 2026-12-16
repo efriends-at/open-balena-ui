@@ -23,9 +23,13 @@ import CopyChip from '../ui/CopyChip';
 import JsonValueInput from '../ui/JsonValueInput';
 import Row from '../ui/Row';
 import VarNameInput from '../ui/VarNameInput';
+import FleetFilterInput from '../ui/FleetFilterInput';
 import { OverridesField } from '../ui/VarOverrides';
 
-const searchFilters = [<SearchInput key='search' source='#name,value,service/service name@ilike' alwaysOn />];
+const searchFilters = [
+  <SearchInput key='search' source='#name,value,service/service name@ilike' alwaysOn />,
+  <FleetFilterInput key='fleet' source='service/application@eq' alwaysOn />,
+];
 
 export const ServiceEnvVarList: React.FC = () => {
   return (

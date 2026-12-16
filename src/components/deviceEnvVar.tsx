@@ -24,8 +24,12 @@ import { useReturnTo } from '../ui/returnTo';
 import { DialogListActions, EditDialogButton } from '../ui/FormDialog';
 import DeviceVarsWithFleet from '../ui/DeviceVarsWithFleet';
 import VarNameInput from '../ui/VarNameInput';
+import FleetFilterInput from '../ui/FleetFilterInput';
 
-const searchFilters = [<SearchInput key='search' source='#name,value,device/device name@ilike' alwaysOn />];
+const searchFilters = [
+  <SearchInput key='search' source='#name,value,device/device name@ilike' alwaysOn />,
+  <FleetFilterInput key='fleet' source='device/belongs to-application@eq' alwaysOn />,
+];
 
 export const DeviceEnvVarList: React.FC = () => {
   let embeddedInDevicePage = false;
