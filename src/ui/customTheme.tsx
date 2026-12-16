@@ -632,6 +632,19 @@ const createCustomTheme = (mode: PaletteMode) => {
         },
       },
 
+      // Opening a dropdown must not touch the page: MUI's scroll lock hides the
+      // body scrollbar and pads the body, which shifts the layout and stops scrolling.
+      MuiMenu: {
+        defaultProps: {
+          disableScrollLock: true,
+        },
+      },
+      MuiPopover: {
+        defaultProps: {
+          disableScrollLock: true,
+        },
+      },
+
       MuiMenuItem: {
         defaultProps: {
           disableRipple: true,
