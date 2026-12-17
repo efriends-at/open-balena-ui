@@ -11,7 +11,7 @@ import {
   useResourceDefinition,
   type ListProps,
 } from 'react-admin';
-import { Box, Button, Divider, Popover, Typography } from '@mui/material';
+import { Badge, Box, Button, Divider, Popover } from '@mui/material';
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
 import GenericFilter from './GenericFilter';
 import { GENERIC_FILTER } from '../lib/genericFilter';
@@ -59,32 +59,23 @@ const DefaultActions: React.FC = () => {
   );
 };
 
-const SelectionInfo: React.FC = () => {
-  const { selectedIds = [], onUnselectItems } = useListContext();
-  if (selectedIds.length === 0) return null;
-  return (
-    <>
-      <Typography variant='body2' color='text.secondary' sx={{ whiteSpace: 'nowrap' }}>
-        {selectedIds.length} selected
-      </Typography>
-      <Button size='small' onClick={() => onUnselectItems()}>
-        Clear
-      </Button>
-    </>
-  );
-};
-
 // The menu content stays mounted while closed (keepMounted): buttons like "Create" own the dialog
 // they open, which must survive the menu closing. A Popover with plain buttons rather than a MUI
 // Menu, because MenuList's type-ahead would catch keystrokes typed into those dialogs.
 const ActionsMenu: React.FC<{ base: React.ReactNode; bulk: React.ReactNode }> = ({ base, bulk }) => {
   const [anchor, setAnchor] = React.useState<HTMLElement | null>(null);
   const close = () => setAnchor(null);
+  const { selectedIds = [], onUnselectItems } = useListContext();
+  const count = bulk ? selectedIds.length : 0;
   return (
     <>
-      <Button size='small' endIcon={<ArrowDropDownIcon />} onClick={(event) => setAnchor(event.currentTarget)}>
-        Actions
-      </Button>
+      {/* The selection count is a badge: text next to the button would widen the toolbar and push
+          the filters onto a new line whenever a row is selected. */}
+      <Badge badgeContent={count} color='primary' max={999} overlap='rectangular'>
+        <Button size='small' endIcon={<ArrowDropDownIcon />} onClick={(event) => setAnchor(event.currentTarget)}>
+          Actions
+        </Button>
+      </Badge>
       <Popover
         open={Boolean(anchor)}
         anchorEl={anchor}
@@ -131,6 +122,11 @@ const ActionsMenu: React.FC<{ base: React.ReactNode; bulk: React.ReactNode }> = 
           {base}
           {base && bulk ? <Divider sx={{ my: 0.5 }} /> : null}
           {bulk ? <SelectionActions>{bulk}</SelectionActions> : null}
+          {bulk ? (
+            <Button size='small' disabled={count === 0} onClick={() => onUnselectItems()}>
+              Clear selection{count ? ` (${count})` : ''}
+            </Button>
+          ) : null}
         </Box>
       </Popover>
     </>
@@ -201,7 +197,6 @@ export const List: React.FC<AppListProps> = ({
   const hasMenu = Boolean(base) || bulk !== false;
   const toolbar = (
     <TopToolbar sx={{ alignItems: 'center', ...saveFiltersSx }}>
-      {bulk !== false ? <SelectionInfo /> : null}
       <FilterButton />
       {hasMenu ? <ActionsMenu base={base || null} bulk={bulk || null} /> : null}
     </TopToolbar>
