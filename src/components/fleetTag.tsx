@@ -58,7 +58,7 @@ export const FleetTagList: React.FC = () => {
           )}
         />
 
-        <OverridesField kind='tag' label='Overrides' />
+        <OverridesField kind='tag' label='Overrides' sortBy='overrides' />
 
         <Toolbar>
           <EditDialogButton title='Edit Fleet Tag' form={<FleetTagEditForm />} />

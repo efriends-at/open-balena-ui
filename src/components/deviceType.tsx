@@ -44,7 +44,13 @@ export const DeviceTypeList: React.FC = () => {
         </ReferenceField>
 
         {deviceTypeAlias ? (
-          <ReferenceManyField label='Alias' source='id' reference={deviceTypeAlias} target='device type'>
+          <ReferenceManyField
+            label='Alias'
+            source='id'
+            reference={deviceTypeAlias}
+            target='device type'
+            sortBy='device type alias/$count'
+          >
             <SingleFieldList>
               <TextField source='is referenced by-alias' />
             </SingleFieldList>

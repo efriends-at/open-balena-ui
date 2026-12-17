@@ -124,6 +124,39 @@ export const describeColumns = (children: React.ReactNode, resource: string | un
   return specs.map((spec, index) => ({ ...spec, key: keys[index] }));
 };
 
+/**
+ * Sort path of a reference column (OData resources): the shown field of the referenced record,
+ * through nested references (e.g. 'service/application/app name'), so that a "Fleet" column sorts
+ * by the fleet's name rather than its id. Undefined: keep the column's own sorting.
+ */
+export const referenceSortPath = (
+  element: React.ReactElement,
+  resource: string | undefined,
+  depth = 0,
+): string | undefined => {
+  const props = element.props as ColumnProps & { sortable?: boolean };
+  if (element.type !== ReferenceField || !props.source || depth > 4) return undefined;
+  const child = React.Children.toArray(props.children).find(React.isValidElement) as
+    React.ReactElement<ColumnProps> | undefined;
+  if (!child) return undefined;
+  const inner =
+    child.type === ReferenceField
+      ? referenceSortPath(child, undefined, depth + 1)
+      : (child.props.sortBy ?? child.props.source);
+  if (!inner) return undefined;
+  // the list's own record shown through a ReferenceField (e.g. a link to the device)
+  if (depth === 0 && props.source === 'id' && props.reference === resource) return inner;
+  return `${props.source}/${inner}`;
+};
+
+/** The column element with the sort path of its reference (if any and not set explicitly). */
+const withSortPath = (element: React.ReactElement, resource: string | undefined, references: boolean) => {
+  const props = element.props as ColumnProps & { sortable?: boolean };
+  if (!references || props.sortBy || props.sortable === false) return element;
+  const sortBy = referenceSortPath(element, resource);
+  return sortBy ? React.cloneElement(element, { sortBy } as any) : element;
+};
+
 export const columnElements = (children: React.ReactNode): React.ReactElement[] =>
   React.Children.toArray(children).flatMap((child) =>
     !React.isValidElement(child)
@@ -309,7 +342,11 @@ export const ConfigurableDatagrid: React.FC<{
   const visible = columns.filter((column) => !column.fixed && isColumnVisible(column, prefs));
   const fixed = columns.filter((column) => column.fixed);
   const children = [...visible, ...fixed].map((column) =>
-    column.extra ? extraElement(column, references) : React.cloneElement(byKey.get(column.key)!, { key: column.key }),
+    withSortPath(
+      column.extra ? extraElement(column, references) : React.cloneElement(byKey.get(column.key)!, { key: column.key }),
+      resource,
+      references,
+    ),
   );
   return (
     <Box

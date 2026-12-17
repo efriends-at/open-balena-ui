@@ -59,7 +59,7 @@ export const FleetEnvVarList: React.FC = () => {
           )}
         />
 
-        <OverridesField kind='env' label='Overrides' />
+        <OverridesField kind='env' label='Overrides' sortBy='overrides' />
 
         <Toolbar>
           <EditDialogButton title='Edit Fleet Environment Variable' form={<FleetEnvVarEditForm />} />

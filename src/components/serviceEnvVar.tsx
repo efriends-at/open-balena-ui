@@ -58,7 +58,7 @@ export const ServiceEnvVarList: React.FC = () => {
           )}
         />
 
-        <OverridesField kind='service' label='Overrides' />
+        <OverridesField kind='service' label='Overrides' sortBy='overrides' />
 
         <Toolbar>
           <EditButton label='' size='small' variant='outlined' />

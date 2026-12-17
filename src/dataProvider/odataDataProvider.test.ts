@@ -42,7 +42,10 @@ test('buildODataFilter accepts numeric multi-field equality filters', () => {
 });
 
 test('buildODataFilter translates any filters into relation lambdas', () => {
-  assert.equal(buildODataFilter({ 'device tag@any': { 'tag key@eq': 'site' } }), "device_tag/any(x:x/tag_key eq 'site')");
+  assert.equal(
+    buildODataFilter({ 'device tag@any': { 'tag key@eq': 'site' } }),
+    "device_tag/any(x:x/tag_key eq 'site')",
+  );
   assert.equal(
     buildODataFilter({ 'device tag@any': { 'tag key@eq': 'site', 'value@ilike': 'Ber' } }),
     "device_tag/any(x:(x/tag_key eq 'site' and contains(tolower(x/value),'ber')))",
@@ -106,7 +109,7 @@ test('provider generates paginated OData requests and preserves exact counts', a
   assert.equal(url.searchParams.has('$count'), false);
   assert.equal(url.searchParams.get('$top'), '10');
   assert.equal(url.searchParams.get('$skip'), '10');
-  assert.equal(url.searchParams.get('$orderby'), 'device_name desc');
+  assert.equal(url.searchParams.get('$orderby'), 'device_name desc,id asc');
   assert.equal(url.searchParams.get('$filter'), 'belongs_to__application eq 3');
   assert.deepEqual(result, { data: [{ 'id': 4, 'device name': 'test' }], total: 31 });
 });
@@ -390,4 +393,18 @@ test('buildODataFilter expands only known named device predicates', () => {
     buildODataFilter({ 'overall status@in': ['configuring', 'updating'] }),
     "(overall_status eq 'configuring' or overall_status eq 'updating')",
   );
+});
+
+test('orderByClause: paths, counts, several fields in one direction, id as tie-breaker', async () => {
+  const { orderByClause } = await import('./odataDataProvider');
+  assert.equal(
+    orderByClause('belongs to-application/app name', 'DESC'),
+    'belongs_to__application/app_name desc,id asc',
+  );
+  assert.equal(orderByClause('release tag/$count', 'ASC'), 'release_tag/$count asc,id asc');
+  assert.equal(
+    orderByClause('belongs to-application/is host,belongs to-application/is of-class', 'ASC'),
+    'belongs_to__application/is_host asc,belongs_to__application/is_of__class asc,id asc',
+  );
+  assert.equal(orderByClause('id', 'DESC'), 'id desc');
 });

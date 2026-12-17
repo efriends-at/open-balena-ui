@@ -32,6 +32,7 @@ import Row from '../ui/Row';
 import PasswordChecklist from 'react-password-checklist';
 import { isPasswordWithinBcryptLimit, maxPasswordBytes } from '../lib/passwordPolicy';
 import { useAdminAccessContext } from '../hooks/useAdminAccessContext';
+import { countSort } from '../lib/clientSort';
 
 const CustomBulkActionButtons: React.FC<DeleteUserButtonProps> = (props) => (
   <DeleteUserButton variant='outlined' size='small' {...props}>
@@ -59,7 +60,13 @@ export const UserList: React.FC = () => {
         <TextField source='username' />
         <EmailField source='email' />
 
-        <ReferenceManyField label='Organizations' source='id' reference='organization membership' target='user'>
+        <ReferenceManyField
+          label='Organizations'
+          source='id'
+          reference='organization membership'
+          target='user'
+          sortBy={countSort('organization membership', 'user')}
+        >
           <SingleFieldList linkType={false}>
             <ReferenceField
               source='is member of-organization'
@@ -71,7 +78,13 @@ export const UserList: React.FC = () => {
           </SingleFieldList>
         </ReferenceManyField>
 
-        <ReferenceManyField label='Roles' source='id' reference='user-has-role' target='user'>
+        <ReferenceManyField
+          label='Roles'
+          source='id'
+          reference='user-has-role'
+          target='user'
+          sortBy={countSort('user-has-role', 'user')}
+        >
           <SingleFieldList linkType={false}>
             <ReferenceField source='role' reference='role' link={canAccessGlobalResources ? undefined : false}>
               <TextField source='name' />

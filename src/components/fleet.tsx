@@ -136,7 +136,11 @@ export const FleetList: React.FC = () => {
           <TextField source='slug' />
         </ReferenceField>
 
-        <FunctionField label='Target Rel.' render={(record) => <FleetTargetReleaseCell record={record} />} />
+        <FunctionField
+          label='Target Rel.'
+          sortBy='should be running-release/version'
+          render={(record) => <FleetTargetReleaseCell record={record} />}
+        />
 
         <BooleanField label='Host' source='is host' />
 

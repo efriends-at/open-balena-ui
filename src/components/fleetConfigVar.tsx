@@ -59,7 +59,7 @@ export const FleetConfigVarList: React.FC = () => {
           )}
         />
 
-        <OverridesField kind='config' label='Overrides' />
+        <OverridesField kind='config' label='Overrides' sortBy='overrides' />
 
         <Toolbar>
           <EditDialogButton title='Edit Fleet Config Var' form={<FleetConfigVarEditForm />} />

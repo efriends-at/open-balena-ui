@@ -35,6 +35,7 @@ import Row from '../ui/Row';
 import { useAdminAccessContext } from '../hooks/useAdminAccessContext';
 
 import type { Identifier, RaRecord } from 'react-admin';
+import { countSort } from '../lib/clientSort';
 
 interface ActorFieldProps {
   record: RaRecord<Identifier>;
@@ -167,6 +168,7 @@ export const ApiKeyList: React.FC = () => {
       >
         <FunctionField
           label='API Key'
+          sortBy='key'
           render={(record) =>
             record.key ? <CopyChip title={record.key} label={record.key.slice(0, 10) + '...'} /> : <span>Hidden</span>
           }
@@ -175,7 +177,13 @@ export const ApiKeyList: React.FC = () => {
         <TextField label='Name' source='name' />
         <ActorFieldWrapper label='Assigned To' link={canEditActors} />
 
-        <ReferenceManyField label='Roles' source='id' reference='api key-has-role' target='api key'>
+        <ReferenceManyField
+          label='Roles'
+          source='id'
+          reference='api key-has-role'
+          target='api key'
+          sortBy={countSort('api key-has-role', 'api key')}
+        >
           <SingleFieldList linkType={false}>
             <ReferenceField source='role' reference='role' link={canAccessGlobalResources ? undefined : false}>
               <TextField source='name' />

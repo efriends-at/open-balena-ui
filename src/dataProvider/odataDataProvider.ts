@@ -43,6 +43,22 @@ export type ODataResource = keyof typeof ODATA_RESOURCES;
 const joinUrl = (base: string, segment: string): string => `${base.replace(/\/+$/, '')}/${segment.replace(/^\/+/, '')}`;
 
 const toApiField = (field: string): string => field.replace(/-/g, '__').replace(/ /g, '_');
+
+/**
+ * `$orderby` for a list sort: `field` may be a path through references ('belongs to-application/app
+ * name'), a count of related records ('release tag/$count') or several comma-separated fields, all
+ * in the same direction; the id breaks ties, so that pages do not repeat or skip records.
+ */
+export const orderByClause = (field: string, order: string): string => {
+  const direction = String(order).toLowerCase();
+  const fields = field
+    .split(',')
+    .map((f) => f.trim())
+    .filter(Boolean);
+  const clauses = fields.map((f) => `${toApiField(f)} ${direction}`);
+  if (!fields.includes('id')) clauses.push('id asc');
+  return clauses.join(',');
+};
 const fromApiField = (field: string): string => field.replace(/__/g, '-').replace(/_/g, ' ');
 const escapeString = (value: string): string => value.replace(/'/g, "''");
 
@@ -412,7 +428,7 @@ export const createODataDataProvider = (
     const query: Record<string, string | number> = {
       $top: perPage,
       $skip: (page - 1) * perPage,
-      $orderby: `${toApiField(field)} ${String(order).toLowerCase()}`,
+      $orderby: orderByClause(field, order),
     };
     if (filter) {
       query.$filter = filter;

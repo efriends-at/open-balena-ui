@@ -51,7 +51,12 @@ const TagChipField: React.FC = (props) => {
 };
 
 // Tags column; filterPath / filterMany tell the list's column model (generic filter) what to match.
-const ReleaseTagsField: React.FC<{ label?: string; filterPath?: string; filterMany?: boolean }> = () => (
+const ReleaseTagsField: React.FC<{
+  label?: string;
+  filterPath?: string;
+  filterMany?: boolean;
+  sortBy?: string;
+}> = () => (
   <ReferenceManyField source='id' reference='release tag' target='release'>
     <SingleFieldList linkType={false}>
       <TagChipField />
@@ -85,14 +90,15 @@ export const ReleaseList: React.FC = () => {
       bulkActions={<ReleaseBulkActionButtons />}
     >
       <Datagrid size='medium' rowClick={false} bulkActionButtons={<ReleaseBulkActionButtons />}>
-        <ReferenceField label='Fleet' source='belongs to-application' reference='application' sortable={false}>
+        <ReferenceField label='Fleet' source='belongs to-application' reference='application'>
           <TextField source='app name' />
         </ReferenceField>
         <ReferenceField
           label='Type'
           source='belongs to-application'
           reference='application'
-          sortable={false}
+          // the type comes from these two fields (lib/fleetType): sorting groups the types
+          sortBy='belongs to-application/is host,belongs to-application/is of-class'
           link={false}
         >
           <FunctionField
@@ -110,12 +116,12 @@ export const ReleaseList: React.FC = () => {
           reference='device'
           target='is running-release'
           link={false}
-          sortable={true}
+          sortBy='is running on-device/$count'
         />
 
         <TextField label='Status' source='status' />
 
-        <ReleaseTagsField label='Tags' filterPath='release tag/value' filterMany />
+        <ReleaseTagsField label='Tags' filterPath='release tag/value' filterMany sortBy='release tag/$count' />
 
         <Toolbar>
           <DeleteReleaseButton variant='outlined' size='small' context={useDataProvider()} redirect={false} />

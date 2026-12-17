@@ -282,3 +282,67 @@ export const sortOverrides = (rows: VarOverride[], field: OverrideSortField, ord
     .sort((a, b) => sign * collator.compare(a.row[field] ?? '', b.row[field] ?? '') || a.index - b.index)
     .map(({ row }) => row);
 };
+
+/** Number of device overrides per variable name in fleet `fleetId` (and service `serviceId`), in one pass. */
+export const overrideCountsByName = async (
+  dp: OverridesDataProvider,
+  kind: FleetVarKind,
+  fleetId: number,
+  serviceId?: number,
+): Promise<Map<string, number>> => {
+  const counts = new Map<string, number>();
+  for (const source of overrideSources(kind)) {
+    for (const row of await getAll(dp, source.resource, source.filter(fleetId, undefined, serviceId))) {
+      const name = String(row[source.nameField]);
+      counts.set(name, (counts.get(name) ?? 0) + 1);
+    }
+  }
+  return counts;
+};
+
+/** List sort field of the "Overrides" column (sorted in the browser: the API cannot count them). */
+export const OVERRIDES_SORT = 'overrides';
+
+export const overridesKindOf = (resource: string): FleetVarKind | undefined =>
+  (['env', 'config', 'tag', 'service'] as FleetVarKind[]).find((kind) => fleetResource(kind).resource === resource);
+
+/**
+ * A list page of fleet variables (or tags, service variables) sorted by their number of device
+ * overrides: all matching rows, counted per fleet (and service) in a few requests, sorted, paged.
+ */
+export const listSortedByOverrides = async (
+  dp: OverridesDataProvider,
+  resource: string,
+  kind: FleetVarKind,
+  params: {
+    pagination: { page: number; perPage: number };
+    sort: { field: string; order: 'ASC' | 'DESC' };
+    filter: Record<string, unknown>;
+  },
+): Promise<{ data: any[]; total: number }> => {
+  const rows = await getAll(dp, resource, params.filter ?? {});
+  const nameField = fleetResource(kind).nameField;
+  const services =
+    kind === 'service'
+      ? await getManyById(
+          dp,
+          'service',
+          rows.map((r) => refId(r.service)!).filter((id) => id != null),
+        )
+      : undefined;
+  const scopes = new Map<string, Promise<Map<string, number>>>();
+  const countsFor = (row: any) => {
+    const serviceId = kind === 'service' ? refId(row.service) : undefined;
+    const fleetId = kind === 'service' ? refId(services?.get(serviceId!)?.application) : refId(row.application);
+    if (fleetId == null) return Promise.resolve(new Map<string, number>());
+    const key = `${fleetId}:${serviceId ?? ''}`;
+    if (!scopes.has(key)) scopes.set(key, overrideCountsByName(dp, kind, fleetId, serviceId));
+    return scopes.get(key)!;
+  };
+  const counted: Array<{ row: any; count: number }> = [];
+  for (const row of rows) counted.push({ row, count: (await countsFor(row)).get(String(row[nameField])) ?? 0 });
+  const direction = params.sort.order === 'DESC' ? -1 : 1;
+  counted.sort((a, b) => (a.count - b.count) * direction || Number(a.row.id) - Number(b.row.id));
+  const { page, perPage } = params.pagination;
+  return { data: counted.slice((page - 1) * perPage, page * perPage).map((c) => c.row), total: counted.length };
+};

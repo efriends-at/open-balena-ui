@@ -36,7 +36,13 @@ export const ImageLabelList: React.FC = () => {
           </ReferenceField>
         </ReferenceField>
 
-        <ReferenceField label='Release Rev.' source='release image' reference='image-is part of-release' link={false}>
+        <ReferenceField
+          label='Release Rev.'
+          source='release image'
+          reference='image-is part of-release'
+          sortBy='release image/is part of-release/version'
+          link={false}
+        >
           <ReferenceField source='is part of-release' reference='release' link={false}>
             <SemVerChip />
           </ReferenceField>

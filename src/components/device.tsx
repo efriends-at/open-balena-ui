@@ -307,7 +307,7 @@ export const DeviceList: React.FC<ListProps<any>> = (props) => {
 
           <OnlineField label='Status' source={deviceOnlineStatusField} showUpdateProgress />
 
-          <ReleaseField label='Current Release' source='is running-release' />
+          <ReleaseField label='Current Release' source='is running-release' sortBy='is running-release/version' />
 
           <ReferenceField label='Fleet' source='belongs to-application' reference='application'>
             <TextField source='app name' />

@@ -6,6 +6,8 @@ import { withPermissionHints } from './httpClient';
 import { DeviceSnapshots } from '../lib/deviceSnapshots';
 import { expandGenericFilter } from '../lib/genericFilter';
 import { expandFleetTypeFilter } from '../lib/fleetType';
+import { OVERRIDES_SORT, listSortedByOverrides, overridesKindOf } from '../lib/varOverrides';
+import { listClientSorted, parseClientSort } from '../lib/clientSort';
 
 export type BalenaOsSyncMode = 'all' | 'latest-and-in-use' | 'newer-and-in-use' | 'in-use' | 'single';
 
@@ -295,6 +297,20 @@ export const openBalenaDataProvider = (
       return json as AdminAccessContext;
     },
     getList: async (resource, rawParams) => {
+      // sorts the backend cannot do, done in the browser (lib/varOverrides, lib/clientSort)
+      const plain = {
+        getList: (r: string, p: any) => route(r).getList(r, withExpandedFilter(r, p)),
+        getMany: (r: string, p: any) => route(r).getMany(r, p),
+        delete: (r: string, p: any) => route(r).delete(r, p),
+      };
+      const overridesKind = rawParams.sort?.field === OVERRIDES_SORT ? overridesKindOf(resource) : undefined;
+      if (overridesKind) {
+        return listSortedByOverrides(plain, resource, overridesKind, rawParams as any);
+      }
+      const clientSort = parseClientSort(rawParams.sort?.field);
+      if (clientSort) {
+        return listClientSorted(plain, resource, clientSort, rawParams as any);
+      }
       const params = withExpandedFilter(resource, rawParams);
       // Projected lists are not authoritative device snapshots.
       const request = resource === 'device' && !params.filter?.['select@'] ? deviceSnapshots.begin() : undefined;

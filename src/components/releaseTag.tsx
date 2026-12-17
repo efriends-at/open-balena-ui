@@ -38,7 +38,7 @@ export const ReleaseTagList: React.FC = () => {
           </ReferenceField>
         </ReferenceField>
 
-        <ReferenceField label='Release Rev.' source='release' reference='release'>
+        <ReferenceField label='Release Rev.' source='release' reference='release' sortBy='release/version'>
           <SemVerChip />
         </ReferenceField>
 

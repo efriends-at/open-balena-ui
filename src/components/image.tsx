@@ -24,7 +24,13 @@ export const ImageList: React.FC = () => {
           <TextField source='service name' />
         </ReferenceField>
 
-        <ReferenceManyField label='Release Rev.' source='id' reference='image-is part of-release' target='image'>
+        <ReferenceManyField
+          label='Release Rev.'
+          source='id'
+          reference='image-is part of-release'
+          target='image'
+          sortBy='release image/$count'
+        >
           <SingleFieldList linkType={false}>
             <ReferenceField
               source='is part of-release'
@@ -43,7 +49,11 @@ export const ImageList: React.FC = () => {
 
         <TextField label='Status' source='status' />
 
-        <FunctionField label='Push Date' render={(record) => `${dateFormat(new Date(record['push timestamp']))}`} />
+        <FunctionField
+          label='Push Date'
+          sortBy='push timestamp'
+          render={(record) => `${dateFormat(new Date(record['push timestamp']))}`}
+        />
       </Datagrid>
     </List>
   );

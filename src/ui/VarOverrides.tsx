@@ -78,7 +78,8 @@ const useOverrideScope = (kind: FleetVarKind, record?: Record<string, any>) => {
 };
 
 /** List column for fleet env/config/service variables and fleet tags: number of device overrides of the row. */
-export const OverridesField: React.FC<{ kind: FleetVarKind; label?: string }> = ({ kind }) => {
+/** `sortBy='overrides'` (OVERRIDES_SORT) makes the column sortable; the data provider sorts in the browser. */
+export const OverridesField: React.FC<{ kind: FleetVarKind; label?: string; sortBy?: string }> = ({ kind }) => {
   const record = useRecordContext<Record<string, any>>();
   const dp = useOverridesProvider();
   const [open, setOpen] = React.useState(false);

@@ -16,6 +16,7 @@ import {
 } from 'react-admin';
 import List from '../ui/AppList';
 import { useAdminAccessContext } from '../hooks/useAdminAccessContext';
+import { countSort } from '../lib/clientSort';
 
 const searchFilters = [<SearchInput key='search' source='name@ilike' alwaysOn />];
 
@@ -31,7 +32,13 @@ export const OrganizationList: React.FC = () => {
         <TextField source='name' />
         <TextField source='handle' />
 
-        <ReferenceManyField label='Fleets' source='id' reference='application' target='organization'>
+        <ReferenceManyField
+          label='Fleets'
+          source='id'
+          reference='application'
+          target='organization'
+          sortBy={countSort('application', 'organization')}
+        >
           <SingleFieldList linkType={false}>
             <TextField source='app name' />
           </SingleFieldList>

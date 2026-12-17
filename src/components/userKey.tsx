@@ -25,6 +25,7 @@ import CopyChip from '../ui/CopyChip';
 import Row from '../ui/Row';
 import type { AdminAccessContext } from '../dataProvider/openBalenaDataProvider';
 import { useAdminAccessContext } from '../hooks/useAdminAccessContext';
+import { refSort } from '../lib/clientSort';
 
 export const canManageUserKey = (record: RaRecord | undefined): boolean => typeof record?.['public key'] === 'string';
 export const canManageAllUserKeys = (context: AdminAccessContext): boolean =>
@@ -55,13 +56,21 @@ export const UserKeysList: React.FC = () => {
   return (
     <List filters={searchFilters}>
       <Datagrid size='medium' rowClick={false}>
-        <ReferenceField label='User' source='user' reference='user' link={canEditUsers ? undefined : false}>
+        <ReferenceField
+          label='User'
+          source='user'
+          reference='user'
+          sortBy={refSort('user', 'user', 'username')}
+          link={canEditUsers ? undefined : false}
+        >
           <TextField source='username' />
         </ReferenceField>
 
         <TextField label='Key Name' source='title' />
 
         <FunctionField
+          label='Public Key'
+          sortBy='public key'
           render={(record) => {
             const publicKey = record['public key'];
             return typeof publicKey === 'string' ? (
