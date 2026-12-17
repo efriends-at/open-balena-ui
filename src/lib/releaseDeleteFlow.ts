@@ -34,3 +34,55 @@ export const runReleaseDelete = async ({
   }
   return true;
 };
+
+interface UsageDataProvider {
+  getList(
+    resource: string,
+    params: {
+      pagination: { page: number; perPage: number };
+      sort: { field: string; order: 'ASC' | 'DESC' };
+      filter: Record<string, unknown>;
+    },
+  ): Promise<{ data: unknown[]; total?: number }>;
+}
+
+export interface ReleaseUsage {
+  /** devices that run, are pinned to or are operated by one of the releases */
+  devices: number;
+  /** fleets whose target is one of the releases */
+  fleets: number;
+}
+
+/**
+ * Whether the releases are still in use, in a few sequential requests for all of them together
+ * (not two per release in parallel, which exhausts the API's DB pool). `pinnedField` is the
+ * API version's name of the device's pinned-release field.
+ */
+export const releaseUsage = async (
+  dataProvider: UsageDataProvider,
+  releaseIds: unknown[],
+  pinnedField: string,
+): Promise<ReleaseUsage> => {
+  const count = async (resource: string, field: string): Promise<Set<unknown>> => {
+    const result = await dataProvider.getList(resource, {
+      pagination: { page: 1, perPage: 1000 },
+      sort: { field: 'id', order: 'ASC' },
+      filter: { [field]: releaseIds },
+    });
+    return new Set(result.data.map((record) => (record as { id?: unknown }).id));
+  };
+  const devices = new Set<unknown>();
+  for (const field of ['is running-release', pinnedField, 'should be operated by-release']) {
+    for (const id of await count('device', field)) devices.add(id);
+  }
+  const fleets = await count('application', 'should be running-release');
+  return { devices: devices.size, fleets: fleets.size };
+};
+
+export const releaseUsageMessage = ({ devices, fleets }: ReleaseUsage): string | undefined => {
+  const parts = [
+    devices ? `${devices} device${devices === 1 ? '' : 's'}` : '',
+    fleets ? `${fleets} fleet${fleets === 1 ? '' : 's'} (target release)` : '',
+  ].filter(Boolean);
+  return parts.length ? `still in use by ${parts.join(' and ')}` : undefined;
+};

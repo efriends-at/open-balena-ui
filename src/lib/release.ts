@@ -35,6 +35,10 @@ export function useDeleteReleaseBulk() {
 
   return async (releaseIds) => {
     const selectedReleases = await dataProvider.getMany('release', { ids: releaseIds });
-    return Promise.all(selectedReleases.data.map((release) => deleteRelease(release)));
+    // one after the other: each delete is a series of requests, and many in parallel exhaust the
+    // API's DB pool (JWT auth then fails with 500)
+    for (const release of selectedReleases.data) {
+      await deleteRelease(release);
+    }
   };
 }

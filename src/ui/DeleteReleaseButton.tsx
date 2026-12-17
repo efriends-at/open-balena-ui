@@ -1,6 +1,6 @@
 import DeleteIcon from '@mui/icons-material/Delete';
 import { Button, ButtonProps } from '@mui/material';
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
   DataProvider,
   Identifier,
@@ -12,7 +12,7 @@ import {
   useUnselectAll,
 } from 'react-admin';
 import { useDeleteRelease, useDeleteReleaseBulk } from '../lib/release';
-import { runReleaseDelete } from '../lib/releaseDeleteFlow';
+import { releaseUsage, releaseUsageMessage, runReleaseDelete } from '../lib/releaseDeleteFlow';
 import versions from '../versions';
 import environment from '../lib/reactAppEnv';
 import { ConfirmationDialog } from './ConfirmationDialog';
@@ -53,7 +53,7 @@ export const DeleteReleaseButton: React.FC<DeleteReleaseButtonProps> = ({
   const unselectAll = useUnselectAll(resource);
   const deleteRelease = useDeleteRelease();
   const deleteReleaseBulk = useDeleteReleaseBulk();
-  const [disabled, setDisabled] = useState(true);
+  const [checking, setChecking] = useState(false);
   const record = useRecordContext<Record<string, unknown>>();
 
   const handleSubmit = async () => {
@@ -72,47 +72,38 @@ export const DeleteReleaseButton: React.FC<DeleteReleaseButtonProps> = ({
   };
 
   const recordId = (record as { id?: Identifier } | undefined)?.id;
+  const ids = selectedIds?.length ? selectedIds : recordId != null ? [recordId] : [];
 
-  useEffect(() => {
-    const canDeleteRelease = async (releaseId: Identifier) => {
-      const releaseLookups = [
-        { resource: 'device', field: `#is running-release,${isPinnedOnRelease},should be operated by-release@eq` },
-        { resource: 'application', field: 'should be running-release' },
-      ] as const;
-      let count = 0;
-      await Promise.all(
-        releaseLookups.map(async (lookup) => {
-          const result = await context.getList(lookup.resource, {
-            pagination: { page: 1, perPage: 1000 },
-            sort: { field: 'id', order: 'ASC' },
-            filter: { [lookup.field]: releaseId },
-          });
-          count += result.data.length;
-        }),
-      );
-      return count === 0;
-    };
-
-    if (selectedIds?.length) {
-      Promise.all(selectedIds.map((id) => canDeleteRelease(id))).then((canDeleteResults) =>
-        setDisabled(!canDeleteResults.every(Boolean)),
-      );
-    } else if (recordId != null) {
-      canDeleteRelease(recordId).then((canDelete) => setDisabled(!canDelete));
-    } else {
-      setDisabled(true);
+  // Whether the releases are in use is checked on click, for all of them at once: checking every
+  // row (and every selection change) up front fired dozens of parallel requests, which the API
+  // answered with 500s.
+  const openDialog = async () => {
+    setChecking(true);
+    try {
+      const inUse = releaseUsageMessage(await releaseUsage(context, ids, isPinnedOnRelease));
+      if (inUse) {
+        notify(`Cannot delete: release${ids.length === 1 ? ' is' : 's are'} ${inUse}`, { type: 'warning' });
+        return;
+      }
+      setOpen(true);
+    } catch (error) {
+      notify(`Could not check whether the release(s) are in use: ${(error as Error)?.message ?? error}`, {
+        type: 'error',
+      });
+    } finally {
+      setChecking(false);
     }
-  }, [context, recordId, selectedIds]);
+  };
 
   return (
     <>
       <Button
-        onClick={() => setOpen(true)}
+        onClick={openDialog}
         variant={variant}
         color='error'
         size={size}
         sx={sx}
-        disabled={disabled || disabledProp}
+        disabled={disabledProp || checking || ids.length === 0}
       >
         <DeleteIcon sx={{ mr: '4px' }} fontSize={size === 'small' ? 'small' : size === 'large' ? 'large' : 'medium'} />{' '}
         {children}
