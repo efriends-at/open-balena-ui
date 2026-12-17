@@ -20,7 +20,10 @@ function parseFilters(filter, defaultListOp) {
     const operation = splitKey.length === 2 ? splitKey[1] : defaultListOp;
 
     let values;
-    if (operation.includes('like')) {
+    if (operation === 'in' && Array.isArray(filter[key])) {
+      // `field@in: [1, 2]` -> field=in.(1,2)
+      values = [`(${filter[key].join(',')})`];
+    } else if (operation.includes('like')) {
       // we split the search term in words
       values = filter[key].trim().split(' ');
     } else {

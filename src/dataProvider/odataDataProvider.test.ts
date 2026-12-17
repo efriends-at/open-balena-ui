@@ -408,3 +408,20 @@ test('orderByClause: paths, counts, several fields in one direction, id as tie-b
   );
   assert.equal(orderByClause('id', 'DESC'), 'id desc');
 });
+
+test('provider sends $count in $orderby unencoded (the API rejects %24count)', async () => {
+  const urls: string[] = [];
+  const provider = createODataDataProvider('https://api.example.test', async (url) => {
+    urls.push(url);
+    return response(url.includes('/$count?') || url.endsWith('/$count') ? { d: 0 } : { d: [] });
+  });
+  await provider.getList('release', {
+    pagination: { page: 1, perPage: 5 },
+    sort: { field: 'release tag/$count', order: 'DESC' },
+    filter: { 'commit@ilike': 'a$b' },
+  });
+  const list = urls.find((u) => u.includes('$orderby'))!;
+  assert.ok(list.includes('$orderby=release_tag/$count%20desc,id%20asc'), list);
+  // a $ inside a string value stays encoded
+  assert.ok(!list.includes('a$b'), list);
+});

@@ -81,8 +81,14 @@ const toODataValue = (value: unknown): string => {
 const group = (clauses: string[], operator: 'and' | 'or'): string =>
   clauses.length === 1 ? clauses[0] : `(${clauses.join(` ${operator} `)})`;
 
+// the API rejects these characters percent-encoded ("Malformed url"); `/$count` is the count of a
+// navigation (e.g. $orderby=release_tag/$count), a `$` elsewhere (in string values) stays encoded
 const unescapeODataSyntax = (value: string): string =>
-  value.replace(/%2C/gi, ',').replace(/%2F/gi, '/').replace(/%3A/gi, ':');
+  value
+    .replace(/%2C/gi, ',')
+    .replace(/%2F/gi, '/')
+    .replace(/%3A/gi, ':')
+    .replace(/\/%24count\b/gi, '/$count');
 
 const serializeODataQuery = (query: Record<string, string | number>): string =>
   Object.entries(query)

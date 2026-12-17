@@ -73,7 +73,7 @@ export const listClientSorted = async (
     for (const row of rows) keys.set(row.id, 0);
     const ids = rows.map((row) => row.id);
     for (let i = 0; i < ids.length; i += ID_CHUNK) {
-      for (const related of await getAll(dp, sort.resource, { [sort.target]: ids.slice(i, i + ID_CHUNK) })) {
+      for (const related of await getAll(dp, sort.resource, { [`${sort.target}@in`]: ids.slice(i, i + ID_CHUNK) })) {
         const owner = idOf(related[sort.target]);
         keys.set(owner, ((keys.get(owner) as number) ?? 0) + 1);
       }

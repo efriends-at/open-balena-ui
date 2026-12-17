@@ -5,7 +5,8 @@ import { countSort, listClientSorted, parseClientSort, refSort } from './clientS
 const provider = (tables: Record<string, any[]>) => ({
   getList: async (resource: string, params: any) => {
     let rows = tables[resource] ?? [];
-    for (const [field, value] of Object.entries(params.filter ?? {})) {
+    for (const [key, value] of Object.entries(params.filter ?? {})) {
+      const field = key.split('@')[0];
       rows = rows.filter((row) => (Array.isArray(value) ? value.includes(row[field]) : row[field] === value));
     }
     const { page, perPage } = params.pagination;
