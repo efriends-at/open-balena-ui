@@ -1,7 +1,6 @@
 import { useAuthProvider, useDataProvider } from 'react-admin';
 import axios from 'axios';
 import { deleteAllRelated } from './delete';
-import environment from './reactAppEnv';
 
 export function useDeleteImage() {
   const dataProvider = useDataProvider();
@@ -36,8 +35,10 @@ export function useDeleteImage() {
     if (!session?.jwt) {
       throw new Error('Unable to delete image without a valid session');
     }
+    // same origin as the page: the dashboard is served on more than one host (admin., dashboard.),
+    // and a fixed REACT_APP_OPEN_BALENA_UI_URL is a cross-origin call (CORS-blocked) from the others
     const response = await axios.post(
-      `${environment.REACT_APP_OPEN_BALENA_UI_URL}/deleteRegistryImage`,
+      '/deleteRegistryImage',
       { imageLocationHash },
       { headers: { Authorization: `Bearer ${session.jwt}` } },
     );
