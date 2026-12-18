@@ -103,7 +103,14 @@ const HIDDEN = new Set(['__metadata', 'key']);
 // secrets never become filter fields or columns (e.g. a device's 'api secret', a user's 'jwt secret')
 const SECRET = /secret|password|token/i;
 
+// fields with a name of their own (balenaCloud's column titles)
+const FIELD_LABELS: Record<string, string> = {
+  'api heartbeat state': 'Heartbeat',
+  'is connected to vpn': 'VPN',
+};
+
 export const fieldLabel = (source: string) => {
+  if (FIELD_LABELS[source]) return FIELD_LABELS[source];
   const text = source.replace(/-/g, ' ').replace(/\s+/g, ' ').trim();
   return text.charAt(0).toUpperCase() + text.slice(1);
 };

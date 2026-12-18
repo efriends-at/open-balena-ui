@@ -6,7 +6,10 @@ import React from 'react';
 
 type DeviceConnectivityRecord = Record<string, unknown>;
 
-export const VpnStatusIcon: React.FC<{ record: DeviceConnectivityRecord }> = ({ record }) => {
+export const VpnStatusIcon: React.FC<{ record: DeviceConnectivityRecord; size?: 'small' | 'medium' }> = ({
+  record,
+  size = 'medium',
+}) => {
   const connected = record['is connected to vpn'] === true;
   const changedAt = new Date(String(record['last vpn event'] ?? ''));
   const title = Number.isNaN(changedAt.getTime())
@@ -17,16 +20,19 @@ export const VpnStatusIcon: React.FC<{ record: DeviceConnectivityRecord }> = ({ 
     <Tooltip title={title} placement='top' arrow>
       <span style={{ display: 'inline-flex', alignItems: 'center', verticalAlign: 'middle', lineHeight: 0 }}>
         {connected ? (
-          <CheckCircleIcon color='success' aria-label='Connected' />
+          <CheckCircleIcon color='success' aria-label='Connected' fontSize={size} />
         ) : (
-          <CancelIcon color='error' aria-label='Disconnected' />
+          <CancelIcon color='error' aria-label='Disconnected' fontSize={size} />
         )}
       </span>
     </Tooltip>
   );
 };
 
-export const HeartbeatStatusIcon: React.FC<{ record: DeviceConnectivityRecord }> = ({ record }) => {
+export const HeartbeatStatusIcon: React.FC<{ record: DeviceConnectivityRecord; size?: 'small' | 'medium' }> = ({
+  record,
+  size = 'medium',
+}) => {
   const online = record['api heartbeat state'] === 'online';
   const changedAt = new Date(String(record['changed api heartbeat state on-date'] ?? ''));
   const title = Number.isNaN(changedAt.getTime())
@@ -37,9 +43,9 @@ export const HeartbeatStatusIcon: React.FC<{ record: DeviceConnectivityRecord }>
     <Tooltip title={title} placement='top' arrow>
       <span style={{ display: 'inline-flex', alignItems: 'center', verticalAlign: 'middle', lineHeight: 0 }}>
         {online ? (
-          <CheckCircleIcon color='success' aria-label='Online' />
+          <CheckCircleIcon color='success' aria-label='Online' fontSize={size} />
         ) : (
-          <CancelIcon color='error' aria-label='Offline' />
+          <CancelIcon color='error' aria-label='Offline' fontSize={size} />
         )}
       </span>
     </Tooltip>

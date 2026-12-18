@@ -5,6 +5,7 @@ import { useListContext } from 'react-admin';
 import DeviceFilterModal, { DeviceFilterState, devicePendingKinds, PendingKind } from './DeviceFilterModal';
 import { DEVICE_PENDING_FILTER } from '../dataProvider/odataDataProvider';
 import ActiveFilterChips from './ActiveFilterChips';
+import { FilterChips } from './FilterChipsSlot';
 import { pointlessWhenEmpty } from '../lib/genericFilter';
 import { deviceOnlineStatusField, getDeviceOnlineFilterValue, parseDeviceOnlineFilterValue } from '../lib/deviceStatus';
 
@@ -266,7 +267,11 @@ const DeviceStructuredFilter: React.FC<DeviceStructuredFilterProps> = ({
     <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
       <OnlineOnlyButton />
       <DeviceFilterButton onClick={() => setIsFilterModalOpen(true)} hasActiveFilters={hasActiveFilters} />
-      {hasActiveFilters && <ActiveFilterChips filters={structuredFilters} onRemoveFilter={handleRemoveFilter} />}
+      {hasActiveFilters && (
+        <FilterChips>
+          <ActiveFilterChips filters={structuredFilters} onRemoveFilter={handleRemoveFilter} />
+        </FilterChips>
+      )}
       <DeviceFilterModal
         open={isFilterModalOpen}
         onClose={() => setIsFilterModalOpen(false)}

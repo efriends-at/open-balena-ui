@@ -32,6 +32,8 @@ const DashboardLayout: React.FC = () => {
   useDocumentTitle((record?.['device name'] as string | undefined) || (record?.uuid as string | undefined));
   // maximized panel: hide everything else of the summary (kept mounted), the panel fills the window
   const hidden = { display: 'none' };
+  // the two summary columns end flush at the bottom: their last card takes up the remaining height
+  const column = { margin: '7.5px', minWidth: 0, display: 'flex', flexDirection: 'column' as const };
   const panelSx = (panel: 'logs' | 'terminal') =>
     maximized == null
       ? {}
@@ -71,21 +73,18 @@ const DashboardLayout: React.FC = () => {
                 flexWrap: 'wrap',
               }}
             >
-              <div style={{ flex: '2 1 600px', margin: '7.5px', minWidth: 0, ...(maximized ? hidden : {}) }}>
-                <Card style={{ padding: '15px' }}>
+              <div style={{ ...column, flex: '2 1 600px', ...(maximized ? hidden : {}) }}>
+                <Card sx={{ padding: '15px 20px 20px' }}>
                   <ControlsWidget />
-                </Card>
-
-                <Card sx={{ padding: '15px', marginTop: '15px' }}>
                   <SummaryWidget />
                 </Card>
 
-                <Card sx={{ padding: '15px', marginTop: '15px' }}>
+                <Card sx={{ padding: '15px', marginTop: '15px', flexGrow: 1 }}>
                   <DeviceServices device={record} showLogSelection />
                 </Card>
               </div>
 
-              <div style={{ flex: '3 1 550px', margin: '7.5px', minWidth: 0 }}>
+              <div style={{ ...column, flex: '3 1 550px' }}>
                 <Card sx={{ padding: '15px', ...(maximized ? hidden : {}) }}>
                   <UsageWidget />
                 </Card>
@@ -94,7 +93,7 @@ const DashboardLayout: React.FC = () => {
                   <DeviceLogs />
                 </Card>
 
-                <Card sx={{ padding: 0, marginTop: '15px', position: 'relative', ...panelSx('terminal') }}>
+                <Card sx={{ padding: 0, marginTop: '15px', position: 'relative', flexGrow: 1, ...panelSx('terminal') }}>
                   {!!environment.REACT_APP_OPEN_BALENA_REMOTE_URL && (
                     <DeviceConnectButton
                       size='small'

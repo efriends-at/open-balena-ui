@@ -57,24 +57,30 @@ import { DeviceRefreshContext } from '../ui/DeviceRefreshContext';
 import FleetFilterInput from '../ui/FleetFilterInput';
 import { FLEET_FILTER } from '../lib/deviceListLink';
 import { CreateDialogButton } from '../ui/FormDialog';
+import { HeartbeatStatusIcon, VpnStatusIcon } from '../ui/DeviceConnectivityStatusIcon';
 import { getDeviceListUpdateProgress } from '../lib/deviceUpdateActivity';
 
 const isPinnedOnRelease = versions.resource('isPinnedOnRelease', environment.REACT_APP_OPEN_BALENA_API_VERSION);
 const applicationClass = versions.optionalField('applicationIsOfClass', environment.REACT_APP_OPEN_BALENA_API_VERSION);
 
-// Updating devices in the device list: a slim bar with the update's progress under the status.
+// Updating devices in the device list: a slim bar with the update's progress next to the status
+// (on the same line: list rows never grow).
 const ListUpdateProgress: React.FC<{ record: Record<string, any> }> = ({ record }) => {
   const installs = useDeviceListImageInstalls(record.id);
   const progress = getDeviceListUpdateProgress(record, installs);
   return (
-    <Box sx={{ mt: 0.5, minWidth: 90, maxWidth: 140 }}>
+    <Box
+      component='span'
+      sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75, ml: 1, verticalAlign: 'middle' }}
+    >
       <LinearProgress
         aria-label='Update progress'
         variant={progress === undefined ? 'indeterminate' : 'determinate'}
         value={progress}
+        sx={{ width: 60 }}
       />
       {progress !== undefined ? (
-        <Typography component='div' variant='caption' color='text.secondary' sx={{ lineHeight: 1.4 }}>
+        <Typography component='span' variant='caption' color='text.secondary'>
           {progress}%
         </Typography>
       ) : null}
@@ -306,6 +312,20 @@ export const DeviceList: React.FC<ListProps<any>> = (props) => {
           </ReferenceField>
 
           <OnlineField label='Status' source={deviceOnlineStatusField} showUpdateProgress />
+
+          {/* connectivity as balenaCloud's device list shows it (VPN: as in the device details) */}
+          <FunctionField
+            label='Heartbeat'
+            source='api heartbeat state'
+            sortBy='api heartbeat state'
+            render={(record: Record<string, unknown>) => <HeartbeatStatusIcon record={record} size='small' />}
+          />
+          <FunctionField
+            label='VPN'
+            source='is connected to vpn'
+            sortBy='is connected to vpn'
+            render={(record: Record<string, unknown>) => <VpnStatusIcon record={record} size='small' />}
+          />
 
           <ReleaseField label='Current Release' source='is running-release' sortBy='is running-release/version' />
 

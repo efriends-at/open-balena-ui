@@ -65,6 +65,7 @@ import MainDashboard from './dashboards/main';
 import CliLogin from './dashboards/cliLogin';
 import openBalenaDataProvider from './dataProvider/openBalenaDataProvider';
 import TreeMenu from './ui/TreeMenu';
+import { withRouteDialogs } from './ui/RouteDialog';
 import versions from './versions';
 import environment from './lib/reactAppEnv';
 import ThemeModeProvider, { useThemeMode } from './ui/ThemeModeProvider';
@@ -146,20 +147,25 @@ const OpenBalenaAdmin: React.FC = () => {
         name='organization'
         icon={BusinessIcon}
         options={{ label: 'Orgs', menuParent: 'menu-access' }}
-        {...organization}
+        {...withRouteDialogs(organization)}
       />
-      <Resource name='user' icon={PeopleIcon} options={{ label: 'Users', menuParent: 'menu-access' }} {...user} />
+      <Resource
+        name='user'
+        icon={PeopleIcon}
+        options={{ label: 'Users', menuParent: 'menu-access' }}
+        {...withRouteDialogs(user)}
+      />
       <Resource
         name='api key'
         icon={VpnKeyIcon}
         options={{ label: 'API Keys', menuParent: 'menu-access' }}
-        {...apiKey}
+        {...withRouteDialogs(apiKey)}
       />
       <Resource
         name='user-has-public key'
         icon={KeyIcon}
         options={{ label: 'SSH Keys', menuParent: 'menu-access' }}
-        {...userKey}
+        {...withRouteDialogs(userKey)}
       />
 
       <Resource
@@ -167,24 +173,29 @@ const OpenBalenaAdmin: React.FC = () => {
         icon={AccountTreeIcon}
         options={{ label: 'Fleets', isMenuParent: true, menuRoute: 'application' }}
       />
-      <Resource name='application' icon={AppsIcon} options={{ label: 'Fleets', menuParent: 'menu-fleet' }} {...fleet} />
+      <Resource
+        name='application'
+        icon={AppsIcon}
+        options={{ label: 'Fleets', menuParent: 'menu-fleet' }}
+        {...withRouteDialogs(fleet)}
+      />
       <Resource
         name='application config variable'
         icon={TuneIcon}
         options={{ label: 'Config Vars', menuParent: 'menu-fleet' }}
-        {...fleetConfigVar}
+        {...withRouteDialogs(fleetConfigVar)}
       />
       <Resource
         name='application environment variable'
         icon={PublicIcon}
         options={{ label: 'Environment Vars', menuParent: 'menu-fleet' }}
-        {...fleetEnvVar}
+        {...withRouteDialogs(fleetEnvVar)}
       />
       <Resource
         name='application tag'
         icon={LocalOfferIcon}
         options={{ label: 'Tags', menuParent: 'menu-fleet' }}
-        {...fleetTag}
+        {...withRouteDialogs(fleetTag)}
       />
 
       <Resource
@@ -196,32 +207,32 @@ const OpenBalenaAdmin: React.FC = () => {
         name='device'
         icon={DevicesIcon}
         options={{ label: 'Devices', menuParent: 'menu-device' }}
-        {...device}
+        {...withRouteDialogs(device)}
         show={DeviceDashboard}
       />
       <Resource
         name='device config variable'
         icon={TuneIcon}
         options={{ label: 'Config Vars', menuParent: 'menu-device' }}
-        {...deviceConfigVar}
+        {...withRouteDialogs(deviceConfigVar)}
       />
       <Resource
         name='device environment variable'
         icon={PublicIcon}
         options={{ label: 'Environment Vars', menuParent: 'menu-device' }}
-        {...deviceEnvVar}
+        {...withRouteDialogs(deviceEnvVar)}
       />
       <Resource
         name='device service environment variable'
         icon={MiscellaneousServicesIcon}
         options={{ label: 'Service Vars', menuParent: 'menu-device' }}
-        {...deviceServiceVar}
+        {...withRouteDialogs(deviceServiceVar)}
       />
       <Resource
         name='device tag'
         icon={LocalOfferIcon}
         options={{ label: 'Tags', menuParent: 'menu-device' }}
-        {...deviceTag}
+        {...withRouteDialogs(deviceTag)}
       />
 
       <Resource
@@ -229,18 +240,23 @@ const OpenBalenaAdmin: React.FC = () => {
         icon={ImageIcon}
         options={{ label: 'Images', isMenuParent: true, menuRoute: 'image' }}
       />
-      <Resource name='image' icon={ImageIcon} options={{ label: 'Images', menuParent: 'menu-image' }} {...image} />
+      <Resource
+        name='image'
+        icon={ImageIcon}
+        options={{ label: 'Images', menuParent: 'menu-image' }}
+        {...withRouteDialogs(image)}
+      />
       <Resource
         name='image environment variable'
         icon={PublicIcon}
         options={{ label: 'Environment Vars', menuParent: 'menu-image' }}
-        {...imageEnvVar}
+        {...withRouteDialogs(imageEnvVar)}
       />
       <Resource
         name='image label'
         icon={LabelOutlinedIcon}
         options={{ label: 'Labels', menuParent: 'menu-image' }}
-        {...imageLabel}
+        {...withRouteDialogs(imageLabel)}
       />
 
       <Resource
@@ -252,13 +268,13 @@ const OpenBalenaAdmin: React.FC = () => {
         name='release'
         icon={Inventory2Icon}
         options={{ label: 'Releases', menuParent: 'menu-release' }}
-        {...release}
+        {...withRouteDialogs(release)}
       />
       <Resource
         name='release tag'
         icon={LocalOfferIcon}
         options={{ label: 'Tags', menuParent: 'menu-release' }}
-        {...releaseTag}
+        {...withRouteDialogs(releaseTag)}
       />
 
       <Resource
@@ -270,25 +286,25 @@ const OpenBalenaAdmin: React.FC = () => {
         name='service'
         icon={MiscellaneousServicesIcon}
         options={{ label: 'Services', menuParent: 'menu-service' }}
-        {...service}
+        {...withRouteDialogs(service)}
       />
       <Resource
         name='service environment variable'
         icon={PublicIcon}
         options={{ label: 'Environment Vars', menuParent: 'menu-service' }}
-        {...serviceEnvVar}
+        {...withRouteDialogs(serviceEnvVar)}
       />
       <Resource
         name='service label'
         icon={LabelOutlinedIcon}
         options={{ label: 'Labels', menuParent: 'menu-service' }}
-        {...serviceLabel}
+        {...withRouteDialogs(serviceLabel)}
       />
       <Resource
         name='balena-os'
         icon={SystemUpdateAltIcon}
         options={{ label: 'BalenaOS', menuParent: 'menu-service' }}
-        {...balenaOs}
+        {...withRouteDialogs(balenaOs)}
       />
 
       <Resource name='menu-static' icon={StorageIcon} options={{ label: 'Static Data', isMenuParent: true }} />
@@ -296,38 +312,38 @@ const OpenBalenaAdmin: React.FC = () => {
         name='config'
         icon={SettingsIcon}
         options={{ label: 'Configs', menuParent: 'menu-static', globalAdminOnly: true }}
-        {...config}
+        {...withRouteDialogs(config)}
       />
       <Resource
         name='cpu architecture'
         icon={MemoryIcon}
         options={{ label: 'CPU Architectures', menuParent: 'menu-static' }}
-        {...cpuArchitecture}
+        {...withRouteDialogs(cpuArchitecture)}
       />
       <Resource
         name='device family'
         icon={CategoryIcon}
         options={{ label: 'Device Families', menuParent: 'menu-static' }}
-        {...deviceFamily}
+        {...withRouteDialogs(deviceFamily)}
       />
       <Resource
         name='device manufacturer'
         icon={FactoryIcon}
         options={{ label: 'Device Mfgs', menuParent: 'menu-static' }}
-        {...deviceManufacturer}
+        {...withRouteDialogs(deviceManufacturer)}
       />
       <Resource
         name='device type'
         icon={DeveloperBoardIcon}
         options={{ label: 'Device Types', menuParent: 'menu-static' }}
-        {...deviceType}
+        {...withRouteDialogs(deviceType)}
       />
       {deviceTypeAliasVer ? (
         <Resource
           name='device type alias'
           icon={AltRouteIcon}
           options={{ label: 'DT Aliases', menuParent: 'menu-static' }}
-          {...deviceTypeAlias}
+          {...withRouteDialogs(deviceTypeAlias)}
         />
       ) : (
         <></>
@@ -336,19 +352,19 @@ const OpenBalenaAdmin: React.FC = () => {
         name='application type'
         icon={CategoryIcon}
         options={{ label: 'Fleet Types', menuParent: 'menu-static' }}
-        {...fleetType}
+        {...withRouteDialogs(fleetType)}
       />
       <Resource
         name='permission'
         icon={LockIcon}
         options={{ label: 'Permissions', menuParent: 'menu-static', globalAdminOnly: true }}
-        {...permission}
+        {...withRouteDialogs(permission)}
       />
       <Resource
         name='role'
         icon={AdminPanelSettingsIcon}
         options={{ label: 'Roles', menuParent: 'menu-static', globalAdminOnly: true }}
-        {...role}
+        {...withRouteDialogs(role)}
       />
 
       {/* Reference tables */}

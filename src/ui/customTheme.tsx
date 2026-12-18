@@ -9,13 +9,17 @@ import {
   responsiveFontSizes,
 } from '@mui/material';
 
+// Every control (button, text input, select, autocomplete, toggle) is CONTROL_HEIGHT high, whatever
+// size a page asks for, so controls placed next to each other line up everywhere.
+const CONTROL_HEIGHT = 32;
+
 const buttonBase = {
   defaultProps: {
     disableElevation: true,
     disableRipple: true,
     color: 'primary' as const,
     variant: 'contained' as const,
-    size: 'large' as const,
+    size: 'small' as const,
   },
   styleOverrides: {
     root: {
@@ -28,23 +32,28 @@ const buttonBase = {
       paddingBottom: 0,
     },
     sizeLarge: {
-      fontSize: 17,
-      letterSpacing: -0.5,
-      height: 48,
+      fontSize: 14,
+      height: CONTROL_HEIGHT,
+      padding: '0 14px',
     },
     sizeMedium: {
       fontSize: 14,
-      height: 35,
+      height: CONTROL_HEIGHT,
+      padding: '0 14px',
     },
     sizeSmall: {
-      fontSize: 12,
-      height: 28,
+      fontSize: 13,
+      height: CONTROL_HEIGHT,
+      padding: '0 12px',
     },
     iconSizeLarge: {
+      '&.MuiButton-startIcon': {
+        marginRight: 6,
+      },
       '>svg': {
         position: 'relative',
-        top: -0.5,
-        fontSize: '24px !important',
+        top: 0.5,
+        fontSize: '20px !important',
       },
     },
     iconSizeMedium: {
@@ -54,7 +63,7 @@ const buttonBase = {
       '>svg': {
         position: 'relative',
         top: 0.5,
-        fontSize: '22px !important',
+        fontSize: '20px !important',
       },
     },
     iconSizeSmall: {
@@ -267,11 +276,42 @@ const createCustomTheme = (mode: PaletteMode) => {
           /* List toolbar: filters on the left (may wrap into several rows), Save Filters + Actions on
              the right, aligned with the last filter row. Every control is 32px high (small inputs),
              with 8px gaps, so all items of a row share one line. */
+          /* AppList: the active filters' chips sit in a row of their own below the toolbar
+             (FilterChipsSlot). Its height is always reserved, so the table never moves when a
+             filter is set or removed; chips that do not fit scroll sideways instead of wrapping. */
+          .app-list .RaList-actions {
+            position: relative;
+            padding-bottom: 48px !important;
+
+            .MuiToolbar-root {
+              position: static;
+            }
+
+            .list-filter-chips {
+              position: absolute;
+              left: 2px;
+              right: 0;
+              bottom: 8px;
+              height: 32px;
+              display: flex;
+              align-items: center;
+              gap: 8px;
+              overflow-x: auto;
+              overflow-y: hidden;
+              scrollbar-width: none;
+
+              .MuiChip-root {
+                flex-shrink: 0;
+              }
+            }
+          }
+
           .RaList-actions {
-            align-items: flex-end !important;
             padding-left: 2px;
             padding-bottom: 8px;
             gap: 8px;
+
+            align-items: center !important;
 
             .MuiToolbar-root {
               align-items: center !important;
@@ -295,7 +335,8 @@ const createCustomTheme = (mode: PaletteMode) => {
                 margin: 0;
               }
 
-              .RaFilterFormInput-spacer {
+              .RaFilterFormInput-spacer,
+              .RaFilterForm-clearFix {
                 display: none;
               }
             }
@@ -328,10 +369,67 @@ const createCustomTheme = (mode: PaletteMode) => {
               }
 
               .ra-delete-button {
-                height: 48px;
+                height: ${CONTROL_HEIGHT}px;
                 flex: 0.3;
                 margin-left: 40px;
               }
+            }
+          }
+
+          /* create / edit pages shown as popups (RouteDialog): the form fills the dialog, the
+             toolbar puts Save on the right (Delete, if any, on the left) */
+          .route-dialog {
+            .create-page,
+            .edit-page {
+              height: auto;
+            }
+
+            .RaCreate-main,
+            .RaEdit-main {
+              display: block;
+              height: auto;
+
+              > div {
+                padding: 0;
+                max-width: none;
+              }
+
+              > .MuiPaper-root,
+              .RaCreate-card,
+              .RaEdit-card {
+                border: none;
+                box-shadow: none;
+                border-radius: 0;
+              }
+            }
+
+            .MuiCardContent-root {
+              padding: 8px 24px 0;
+            }
+
+            /* the form's toolbar, default or a page's own (Save + Delete) */
+            form .MuiToolbar-root,
+            form .RaToolbar-defaultToolbar {
+              display: flex;
+              width: 100%;
+              gap: 8px;
+              justify-content: flex-start !important;
+              margin-top: 0 !important;
+
+              > button,
+              > a {
+                flex: none !important;
+                margin-left: 0 !important;
+              }
+
+              > button[type='submit'] {
+                order: 1;
+                margin-left: auto !important;
+              }
+            }
+
+            form > .MuiToolbar-root {
+              padding: 16px 24px !important;
             }
           }
 
@@ -513,23 +611,37 @@ const createCustomTheme = (mode: PaletteMode) => {
         defaultProps: {
           color: 'primary',
           variant: 'outlined',
+          size: 'small',
         },
       },
 
-      // react-admin's PasswordInput hardcodes size="small", which made password fields shorter than
-      // every other input next to them (login, user forms). Render them like regular inputs.
-      RaPasswordInput: {
+      MuiFormControl: {
+        defaultProps: {
+          size: 'small',
+        },
+      },
+
+      MuiAutocomplete: {
+        defaultProps: {
+          size: 'small',
+        },
+        styleOverrides: {
+          // the input root is CONTROL_HEIGHT high (MuiOutlinedInput); center the text and chips in it
+          inputRoot: {
+            'paddingTop': '0 !important',
+            'paddingBottom': '0 !important',
+            '.MuiAutocomplete-input': {
+              paddingTop: '0 !important',
+              paddingBottom: '0 !important',
+            },
+          },
+        },
+      },
+
+      MuiToggleButton: {
         styleOverrides: {
           root: {
-            // one class more specific than MuiOutlinedInput's '&.MuiInputBase-sizeSmall' below
-            '& .MuiInputBase-root.MuiInputBase-sizeSmall': {
-              height: 48,
-              fontSize: 16,
-              input: {
-                padding: '14px 16px',
-                fontSize: 16,
-              },
-            },
+            height: CONTROL_HEIGHT,
           },
         },
       },
@@ -553,8 +665,8 @@ const createCustomTheme = (mode: PaletteMode) => {
           },
           root: {
             'borderRadius': 5,
-            'height': 48,
-            'fontSize': 16,
+            'height': CONTROL_HEIGHT,
+            'fontSize': 14,
             'lineHeight': 1,
             'background': theme.palette.background.paper,
 
@@ -572,22 +684,24 @@ const createCustomTheme = (mode: PaletteMode) => {
             },
 
             'input': {
-              padding: '14px 16px',
-              fontSize: 16,
+              padding: '7px 10px',
+              fontSize: 14,
               height: 'auto',
             },
 
+            // an icon button in the field (show password, clear) fits inside the field's height
+            '.MuiInputAdornment-root .MuiIconButton-root': {
+              padding: 4,
+            },
+
+            '.MuiSelect-select': {
+              paddingTop: 0,
+              paddingBottom: 0,
+              display: 'flex',
+              alignItems: 'center',
+            },
+
             '&.MuiInputBase-sizeSmall': {
-              'height': 32,
-              'lineHeight': 1,
-              'fontSize': 14,
-
-              'input': {
-                padding: '7px 10px',
-                fontSize: 14,
-                height: 'auto',
-              },
-
               '.MuiInputAdornment-root': {
                 marginRight: 0,
 
@@ -623,7 +737,7 @@ const createCustomTheme = (mode: PaletteMode) => {
 
       MuiSelect: {
         defaultProps: {
-          size: 'medium',
+          size: 'small',
         },
         styleOverrides: {
           select: {
@@ -683,15 +797,48 @@ const createCustomTheme = (mode: PaletteMode) => {
           root: {
             'borderColor': theme.palette.divider,
 
+            // column titles stay on one line; a title longer than its column ends in '…' (the
+            // sort tooltip shows the full name)
             'th': {
-              textTransform: 'uppercase',
-              fontSize: '12px',
-              fontWeight: 'bold',
-              backgroundColor: `${cardHeaderBackground}!important`,
+              'textTransform': 'uppercase',
+              'fontSize': '12px',
+              'fontWeight': 'bold',
+              'backgroundColor': `${cardHeaderBackground}!important`,
+              'whiteSpace': 'nowrap',
+              'maxWidth': 180,
+              'overflow': 'hidden',
+              'textOverflow': 'ellipsis',
+              '.MuiTableSortLabel-root': {
+                display: 'inline',
+              },
             },
 
+            // compact rows: the tallest thing in a row is a 32px control (CONTROL_HEIGHT), which
+            // keeps 6px above and below; checkboxes and icon buttons are shrunk to fit
             'th, td': {
               border: 'none',
+              paddingTop: 6,
+              paddingBottom: 6,
+            },
+            'thead th': {
+              height: CONTROL_HEIGHT + 12,
+            },
+            '.MuiCheckbox-root, td .MuiIconButton-root': {
+              padding: 4,
+            },
+
+            // cells stay on one line too; longer text ends in '…' (AppList shows the full text
+            // as a tooltip), a row of chips is cut at the column's edge
+            'td': {
+              height: CONTROL_HEIGHT + 12,
+              whiteSpace: 'nowrap',
+              maxWidth: 320,
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+            },
+            // reference lists (SingleFieldList, a Stack) and other wrapping rows inside a cell
+            'td .MuiStack-root, td [class*="RaSingleFieldList-root"], td .connection-last-connected': {
+              flexWrap: 'nowrap !important',
             },
 
             'tbody tr:nth-of-type(even)': {

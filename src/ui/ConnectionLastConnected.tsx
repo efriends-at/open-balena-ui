@@ -21,7 +21,11 @@ const ConnectionLastConnected: React.FC<{ connected: boolean; timestamp: unknown
 
   return (
     <Tooltip placement='top' arrow title={`Last connected ${dateFormat(referenceDate)}`}>
-      <Box component='span' sx={{ display: 'inline-flex', flexWrap: 'wrap', columnGap: '0.35em' }}>
+      <Box
+        component='span'
+        className='connection-last-connected'
+        sx={{ display: 'inline-flex', flexWrap: 'wrap', columnGap: '0.35em' }}
+      >
         {connected ? (
           <>
             <Box component='span' sx={{ whiteSpace: 'nowrap' }}>

@@ -45,10 +45,14 @@ export const uniqueKeys = (keys: string[]): string[] => {
   });
 };
 
+// Never offered: deprecated aliases of other fields ('is online' is 'is connected to vpn').
+const NEVER_OFFERED = new Set(['is online']);
+
 /** Extra columns for inferred record fields that no declared column covers. */
 export const extraColumns = (fields: FilterField[], declared: ColumnSpec[]): ColumnSpec[] => {
   const covered = new Set(declared.flatMap((column) => column.covers));
   return fields
+    .filter((field) => !NEVER_OFFERED.has(field.source))
     .filter((field) => !covered.has(field.source))
     .map((field) => ({
       key: `field:${field.source}`,

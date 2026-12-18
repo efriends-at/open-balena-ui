@@ -1,4 +1,6 @@
 import * as React from 'react';
+import CheckCircleIcon from '@mui/icons-material/CheckCircle';
+import { HeartbeatStatusIcon, VpnStatusIcon } from './DeviceConnectivityStatusIcon';
 import {
   BooleanField,
   Datagrid,
@@ -206,7 +208,37 @@ const extraElement = (column: ColumnSpec, references: boolean): React.ReactEleme
       </ReferenceField>
     );
   }
-  if (column.type === 'boolean') return <BooleanField key={column.key} label={column.label} source={source} />;
+  // device connectivity as balenaCloud shows it: a green check when online / connected
+  if (source === 'api heartbeat state' || source === 'is connected to vpn') {
+    const Icon = source === 'api heartbeat state' ? HeartbeatStatusIcon : VpnStatusIcon;
+    return (
+      <FunctionField
+        key={column.key}
+        label={column.label}
+        source={source}
+        render={(record: Record<string, unknown>) => <Icon record={record} size='small' />}
+      />
+    );
+  }
+  // other yes/no fields: a green check for yes, a dash for no
+  if (column.type === 'boolean') {
+    return (
+      <FunctionField
+        key={column.key}
+        label={column.label}
+        source={source}
+        render={(record: Record<string, unknown>) =>
+          record?.[source] === true ? (
+            <CheckCircleIcon fontSize='small' color='success' aria-label='yes' sx={{ verticalAlign: 'middle' }} />
+          ) : record?.[source] === false ? (
+            <Typography component='span' variant='body2' color='text.disabled'>
+              –
+            </Typography>
+          ) : null
+        }
+      />
+    );
+  }
   if (column.type === 'date') return <DateField key={column.key} label={column.label} source={source} showTime />;
   return (
     <FunctionField

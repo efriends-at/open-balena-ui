@@ -1,3 +1,4 @@
+import { alpha } from '@mui/material/styles';
 import React, { useId, useRef, useState } from 'react';
 import {
   Alert,
@@ -33,6 +34,8 @@ export interface DeviceLogFiltersProps {
   onSearchChange: (value: string) => void;
   filters: LogFilterGroup[];
   onFiltersChange: (filters: LogFilterGroup[]) => void;
+  /** text colour of the log terminal: the bar sits inside it (as in balenaCloud) and takes its colours */
+  foreground?: string;
 }
 
 interface DraftClause {
@@ -43,7 +46,7 @@ interface DraftClause {
 }
 
 const smallFieldSx = {
-  '& .MuiInputBase-root.MuiOutlinedInput-root': { fontSize: '0.875rem', height: 36 },
+  '& .MuiInputBase-root.MuiOutlinedInput-root': { fontSize: '0.875rem', height: 32 },
   '& input.MuiInputBase-input': { fontSize: '0.875rem', py: '8px', px: '12px' },
   '& .MuiSelect-select': { fontSize: '0.875rem', py: '8px', pl: '12px', pr: '32px' },
   '& .MuiInputLabel-root': { fontSize: '0.875rem' },
@@ -77,6 +80,7 @@ export const DeviceLogFilters: React.FC<DeviceLogFiltersProps> = ({
   onSearchChange,
   filters,
   onFiltersChange,
+  foreground,
 }) => {
   const prefix = useId();
   const counter = useRef(0);
@@ -117,15 +121,37 @@ export const DeviceLogFilters: React.FC<DeviceLogFiltersProps> = ({
   };
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0, px: 1.5, pb: 1.5 }}>
-      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'flex-end' }}>
+    <Box
+      sx={{
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 1,
+        minWidth: 0,
+        ...(foreground ? { px: 1.5, pt: 1.5, pb: 1, color: foreground } : { px: 1.5, pb: 1.5 }),
+      }}
+    >
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, alignItems: 'center' }}>
         <TextField
           size='small'
+          variant={foreground ? 'standard' : 'outlined'}
           placeholder='Search messages'
           inputProps={{ 'aria-label': 'Search logs' }}
           value={search}
           onChange={(event) => onSearchChange(event.target.value)}
-          sx={{ ...smallFieldSx, flex: '1 1 200px', minWidth: 160 }}
+          sx={{
+            ...smallFieldSx,
+            flex: '1 1 200px',
+            minWidth: 160,
+            ...(foreground
+              ? {
+                  '& .MuiInputBase-root': { color: foreground, height: 32, fontSize: '0.875rem' },
+                  '& .MuiInputBase-root:before': { borderBottomColor: alpha(foreground, 0.5) },
+                  '& .MuiInputBase-root:hover:not(.Mui-disabled):before': { borderBottomColor: foreground },
+                  '& .MuiInputAdornment-root, & .MuiIconButton-root': { color: foreground },
+                  '& input::placeholder': { color: foreground, opacity: 0.6 },
+                }
+              : {}),
+          }}
           InputProps={{
             startAdornment: (
               <InputAdornment position='start'>
@@ -151,7 +177,19 @@ export const DeviceLogFilters: React.FC<DeviceLogFiltersProps> = ({
           variant='outlined'
           startIcon={<AddIcon fontSize='small' />}
           onClick={() => openFilter()}
-          sx={{ fontSize: '0.8125rem', minHeight: 36, px: 1.5, py: 0.5 }}
+          sx={{
+            fontSize: '0.8125rem',
+            px: 1.5,
+            ...(foreground
+              ? {
+                  'borderRadius': 16,
+                  'color': '#1b1b1b',
+                  'bgcolor': foreground,
+                  'borderColor': foreground,
+                  '&:hover': { bgcolor: alpha(foreground, 0.85), borderColor: foreground },
+                }
+              : {}),
+          }}
         >
           Add filter
         </Button>

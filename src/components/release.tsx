@@ -4,6 +4,7 @@ import {
   Datagrid,
   DateField,
   FunctionField,
+  Link,
   ReferenceField,
   ReferenceManyCount,
   ReferenceManyField,
@@ -13,10 +14,12 @@ import {
   Toolbar,
   useDataProvider,
   useListContext,
+  useRecordContext,
 } from 'react-admin';
 import List from '../ui/AppList';
 import type { RaRecord } from 'react-admin';
 import DeleteReleaseButton from '../ui/DeleteReleaseButton';
+import ReleaseShow from './releaseShow';
 import SemVerTextField from '../ui/SemVerTextField';
 import FleetTypeFilter from '../ui/FleetTypeFilter';
 import FleetFilterInput from '../ui/FleetFilterInput';
@@ -64,6 +67,23 @@ const ReleaseTagsField: React.FC<{
   </ReferenceManyField>
 );
 
+// Version column: links to the release detail page. label / sortBy / filterSource are read by the
+// list's column model.
+const ReleaseVersionField: React.FC<{
+  label?: string;
+  sortable?: boolean;
+  sortBy?: string;
+  filterSource?: string;
+}> = () => {
+  const record = useRecordContext();
+  if (!record) return null;
+  return (
+    <Link to={`/release/${record.id}/show`} title='Show the release details'>
+      <SemVerTextField record={record} />
+    </Link>
+  );
+};
+
 // Bulk action buttons do not receive the selection as a prop in react-admin 5; read it from the
 // list context (as the device list does), otherwise the bulk Delete button never enables.
 const ReleaseBulkActionButtons: React.FC<{ disabled?: boolean }> = ({ disabled }) => {
@@ -108,7 +128,7 @@ export const ReleaseList: React.FC = () => {
             }}
           />
         </ReferenceField>
-        <SemVerTextField label='Version' sortable sortBy='version' filterSource='raw version' />
+        <ReleaseVersionField label='Version' sortable sortBy='version' filterSource='raw version' />
         <DateField label='Date' source='created at' />
         <ReferenceManyCount
           label='Devices'
@@ -133,6 +153,7 @@ export const ReleaseList: React.FC = () => {
 
 const release = {
   list: ReleaseList,
+  show: ReleaseShow,
 };
 
 export default release;

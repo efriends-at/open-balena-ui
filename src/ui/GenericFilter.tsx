@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { useListContext } from 'react-admin';
+import { FilterChips } from './FilterChipsSlot';
 import {
   Autocomplete,
   Box,
@@ -277,15 +278,17 @@ export const GenericFilter: React.FC<{
         {label}
         {conditions.length ? ` (${conditions.length})` : ''}
       </Button>
-      {conditions.map((condition, index) => (
-        <Chip
-          key={`${condition.field}-${condition.operator}-${index}`}
-          size='small'
-          label={conditionLabel(condition, fields)}
-          onClick={() => setOpen(true)}
-          onDelete={() => apply(conditions.filter((_, i) => i !== index))}
-        />
-      ))}
+      <FilterChips>
+        {conditions.map((condition, index) => (
+          <Chip
+            key={`${condition.field}-${condition.operator}-${index}`}
+            size='small'
+            label={conditionLabel(condition, fields)}
+            onClick={() => setOpen(true)}
+            onDelete={() => apply(conditions.filter((_, i) => i !== index))}
+          />
+        ))}
+      </FilterChips>
       <FilterDialog
         open={open}
         title={title ?? `Filter ${defaultTitle ?? fieldLabel(resource)}`}

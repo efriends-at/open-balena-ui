@@ -23,11 +23,11 @@ import { getDeviceOverallState } from '../../lib/deviceStatus';
 import type { ResourceRecord } from '../../types/resource';
 import {
   DeviceFieldEditor,
+  loadFleetChoices,
   loadOperatingSystemChoices,
   loadSupervisorChoices,
   loadTargetReleaseChoices,
   saveSupervisorTarget,
-  UnsupportedDeviceField,
 } from '../../ui/DeviceFieldEditor';
 import { isSupervisorTargetRunning, queuedOsUpdateMode } from '../../lib/deviceServicePresentation';
 import ConnectionLastConnected from '../../ui/ConnectionLastConnected';
@@ -37,6 +37,8 @@ import { DeviceUpdateProgress } from '../../ui/DeviceUpdateProgress';
 import { getDeviceUpdateActivities } from '../../lib/deviceUpdateActivity';
 import { getDeviceOsUpdateProgress } from '../../lib/deviceUpdateProgress';
 import DevicePublicUrl from '../../ui/DevicePublicUrl';
+import { HeartbeatStatusIcon, VpnStatusIcon } from '../../ui/DeviceConnectivityStatusIcon';
+import { useReconcileDeviceServices } from '../../lib/device';
 
 const isPinnedOnRelease = versions.resource('isPinnedOnRelease', environment.REACT_APP_OPEN_BALENA_API_VERSION);
 
@@ -206,7 +208,7 @@ const TargetRelease: React.FC = () => {
 
   return (
     <RecordContextProvider value={augmentedRecord}>
-      <ReferenceField source={targetField} reference='release' link={false}>
+      <ReferenceField source={targetField} reference='release' link='show'>
         <TargetReleaseTooltip origin={origin}>
           <SemVerChip icon={<TargetReleaseIcon origin={origin} fontSize='small' />} withTooltip={false} />
         </TargetReleaseTooltip>
@@ -217,209 +219,236 @@ const TargetRelease: React.FC = () => {
 
 const SummaryWidget: React.FC = () => {
   const record = useRecordContext<ResourceRecord>();
+  const reconcileDeviceServices = useReconcileDeviceServices();
 
   if (!record) {
     return <Loading />;
   }
 
+  // balenaCloud's device details: one grid of fields, three per row, each a label over its value;
+  // values wrap instead of being cut off.
   return (
     <>
       <Title title='Summary' />
       <Box
         sx={{
-          'px': '15px',
-          'flex': 1,
-          'td': {
-            fontSize: '13px',
-            verticalAlign: 'top',
-            width: '33.3333333%',
-            paddingTop: '30px',
-          },
-          'tr:first-of-type': {
-            td: {
-              paddingTop: '0',
-            },
-          },
+          display: 'grid',
+          gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', sm: 'repeat(3, minmax(0, 1fr))' },
+          columnGap: 3,
+          rowGap: 2.5,
+          fontSize: '14px',
+          overflowWrap: 'anywhere',
         }}
       >
-        <table style={{ width: '100%' }}>
-          <tbody>
-            <tr>
-              <td>
-                <Label>UUID</Label>
-                <CopyChip title={record.uuid} label={record.uuid.substring(0, 7)} />
-              </td>
+        <Field
+          wide
+          label={
+            <>
+              Fleet
+              <DeviceFieldEditor
+                source='belongs to-application'
+                title='Fleet'
+                currentValue={record['belongs to-application'] as number | string | undefined}
+                required
+                iconOnly
+                loadChoices={loadFleetChoices}
+                updateData={(applicationId) => ({
+                  'belongs to-application': applicationId,
+                  [isPinnedOnRelease]: null,
+                })}
+                onUpdated={(applicationId) => reconcileDeviceServices(record.id, applicationId as number | string)}
+              />
+            </>
+          }
+        >
+          <ReferenceField source='belongs to-application' reference='application'>
+            <TextField source='app name' sx={{ fontSize: 'inherit' }} />
+          </ReferenceField>
+        </Field>
 
-              <td>
-                <Label>Status</Label>
-                <DeviceState />
-              </td>
+        <Field label='Status'>
+          <DeviceState />
+        </Field>
 
-              <td>
-                <Label>VPN Last Connected</Label>
-                <FunctionField
-                  render={(fieldRecord) => (
-                    <ConnectionLastConnected
-                      connected={fieldRecord['is connected to vpn'] === true}
-                      timestamp={fieldRecord['last vpn event']}
-                    />
-                  )}
-                />
-              </td>
-            </tr>
+        <Field label='VPN'>
+          <VpnStatusIcon record={record} size='small' />
+        </Field>
 
-            <tr>
-              <td>
-                <Label>
-                  Host OS Version
-                  <DeviceFieldEditor
-                    source='should be operated by-release'
-                    title='Host OS version'
-                    currentValue={record['should be operated by-release'] as number | null | undefined}
-                    emptyLabel={`${record['os version'] || NOT_REPORTED} (current)`}
-                    emptyChoiceLast
-                    defaultToFirstChoice
-                    notice={<QueuedOsUpdateNotice supervisorVersion={record['supervisor version']} />}
-                    loadChoices={loadOperatingSystemChoices}
-                    iconOnly
-                  />
-                </Label>
-                <DeviceVersionTransition reportedField='os version' targetField='should be operated by-release' />
-                {record['os version'] ? (
-                  <>
-                    {' ('}
-                    <Link to='https://github.com/balena-os/meta-balena/blob/master/CHANGELOG.md' target='_blank'>
-                      Changelog
-                    </Link>
-                    )
-                  </>
-                ) : null}
-                {/* a running OS update is a bar under the status; here only its outcome */}
-                {getDeviceOsUpdateProgress(record)?.status !== 'active' ? (
-                  <DeviceOsUpdateProgress device={record} />
-                ) : null}
-              </td>
+        <Field label='VPN Last Connected'>
+          <ConnectionLastConnected
+            connected={record['is connected to vpn'] === true}
+            timestamp={record['last vpn event']}
+          />
+        </Field>
 
-              <td>
-                <Label>OS Variant</Label>
-                {formatOsVariant(record['os variant'])}
-              </td>
+        <Field label='Heartbeat'>
+          <HeartbeatStatusIcon record={record} size='small' />
+        </Field>
 
-              <td>
-                <Label>Device Type</Label>
-                <ReferenceField source='is of-device type' reference='device type' link={false}>
-                  <TextField source='slug' />
-                </ReferenceField>
-              </td>
-            </tr>
+        <Field label='UUID'>
+          <CopyChip title={record.uuid} label={record.uuid.substring(0, 7)} />
+        </Field>
 
-            <tr>
-              <td>
-                <Label>
-                  Supervisor Version
-                  <DeviceFieldEditor
-                    source='should be managed by-release'
-                    title='Supervisor version'
-                    currentValue={record['should be managed by-release'] as number | null | undefined}
-                    emptyLabel={`${record['supervisor version'] || NOT_REPORTED} (current)`}
-                    emptyChoiceLast
-                    defaultToFirstChoice
-                    loadChoices={loadSupervisorChoices}
-                    saveChoice={saveSupervisorTarget}
-                    iconOnly
-                  />
-                </Label>
-                <DeviceVersionTransition
-                  reportedField='supervisor version'
-                  targetField='should be managed by-release'
-                />
-              </td>
+        <Field label='Device Type'>
+          <ReferenceField source='is of-device type' reference='device type' link={false}>
+            <TextField source='slug' sx={{ fontSize: 'inherit' }} />
+          </ReferenceField>
+        </Field>
 
-              <td>
-                <Label>Current Release</Label>
-                <ReferenceField source='is running-release' reference='release'>
-                  <SemVerChip />
-                </ReferenceField>
-              </td>
+        <Field
+          label={
+            <>
+              Host OS Version
+              <DeviceFieldEditor
+                source='should be operated by-release'
+                title='Host OS version'
+                currentValue={record['should be operated by-release'] as number | null | undefined}
+                emptyLabel={`${record['os version'] || NOT_REPORTED} (current)`}
+                emptyChoiceLast
+                defaultToFirstChoice
+                notice={<QueuedOsUpdateNotice supervisorVersion={record['supervisor version']} />}
+                loadChoices={loadOperatingSystemChoices}
+                iconOnly
+              />
+            </>
+          }
+        >
+          <DeviceVersionTransition reportedField='os version' targetField='should be operated by-release' />
+          {record['os version'] ? (
+            <>
+              {' ('}
+              <Link to='https://github.com/balena-os/meta-balena/blob/master/CHANGELOG.md' target='_blank'>
+                Changelog
+              </Link>
+              )
+            </>
+          ) : null}
+          {/* a running OS update is a bar under the status; here only its outcome */}
+          {getDeviceOsUpdateProgress(record)?.status !== 'active' ? <DeviceOsUpdateProgress device={record} /> : null}
+        </Field>
 
-              <td>
-                <Label>
-                  Target Release
-                  <DeviceFieldEditor
-                    source={isPinnedOnRelease}
-                    title='Target release'
-                    currentValue={record[isPinnedOnRelease] as number | null | undefined}
-                    emptyLabel='Track fleet target'
-                    loadChoices={loadTargetReleaseChoices}
-                    iconOnly
-                  />
-                </Label>
-                <TargetRelease />
-              </td>
-            </tr>
+        <Field label='OS Variant'>{formatOsVariant(record['os variant'])}</Field>
 
-            <tr>
-              <td>
-                <Label>MAC Addresses</Label>
-                {record['mac address']?.split(' ').map((mac) => (
-                  <CopyChip key={mac} placement='left' style={{ marginBottom: '5px' }} title={mac} label={mac} />
-                ))}
-              </td>
+        <Field
+          label={
+            <>
+              Supervisor Version
+              <DeviceFieldEditor
+                source='should be managed by-release'
+                title='Supervisor version'
+                currentValue={record['should be managed by-release'] as number | null | undefined}
+                emptyLabel={`${record['supervisor version'] || NOT_REPORTED} (current)`}
+                emptyChoiceLast
+                defaultToFirstChoice
+                loadChoices={loadSupervisorChoices}
+                saveChoice={saveSupervisorTarget}
+                iconOnly
+              />
+            </>
+          }
+        >
+          <DeviceVersionTransition reportedField='supervisor version' targetField='should be managed by-release' />
+        </Field>
 
-              <td>
-                <Label>Local IP Addresses</Label>
-                {record['ip address']?.split(' ').map((ip) => (
-                  <CopyChip key={ip} placement='left' style={{ marginBottom: '5px' }} title={ip} label={ip} />
-                ))}
-              </td>
+        <Field label='Current Release'>
+          <ReferenceField source='is running-release' reference='release'>
+            <SemVerChip />
+          </ReferenceField>
+        </Field>
 
-              <td>
-                <DevicePublicUrl device={record} label={<Label>Public Device URL</Label>} />
-                <Label>Public IP Addresses</Label>
-                {record['public address']
-                  ? record['public address']
-                      .split(' ')
-                      .map((ip) => (
-                        <CopyChip key={ip} placement='left' style={{ marginBottom: '5px' }} title={ip} label={ip} />
-                      ))
-                  : 'Unavailable'}
-              </td>
-            </tr>
+        <Field
+          label={
+            <>
+              Target Release
+              <DeviceFieldEditor
+                source={isPinnedOnRelease}
+                title='Target release'
+                currentValue={record[isPinnedOnRelease] as number | null | undefined}
+                emptyLabel='Track fleet target'
+                loadChoices={loadTargetReleaseChoices}
+                iconOnly
+              />
+            </>
+          }
+        >
+          <TargetRelease />
+        </Field>
 
-            <tr>
-              <td>
-                <Label>Support Access</Label>
-                <UnsupportedDeviceField>Unavailable</UnsupportedDeviceField>
-              </td>
-              <td colSpan={2}>
-                <Label>
-                  Notes
-                  <DeviceFieldEditor
-                    source='note'
-                    title='Notes'
-                    currentValue={record.note as string | undefined}
-                    multiline
-                    iconOnly
-                  />
-                </Label>
-                <p>{record.note || 'No notes'}</p>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+        <Box>
+          <DevicePublicUrl device={record} label={<Label>Public Device URL</Label>} />
+        </Box>
+
+        <Field label='Local IP Addresses'>
+          <AddressChips value={record['ip address']} />
+        </Field>
+
+        <Field label='Public IP Addresses'>
+          {record['public address'] ? <AddressChips value={record['public address']} /> : 'Unavailable'}
+        </Field>
+
+        <Field label='MAC Addresses'>
+          <AddressChips value={record['mac address']} />
+        </Field>
+
+        <Field
+          wide
+          label={
+            <>
+              Notes
+              <DeviceFieldEditor
+                source='note'
+                title='Notes'
+                currentValue={record.note as string | undefined}
+                multiline
+                iconOnly
+              />
+            </>
+          }
+        >
+          <Box sx={{ whiteSpace: 'pre-wrap', borderLeft: 2, borderColor: 'divider', pl: 2, py: 0.5 }}>
+            {record.note || 'No notes'}
+          </Box>
+        </Field>
       </Box>
     </>
   );
 };
 
+// one detail: its label (with an edit pencil where it can be changed) over its value
+const Field: React.FC<React.PropsWithChildren<{ label: React.ReactNode; wide?: boolean }>> = ({
+  label,
+  wide,
+  children,
+}) => (
+  <Box sx={{ minWidth: 0, ...(wide ? { gridColumn: '1 / -1' } : {}) }}>
+    <Label>{label}</Label>
+    <Box sx={{ minHeight: 24, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 0.5 }}>{children}</Box>
+  </Box>
+);
+
+// space separated addresses (MAC, IP), each a chip to copy
+const AddressChips: React.FC<{ value: unknown }> = ({ value }) =>
+  typeof value === 'string' && value ? (
+    <>
+      {value.split(' ').map((address) => (
+        <CopyChip key={address} placement='left' title={address} label={address} />
+      ))}
+    </>
+  ) : null;
+
 const Label = styled('span')(({ theme }) => ({
-  color: theme.palette.text.secondary,
-  fontSize: '11px',
-  display: 'flex',
-  alignItems: 'center',
-  minHeight: '24px',
-  textTransform: 'uppercase',
-  marginBottom: '2px',
+  'color': theme.palette.text.secondary,
+  'fontSize': '11px',
+  'fontWeight': 600,
+  'letterSpacing': '0.02em',
+  'display': 'flex',
+  'alignItems': 'center',
+  'height': '24px',
+  'textTransform': 'uppercase',
+  // the edit pencil fits the label's line: labels with and without one are equally high
+  '& .MuiIconButton-root, & .MuiButton-root': { height: 24, minHeight: 0, width: 24, minWidth: 0, padding: 2 },
+  '& svg': { fontSize: 16 },
+  'marginBottom': '2px',
 }));
 
 export default SummaryWidget;

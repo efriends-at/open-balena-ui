@@ -1,37 +1,58 @@
-import { Box, LinearProgress, Tooltip } from '@mui/material';
+import DeveloperBoardIcon from '@mui/icons-material/DeveloperBoard';
+import DeviceThermostatIcon from '@mui/icons-material/DeviceThermostat';
+import MemoryIcon from '@mui/icons-material/Memory';
+import StorageIcon from '@mui/icons-material/Storage';
+import { Box, LinearProgress, Tooltip, Typography } from '@mui/material';
 import * as React from 'react';
-import { LinearProgressProps, useRecordContext } from 'react-admin';
+import { useRecordContext } from 'react-admin';
 import { isDeviceOnline } from '../../lib/deviceStatus';
+import { usageLevel, formatMegabytes } from '../../lib/deviceUsage';
 
-const LinearProgressWithLabel: React.FC<
-  LinearProgressProps & {
-    label?: React.ReactNode;
-    tooltip?: string;
-    value?: number;
-    displayValue?: number;
-    displayUnits?: string;
-    offline?: boolean;
-  }
-> = ({ label, tooltip, displayValue, displayUnits, style, value, offline = false, ...progressProps }) => {
-  const valueLabel = offline
-    ? '—'
-    : displayValue !== undefined
-      ? `${displayValue}${displayUnits ?? ''}`
-      : `${Math.round(value ?? 0)}%`;
+const LEVEL_COLOR = { ok: 'success', warning: 'warning', critical: 'error' } as const;
 
-  return (
-    <Box sx={{ mb: 2.75, mx: '10px', display: 'flex', alignItems: 'center' }} style={style}>
-      <Box sx={{ flex: 1, minWidth: '3em' }}>{label}</Box>
-      <Box sx={{ flex: 10, minWidth: '12em', mr: 1, ml: 2 }}>
-        <LinearProgress variant='determinate' color='secondary' value={offline ? 0 : value} {...progressProps} />
+// One hardware stat as balenaCloud shows it: icon and name, the value, a thick bar below
+// whose colour follows the load (green, orange, red).
+const UsageStat: React.FC<{
+  icon: React.ReactNode;
+  label: string;
+  value: React.ReactNode;
+  percent: number | undefined;
+  level: keyof typeof LEVEL_COLOR;
+  offline: boolean;
+  tooltip?: string;
+}> = ({ icon, label, value, percent, level, offline, tooltip }) => (
+  <Tooltip placement='top' arrow title={offline ? 'Unavailable while the device is offline' : (tooltip ?? '')}>
+    <Box sx={{ minWidth: 0 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, minHeight: 20, color: 'text.secondary' }}>
+        <Box component='span' sx={{ 'display': 'inline-flex', '& svg': { fontSize: 16 } }}>
+          {icon}
+        </Box>
+        <Typography component='span' variant='caption' sx={{ minWidth: 0, fontWeight: 600 }} noWrap>
+          {label}
+        </Typography>
       </Box>
-      <Box sx={{ flex: 1, minWidth: '3em' }}>
-        <Tooltip placement='top' arrow={true} title={offline ? 'Unavailable while the device is offline' : tooltip}>
-          <span>{valueLabel}</span>
-        </Tooltip>
-      </Box>
+      <Typography component='div' variant='body2' noWrap sx={{ minHeight: 22, mb: 0.5 }}>
+        {offline || percent === undefined ? '—' : value}
+      </Typography>
+      <LinearProgress
+        variant='determinate'
+        aria-label={label}
+        color={LEVEL_COLOR[level]}
+        value={offline || percent === undefined ? 0 : Math.min(100, Math.max(0, percent))}
+        sx={{
+          'height': 10,
+          'borderRadius': 1,
+          'bgcolor': 'action.hover',
+          '& .MuiLinearProgress-bar': { borderRadius: 1 },
+        }}
+      />
     </Box>
-  );
+  </Tooltip>
+);
+
+const ratio = (used: unknown, total: unknown): number | undefined => {
+  const value = (Number(used) / Number(total)) * 100;
+  return Number.isFinite(value) ? value : undefined;
 };
 
 const UsageWidget = () => {
@@ -40,61 +61,69 @@ const UsageWidget = () => {
   if (!record) return null;
 
   const offline = !isDeviceOnline(record);
-
-  return (
+  const cpu = Number.isFinite(record['cpu usage']) ? Number(record['cpu usage']) : undefined;
+  const temp = Number.isFinite(record['cpu temp']) ? Number(record['cpu temp']) : undefined;
+  const memory = ratio(record['memory usage'], record['memory total']);
+  const storage = ratio(record['storage usage'], record['storage total']);
+  const usedOf = (used: unknown, total: unknown) => (
     <>
-      <Box style={{ display: 'flex', flexWrap: 'wrap' }}>
-        <div style={{ flex: 1, margin: '10px 0' }}>
-          <LinearProgressWithLabel
-            label='CPU'
-            offline={offline}
-            value={isFinite(record['cpu usage']) ? record['cpu usage'] : 0}
-          />
-
-          <LinearProgressWithLabel
-            style={{ marginBottom: '0' }}
-            label='Temp'
-            offline={offline}
-            value={isFinite(record['cpu temp']) ? (record['cpu temp'] / 90) * 100 : 0}
-            displayValue={isFinite(record['cpu temp']) ? record['cpu temp'] : undefined}
-            displayUnits='°C'
-          />
-        </div>
-
-        <div style={{ flex: 1, margin: '10px 0' }}>
-          <LinearProgressWithLabel
-            label='SD'
-            offline={offline}
-            value={
-              isFinite(record['storage usage'] / record['storage total'])
-                ? (record['storage usage'] / record['storage total']) * 100
-                : 0
-            }
-            tooltip={
-              isFinite(record['storage usage'] / record['storage total'])
-                ? `Usage: ${record['storage usage']} MB of ${record['storage total']} MB`
-                : ''
-            }
-          />
-
-          <LinearProgressWithLabel
-            style={{ marginBottom: '0' }}
-            label='RAM'
-            offline={offline}
-            value={
-              isFinite(record['memory usage'] / record['memory total'])
-                ? (record['memory usage'] / record['memory total']) * 100
-                : 0
-            }
-            tooltip={
-              isFinite(record['memory usage'] / record['memory total'])
-                ? `Usage: ${record['memory usage']} MB of ${record['memory total']} MB`
-                : ''
-            }
-          />
-        </div>
+      {formatMegabytes(used)}
+      <Box component='span' sx={{ color: 'text.secondary' }}>
+        /{formatMegabytes(total)}
       </Box>
     </>
+  );
+
+  // all four in one row (two on narrow screens)
+  return (
+    <Box
+      sx={{
+        display: 'grid',
+        gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, minmax(0, 1fr))' },
+        columnGap: 3,
+        rowGap: 2,
+        p: '4px 5px',
+      }}
+    >
+      <UsageStat
+        icon={<DeveloperBoardIcon />}
+        label='CPU'
+        value={`${Math.round(cpu ?? 0)}%`}
+        percent={cpu}
+        level={usageLevel('cpu', cpu)}
+        offline={offline}
+      />
+      <UsageStat
+        icon={<DeviceThermostatIcon />}
+        label='Temperature'
+        value={`${Math.round(temp ?? 0)}°C`}
+        percent={temp}
+        level={usageLevel('temperature', temp)}
+        offline={offline}
+      />
+      <UsageStat
+        icon={<MemoryIcon />}
+        label='Memory'
+        value={usedOf(record['memory usage'], record['memory total'])}
+        percent={memory}
+        level={usageLevel('memory', memory)}
+        offline={offline}
+        tooltip={memory !== undefined ? `${Math.round(memory)}% used` : undefined}
+      />
+      <UsageStat
+        icon={<StorageIcon />}
+        label='Storage'
+        value={usedOf(record['storage usage'], record['storage total'])}
+        percent={storage}
+        level={usageLevel('storage', storage)}
+        offline={offline}
+        tooltip={
+          storage !== undefined
+            ? `${Math.round(storage)}% used${record['storage block device'] ? ` (${record['storage block device']})` : ''}`
+            : undefined
+        }
+      />
+    </Box>
   );
 };
 

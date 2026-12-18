@@ -154,7 +154,7 @@ export const ActiveFilterChips: React.FC<ActiveFilterChipsProps> = ({ filters, o
     <Box
       sx={{
         display: 'flex',
-        flexWrap: 'wrap',
+        flexWrap: 'nowrap',
         gap: 1,
         py: 0,
         px: 0,

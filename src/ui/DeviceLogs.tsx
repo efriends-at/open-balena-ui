@@ -274,8 +274,17 @@ export const DeviceLogs: React.FC = () => {
         </Tooltip>
         <MaximizeButton panel='logs' name='logs' />
       </Stack>
-      <DeviceLogFilters search={search} onSearchChange={setSearch} filters={filters} onFiltersChange={setFilters} />
       {error && <Alert severity='error'>{error}</Alert>}
+      {/* search and filters inside the dark log terminal, as in balenaCloud */}
+      <Box sx={{ backgroundColor: background }}>
+        <DeviceLogFilters
+          search={search}
+          onSearchChange={setSearch}
+          filters={filters}
+          onFiltersChange={setFilters}
+          foreground={foreground}
+        />
+      </Box>
       <Box
         ref={logsContainerRef}
         role='log'

@@ -17,6 +17,7 @@ import GenericFilter from './GenericFilter';
 import { GENERIC_FILTER } from '../lib/genericFilter';
 import type { ColumnSpec } from '../lib/listColumns';
 import { withConfigurableDatagrid } from './ListColumns';
+import { FilterChipsSlotProvider } from './FilterChipsSlot';
 
 // List toolbar: "Save Filters" (react-admin's FilterButton; all our filters are alwaysOn, so it only
 // offers saved queries) and one "Actions" dropdown holding everything else: the list's own actions
@@ -109,7 +110,7 @@ const ActionsMenu: React.FC<{ base: React.ReactNode; bulk: React.ReactNode }> = 
               'boxShadow': 'none',
               'background': 'none',
               'color': 'text.primary',
-              'height': 36,
+              'height': 32,
               'px': 2,
               'py': 0.75,
               'whiteSpace': 'nowrap',
@@ -151,6 +152,18 @@ const saveFiltersSx = {
     },
     '&::after': { content: '"Save Filters"', fontSize: '0.8125rem' },
   },
+};
+
+// Table cells and column titles never wrap (customTheme) and end in '…' when cut: hovering one
+// shows its full text.
+const showCutText = (event: React.MouseEvent) => {
+  const cell = (event.target as HTMLElement).closest?.('td, th');
+  if (!(cell instanceof HTMLElement)) return;
+  if (cell.scrollWidth > cell.clientWidth) {
+    if (!cell.title) cell.title = cell.innerText.trim();
+  } else if (cell.title) {
+    cell.removeAttribute('title');
+  }
 };
 
 export interface AppListProps extends ListProps {
@@ -195,21 +208,29 @@ export const List: React.FC<AppListProps> = ({
   const bulk = bulkActions === undefined ? <BulkDeleteButton label='Delete' /> : bulkActions;
   const base = actions === undefined ? <DefaultActions /> : actions;
   const hasMenu = Boolean(base) || bulk !== false;
+  // the row below the toolbar that the filters' chips are rendered into (FilterChipsSlot)
+  const [chipSlot, setChipSlot] = React.useState<HTMLElement | null>(null);
   const toolbar = (
     <TopToolbar sx={{ alignItems: 'center', ...saveFiltersSx }}>
       <FilterButton />
       {hasMenu ? <ActionsMenu base={base || null} bulk={bulk || null} /> : null}
+      <Box ref={setChipSlot} className='list-filter-chips' />
     </TopToolbar>
   );
   return (
-    <RaList
-      {...props}
-      filters={withGenericFilter(filters, genericFilterLabel, declared)}
-      actions={toolbar}
-      sx={[{ '& .RaBulkActionsToolbar-toolbar': { display: 'none' } }, ...(Array.isArray(sx) ? sx : [sx])]}
-    >
-      {listChildren}
-    </RaList>
+    <FilterChipsSlotProvider value={chipSlot}>
+      <Box sx={{ display: 'contents' }} onMouseOver={showCutText}>
+        <RaList
+          {...props}
+          className={['app-list', props.className].filter(Boolean).join(' ')}
+          filters={withGenericFilter(filters, genericFilterLabel, declared)}
+          actions={toolbar}
+          sx={[{ '& .RaBulkActionsToolbar-toolbar': { display: 'none' } }, ...(Array.isArray(sx) ? sx : [sx])]}
+        >
+          {listChildren}
+        </RaList>
+      </Box>
+    </FilterChipsSlotProvider>
   );
 };
 
