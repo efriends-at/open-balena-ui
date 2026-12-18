@@ -7,6 +7,7 @@ import DeviceLogs from '../../ui/DeviceLogs';
 import DeviceServices from '../../ui/DeviceServices';
 import ControlsWidget from './controlsWidget';
 import UsageWidget from './usageWidget';
+import DeviceNetwork from '../../ui/DeviceNetwork';
 import ConfigVarsWidget from './configVarsWidget';
 import EnvVarsWidget from './envVarsWidget';
 import ServiceVarsWidget from './serviceVarsWidget';
@@ -87,6 +88,10 @@ const DashboardLayout: React.FC = () => {
               <div style={{ ...column, flex: '3 1 550px' }}>
                 <Card sx={{ padding: '15px', ...(maximized ? hidden : {}) }}>
                   <UsageWidget />
+                </Card>
+
+                <Card sx={{ padding: 0, marginTop: '15px', ...(maximized ? hidden : {}) }}>
+                  <DeviceNetwork />
                 </Card>
 
                 <Card sx={{ padding: 0, marginTop: '15px', ...panelSx('logs') }}>

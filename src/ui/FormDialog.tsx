@@ -66,7 +66,7 @@ const useAfterSave = (close: () => void, message: string, onSaved?: (data: any) 
   return async (data: any) => {
     await onSaved?.(data);
     close();
-    notify(message, { type: 'info' });
+    notify(message, { type: 'success' });
     refresh();
   };
 };

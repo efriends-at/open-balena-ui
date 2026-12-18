@@ -5,6 +5,8 @@ import RestartAltIcon from '@mui/icons-material/RestartAlt';
 import ReplayIcon from '@mui/icons-material/Replay';
 import DeleteSweepIcon from '@mui/icons-material/DeleteSweep';
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
+import StorageIcon from '@mui/icons-material/Storage';
+import WifiOffIcon from '@mui/icons-material/WifiOff';
 import { Box, Button, ListItemIcon, ListItemText, Menu, MenuItem, Tooltip, Typography } from '@mui/material';
 import { useAuthProvider, useNotify, useRecordContext } from 'react-admin';
 import environment from '../../lib/reactAppEnv';
@@ -12,6 +14,8 @@ import utf8decode from '../../lib/utf8decode';
 import { ConfirmationDialog, type ConfirmationDialogProps } from '../../ui/ConfirmationDialog';
 import type { RaRecord } from 'react-admin';
 import { DeviceFieldEditor } from '../../ui/DeviceFieldEditor';
+import { DiskCheckDialog } from '../../ui/DiskCheckDialog';
+import { WifiDeleteDialog } from '../../ui/WifiDeleteDialog';
 
 type DeviceRecord = RaRecord & {
   'uuid': string;
@@ -22,6 +26,7 @@ type DeviceRecord = RaRecord & {
   'last connectivity event'?: string;
   'changed api heartbeat state on-date'?: string;
   'note'?: string;
+  'os version'?: string | null;
 };
 
 // The device's supervisor actions, in one "Actions" dropdown at the right of the name row. Disabled
@@ -30,7 +35,9 @@ const DeviceActionsMenu: React.FC<{
   record: DeviceRecord;
   invokeSupervisor: (record: DeviceRecord, path: string, label?: string) => unknown;
   confirm: (request: any) => void;
-}> = ({ record, invokeSupervisor, confirm }) => {
+  checkDisks: () => void;
+  deleteWifi: () => void;
+}> = ({ record, invokeSupervisor, confirm, checkDisks, deleteWifi }) => {
   const [anchor, setAnchor] = React.useState<HTMLElement | null>(null);
   const offline = record['is connected to vpn'] !== true;
   const applicationId = record['belongs to-application'];
@@ -40,6 +47,7 @@ const DeviceActionsMenu: React.FC<{
   };
   const items: { label: string; icon: React.ReactNode; danger?: boolean; onClick: () => void }[] = [
     { label: 'Blink', icon: <LightModeIcon fontSize='small' />, onClick: () => invokeSupervisor(record, 'blink') },
+    { label: 'Check disks', icon: <StorageIcon fontSize='small' />, onClick: checkDisks },
     ...(applicationId
       ? [
           {
@@ -92,6 +100,12 @@ const DeviceActionsMenu: React.FC<{
           },
         ]
       : []),
+    {
+      label: 'Delete WLAN',
+      icon: <WifiOffIcon fontSize='small' color='error' />,
+      danger: true,
+      onClick: deleteWifi,
+    },
   ];
   return (
     <>
@@ -138,6 +152,8 @@ const ControlsWidget: React.FC = () => {
   const record = useRecordContext<DeviceRecord>();
 
   const [confirmationDialog, setConfirmationDialog] = React.useState<ConfirmationDialogProps | null>(null);
+  const [diskCheckOpen, setDiskCheckOpen] = React.useState(false);
+  const [wifiDeleteOpen, setWifiDeleteOpen] = React.useState(false);
 
   // command: a Supervisor API path below /v1 (blink, reboot, shutdown) or /v2 (applications/<id>/...)
   const invokeSupervisor = React.useCallback(
@@ -221,12 +237,16 @@ const ControlsWidget: React.FC = () => {
           record={record as DeviceRecord}
           invokeSupervisor={invokeSupervisor}
           confirm={setConfirmationDialog}
+          checkDisks={() => setDiskCheckOpen(true)}
+          deleteWifi={() => setWifiDeleteOpen(true)}
         />
       </Box>
 
       {!!confirmationDialog && (
         <ConfirmationDialog {...confirmationDialog} onClose={() => setConfirmationDialog(null)} />
       )}
+      {diskCheckOpen && <DiskCheckDialog device={record as DeviceRecord} onClose={() => setDiskCheckOpen(false)} />}
+      {wifiDeleteOpen && <WifiDeleteDialog device={record as DeviceRecord} onClose={() => setWifiDeleteOpen(false)} />}
     </>
   );
 };

@@ -15,6 +15,12 @@ import { decodeChannelData, encodeChannelData, parseControlMessage } from './pro
 import { connectSsh, openSftp, openShell, OperationQuota, type SshLease } from './ssh';
 import { resolveTransferPath } from './files';
 import { isHostCommand, runHostCommand } from './hostCommand';
+import { runDiskCheck } from './diskCheck';
+import { runNetworkSampler } from './network';
+import { runHostScript } from './wifi';
+import { isConnectionUuid, parseWifiState, wifiDeleteScript, wifiListScript } from '../../src/lib/deviceWifi';
+import type { NetworkEvent } from '../../src/lib/deviceNetwork';
+import { DISK_ROLES, isDiskRole, type DiskCheckEvent, type DiskPartition } from '../../src/lib/diskCheck';
 import { parseRemoteTarget, type ContainerSelector } from '../../src/lib/remoteTarget';
 import { TicketLimitError, TicketStore, type RemoteTicket } from './tickets';
 import { resolveClientAddress } from './clientAddress';
@@ -178,6 +184,177 @@ export const createRemoteAccessBackend = (config = loadRemoteAccessConfig()): Re
       }
     },
   );
+
+  // Read-only filesystem check (fsck -n) of the device's partitions through the host OS SSH.
+  // mode 'list' answers with the partitions as JSON; mode 'check' streams NDJSON events while fsck runs.
+  router.post(
+    '/remote/disk-check',
+    ...dosProtect,
+    authorize,
+    jsonBody({ limit: '1kb', strict: true }),
+    async (req, res) => {
+      let ssh: SshLease | undefined;
+      let heartbeat: NodeJS.Timeout | undefined;
+      try {
+        const origin = requestOrigin(req);
+        if (!originAllowed(origin, effectiveRequestOrigin(req, config.publicOrigin), config.allowedOrigins)) {
+          res.status(403).json({ error: 'invalid_origin', message: 'Remote access origin is not allowed.' });
+          return;
+        }
+        const body = req.body as Record<string, unknown> | undefined;
+        const mode = body?.mode;
+        const roles = body?.partitions === undefined ? [...DISK_ROLES] : body.partitions;
+        if (
+          !isDeviceUuid(body?.deviceUuid) ||
+          (mode !== 'list' && mode !== 'check') ||
+          !Array.isArray(roles) ||
+          !roles.length ||
+          !roles.every(isDiskRole)
+        ) {
+          res
+            .status(400)
+            .json({ error: 'invalid_request', message: 'A valid device UUID, mode and partitions are required.' });
+          return;
+        }
+        const controller = requestAbort(req, res);
+        const identity = await identifyAndAuthorize(req, res, config, body.deviceUuid);
+        ssh = await connectSsh(config, keys, quota, identity, body.deviceUuid, controller.signal);
+        const lease = ssh;
+        controller.signal.addEventListener('abort', () => lease.close(), { once: true });
+
+        if (mode === 'list') {
+          const partitions: DiskPartition[] = [];
+          const missing: string[] = [];
+          await runDiskCheck(ssh.client, roles, false, (event) => {
+            if (event.type === 'partition') partitions.push(event.partition);
+            if (event.type === 'missing') missing.push(event.role);
+          });
+          res.json({ partitions, missing });
+          return;
+        }
+
+        res.status(200);
+        res.set({
+          'Content-Type': 'application/x-ndjson; charset=utf-8',
+          'Cache-Control': 'no-cache, no-transform',
+          'X-Accel-Buffering': 'no',
+        });
+        res.flushHeaders();
+        const send = (event: DiskCheckEvent): void => {
+          if (!res.writableEnded) res.write(`${JSON.stringify(event)}\n`);
+        };
+        // fsck stays quiet for a long time on big partitions; keep proxies from closing the idle stream
+        heartbeat = setInterval(() => send({ type: 'ping' }), 10_000);
+        try {
+          await runDiskCheck(ssh.client, roles, true, send);
+          send({ type: 'end' });
+        } catch (error) {
+          send({ type: 'error', message: errorMessage(error) });
+        }
+        res.end();
+      } catch (error) {
+        if (!res.headersSent) sendError(res, error);
+        else res.end();
+      } finally {
+        if (heartbeat) clearInterval(heartbeat);
+        ssh?.close();
+      }
+    },
+  );
+
+  // Live network counters of the device's interfaces (host OS /proc/net/dev every 2 s) as NDJSON,
+  // while the dashboard's network panel is open. The script ends by itself after 30 min.
+  router.post(
+    '/remote/network',
+    ...dosProtect,
+    authorize,
+    jsonBody({ limit: '1kb', strict: true }),
+    async (req, res) => {
+      let ssh: SshLease | undefined;
+      try {
+        const origin = requestOrigin(req);
+        if (!originAllowed(origin, effectiveRequestOrigin(req, config.publicOrigin), config.allowedOrigins)) {
+          res.status(403).json({ error: 'invalid_origin', message: 'Remote access origin is not allowed.' });
+          return;
+        }
+        const body = req.body as Record<string, unknown> | undefined;
+        if (!isDeviceUuid(body?.deviceUuid)) {
+          res.status(400).json({ error: 'invalid_request', message: 'A valid device UUID is required.' });
+          return;
+        }
+        const controller = requestAbort(req, res);
+        const identity = await identifyAndAuthorize(req, res, config, body.deviceUuid);
+        ssh = await connectSsh(config, keys, quota, identity, body.deviceUuid, controller.signal);
+        const lease = ssh;
+        controller.signal.addEventListener('abort', () => lease.close(), { once: true });
+        res.status(200);
+        res.set({
+          'Content-Type': 'application/x-ndjson; charset=utf-8',
+          'Cache-Control': 'no-cache, no-transform',
+          'X-Accel-Buffering': 'no',
+        });
+        res.flushHeaders();
+        const send = (event: NetworkEvent): void => {
+          if (!res.writableEnded) res.write(`${JSON.stringify(event)}\n`);
+        };
+        try {
+          await runNetworkSampler(ssh.client, (sample) => send({ type: 'sample', sample }));
+          send({ type: 'end' });
+        } catch (error) {
+          send({ type: 'error', message: errorMessage(error) });
+        }
+        res.end();
+      } catch (error) {
+        if (!res.headersSent) sendError(res, error);
+        else res.end();
+      } finally {
+        ssh?.close();
+      }
+    },
+  );
+
+  // The device's active WLAN: action 'list' reads it (and the other uplinks), 'delete' removes the
+  // NetworkManager connection given by its UUID. Fixed commands only.
+  router.post('/remote/wifi', ...dosProtect, authorize, jsonBody({ limit: '1kb', strict: true }), async (req, res) => {
+    let ssh: SshLease | undefined;
+    try {
+      const origin = requestOrigin(req);
+      if (!originAllowed(origin, effectiveRequestOrigin(req, config.publicOrigin), config.allowedOrigins)) {
+        res.status(403).json({ error: 'invalid_origin', message: 'Remote access origin is not allowed.' });
+        return;
+      }
+      const body = req.body as Record<string, unknown> | undefined;
+      const action = body?.action;
+      if (
+        !isDeviceUuid(body?.deviceUuid) ||
+        (action !== 'list' && action !== 'delete') ||
+        (action === 'delete' && !isConnectionUuid(body?.connection))
+      ) {
+        res
+          .status(400)
+          .json({ error: 'invalid_request', message: 'A valid device UUID, action and connection are required.' });
+        return;
+      }
+      const controller = requestAbort(req, res);
+      const identity = await identifyAndAuthorize(req, res, config, body.deviceUuid);
+      ssh = await connectSsh(config, keys, quota, identity, body.deviceUuid, controller.signal);
+      if (action === 'list') {
+        const result = await runHostScript(ssh.client, wifiListScript());
+        if (result.exitCode !== 0) throw new Error(result.output.trim() || 'nmcli failed on the device.');
+        res.json(parseWifiState(result.output));
+        return;
+      }
+      const result = await runHostScript(ssh.client, wifiDeleteScript(body.connection as string));
+      if (result.exitCode !== undefined && result.exitCode !== 0) {
+        throw new Error(result.output.trim() || `nmcli exited with ${result.exitCode}.`);
+      }
+      res.json({ deleted: true, disconnected: result.disconnected, output: result.output.trim() });
+    } catch (error) {
+      sendError(res, error);
+    } finally {
+      ssh?.close();
+    }
+  });
 
   router.put('/remote/sftp/upload', ...dosProtect, authorize, async (req, res) => {
     let ssh: SshLease | undefined;

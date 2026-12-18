@@ -1,3 +1,4 @@
+import SuccessNotifications from './ui/SuccessNotifications';
 import { CssBaseline } from '@mui/material';
 import AccountTreeIcon from '@mui/icons-material/AccountTree';
 import AdminPanelSettingsIcon from '@mui/icons-material/AdminPanelSettings';
@@ -119,7 +120,9 @@ const treeLayout: React.FC<React.ComponentProps<typeof Layout>> = (props) => {
   return (
     <>
       <DocumentTitleProvider>
-        <Layout {...props} sidebar={TreeMenu} appBar={AppHeader} />
+        <Layout {...props} sidebar={TreeMenu} appBar={AppHeader}>
+          <SuccessNotifications>{props.children}</SuccessNotifications>
+        </Layout>
       </DocumentTitleProvider>
       <CssBaseline />
     </>

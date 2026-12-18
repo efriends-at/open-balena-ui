@@ -5,7 +5,21 @@ import TripOriginIcon from '@mui/icons-material/TripOrigin';
 import ArticleOutlinedIcon from '@mui/icons-material/ArticleOutlined';
 import SpeakerNotesOffOutlinedIcon from '@mui/icons-material/SpeakerNotesOffOutlined';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
-import { Alert, Box, Button, IconButton, LinearProgress, Tooltip, Typography, useTheme } from '@mui/material';
+import {
+  Alert,
+  Box,
+  Button,
+  IconButton,
+  LinearProgress,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableRow,
+  Tooltip,
+  Typography,
+  useTheme,
+} from '@mui/material';
 import React from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -150,14 +164,37 @@ const ServiceLogsButton: React.FC<{ imageInstall: PresentedDeviceService }> = ({
   );
 };
 
+// Shown instead of the rows when nothing runs: the same columns, a centred note in the body.
+const EmptyServiceTable: React.FC<{ columns: string[]; message: string }> = ({ columns, message }) => (
+  <Table size='small' className='RaDatagrid-table'>
+    <TableHead>
+      <TableRow>
+        {columns.map((column) => (
+          <TableCell key={column} className='RaDatagrid-headerCell'>
+            {column}
+          </TableCell>
+        ))}
+      </TableRow>
+    </TableHead>
+    <TableBody>
+      <TableRow>
+        <TableCell colSpan={columns.length} align='center' sx={{ color: 'text.secondary' }}>
+          {message}
+        </TableCell>
+      </TableRow>
+    </TableBody>
+  </Table>
+);
+
 const DeviceServiceTable: React.FC<{
   services: PresentedDeviceService[];
   isPending: boolean;
   showControls: boolean;
   showLogSelection: boolean;
   isExecutingCommand: boolean;
+  emptyMessage: string;
   invokeSupervisor: (imageInstall: ServiceRecord, command: 'start' | 'stop' | 'restart') => Promise<void>;
-}> = ({ services, isPending, showControls, showLogSelection, isExecutingCommand, invokeSupervisor }) => {
+}> = ({ services, isPending, showControls, showLogSelection, isExecutingCommand, emptyMessage, invokeSupervisor }) => {
   const list = useList({
     data: services.map((service, presentationOrder) => ({ ...service, presentationOrder })),
     isPending,
@@ -168,7 +205,23 @@ const DeviceServiceTable: React.FC<{
   return (
     <ListContextProvider value={list}>
       {/* only the controls act; a click elsewhere in a row does nothing, so rows don't highlight */}
-      <Datagrid bulkActionButtons={false} rowClick={false} hover={false}>
+      <Datagrid
+        bulkActionButtons={false}
+        rowClick={false}
+        hover={false}
+        empty={
+          <EmptyServiceTable
+            columns={[
+              'Service',
+              'Status',
+              'Release',
+              ...(showControls ? ['Controls'] : []),
+              ...(showLogSelection ? ['Logs'] : []),
+            ]}
+            message={emptyMessage}
+          />
+        }
+      >
         <FunctionField
           label='Service'
           sortable={false}
@@ -361,20 +414,18 @@ export const DeviceServices: React.FC<DeviceServicesProps> = ({ device, showLogS
       <Typography variant='h6' component='h2' sx={{ mb: 1 }}>
         App
       </Typography>
-      {relationshipId(device['is running-release']) !== undefined || presentation.appServices.length > 0 ? (
-        <DeviceServiceTable
-          services={presentation.appServices}
-          isPending={presentation.isPending}
-          showControls
-          showLogSelection={showLogSelection}
-          isExecutingCommand={isExecutingCommand}
-          invokeSupervisor={invokeSupervisor}
-        />
-      ) : (
-        <Typography color='text.secondary'>No running application release.</Typography>
-      )}
+      <DeviceServiceTable
+        services={presentation.appServices}
+        isPending={presentation.isPending}
+        showControls
+        showLogSelection={showLogSelection}
+        isExecutingCommand={isExecutingCommand}
+        emptyMessage='No application running'
+        invokeSupervisor={invokeSupervisor}
+      />
 
-      {presentation.showSupervisorServices ? (
+      {/* also without any supervisor yet; hidden only for supervisors that have no service table */}
+      {presentation.showSupervisorServices || !device['supervisor version'] ? (
         <Box sx={{ mt: 3 }}>
           <Typography variant='h6' component='h2' sx={{ mb: 1 }}>
             Supervisor
@@ -385,6 +436,7 @@ export const DeviceServices: React.FC<DeviceServicesProps> = ({ device, showLogS
             showControls={false}
             showLogSelection={showLogSelection}
             isExecutingCommand={isExecutingCommand}
+            emptyMessage='No supervisor running'
             invokeSupervisor={invokeSupervisor}
           />
         </Box>

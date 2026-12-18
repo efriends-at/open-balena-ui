@@ -37,6 +37,7 @@ import { DeviceUpdateProgress } from '../../ui/DeviceUpdateProgress';
 import { getDeviceUpdateActivities } from '../../lib/deviceUpdateActivity';
 import { getDeviceOsUpdateProgress } from '../../lib/deviceUpdateProgress';
 import DevicePublicUrl from '../../ui/DevicePublicUrl';
+import DeviceLogControl from '../../ui/DeviceLogControl';
 import { HeartbeatStatusIcon, VpnStatusIcon } from '../../ui/DeviceConnectivityStatusIcon';
 import { useReconcileDeviceServices } from '../../lib/device';
 
@@ -350,12 +351,6 @@ const SummaryWidget: React.FC = () => {
           <DeviceVersionTransition reportedField='supervisor version' targetField='should be managed by-release' />
         </Field>
 
-        <Field label='Current Release'>
-          <ReferenceField source='is running-release' reference='release'>
-            <SemVerChip />
-          </ReferenceField>
-        </Field>
-
         <Field
           label={
             <>
@@ -374,9 +369,13 @@ const SummaryWidget: React.FC = () => {
           <TargetRelease />
         </Field>
 
-        <Box>
-          <DevicePublicUrl device={record} label={<Label>Public Device URL</Label>} />
-        </Box>
+        <Field label='Current Release'>
+          <ReferenceField source='is running-release' reference='release'>
+            <SemVerChip />
+          </ReferenceField>
+        </Field>
+
+        <DevicePublicUrl device={record} label={<Label>Public Device URL</Label>} />
 
         <Field label='Local IP Addresses'>
           <AddressChips value={record['ip address']} />
@@ -385,6 +384,8 @@ const SummaryWidget: React.FC = () => {
         <Field label='Public IP Addresses'>
           {record['public address'] ? <AddressChips value={record['public address']} /> : 'Unavailable'}
         </Field>
+
+        <DeviceLogControl device={record} label={<Label>Logs</Label>} />
 
         <Field label='MAC Addresses'>
           <AddressChips value={record['mac address']} />

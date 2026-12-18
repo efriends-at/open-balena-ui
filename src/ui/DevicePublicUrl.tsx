@@ -53,7 +53,7 @@ export const DevicePublicUrl: React.FC<{ device: ResourceRecord; label: React.Re
     const options = {
       onSuccess: () => {
         void deviceTags.refetch();
-        notify(`Public device URL ${enabled ? 'enabled' : 'disabled'}`, { type: 'info' });
+        notify(`Public device URL ${enabled ? 'enabled' : 'disabled'}`, { type: 'success' });
       },
       onError: (error: unknown) =>
         notify(`Could not change the public device URL: ${error instanceof Error ? error.message : error}`, {
@@ -73,7 +73,7 @@ export const DevicePublicUrl: React.FC<{ device: ResourceRecord; label: React.Re
       : `Sets the device tag ${tagKey}`;
 
   return (
-    <Box sx={{ mb: 2 }}>
+    <Box>
       {label}
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
         <Tooltip title={hint}>

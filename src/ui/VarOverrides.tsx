@@ -120,7 +120,7 @@ const DeleteOverrideButton: React.FC<{ kind: FleetVarKind; override: VarOverride
     setDeleting(true);
     try {
       await deleteOverride(dp, override);
-      notify(`Deleted the ${what} on ${override.deviceName || `#${override.deviceId}`}`, { type: 'info' });
+      notify(`Deleted the ${what} on ${override.deviceName || `#${override.deviceId}`}`, { type: 'success' });
       await Promise.all(
         overrideQueryKeysToInvalidate(override).map((queryKey) => queryClient.invalidateQueries({ queryKey })),
       );
