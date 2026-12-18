@@ -1,3 +1,4 @@
+import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import CopyChip from '../../ui/CopyChip';
 import {
   FunctionField,
@@ -29,8 +30,9 @@ import {
   loadTargetReleaseChoices,
   saveSupervisorTarget,
 } from '../../ui/DeviceFieldEditor';
-import { isSupervisorTargetRunning, queuedOsUpdateMode } from '../../lib/deviceServicePresentation';
-import ConnectionLastConnected from '../../ui/ConnectionLastConnected';
+import { isSupervisorTargetRunning, queuedOsUpdateMode, relationshipId } from '../../lib/deviceServicePresentation';
+import ConnectionLastConnected, { formatElapsedDuration } from '../../ui/ConnectionLastConnected';
+import dateFormat from 'dateformat';
 import { DeviceRefreshContext } from '../../ui/DeviceRefreshContext';
 import { DeviceOsUpdateProgress } from '../../ui/DeviceOsUpdateProgress';
 import { DeviceUpdateProgress } from '../../ui/DeviceUpdateProgress';
@@ -159,8 +161,8 @@ const DeviceState: React.FC = () => {
   );
 };
 
-const TargetRelease: React.FC = () => {
-  const record = useRecordContext();
+const DeviceRelease: React.FC = () => {
+  const record = useRecordContext<ResourceRecord>();
 
   if (!record) {
     return null;
@@ -190,6 +192,33 @@ const TargetRelease: React.FC = () => {
   });
 
   const targetField = '__targetReleaseId';
+  const runningReleaseId = relationshipId(record['is running-release']);
+  const current = (
+    <ReferenceField source='is running-release' reference='release'>
+      <SemVerChip />
+    </ReferenceField>
+  );
+
+  // nothing else targeted: the running release alone
+  if (runningReleaseId !== undefined && targetReleaseId === undefined) return current;
+  // a new release is set: current → target (otherwise the target, which is what runs, is one pill)
+  if (runningReleaseId !== undefined && targetReleaseId !== runningReleaseId) {
+    return (
+      <>
+        {current}
+        {/* the arrow stays with the target when the pills wrap */}
+        <Box component='span' sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5 }}>
+          <ArrowForwardIcon fontSize='small' sx={{ color: 'text.secondary' }} aria-label='updating to' />
+          <TargetReleasePill
+            record={record}
+            targetReleaseId={targetReleaseId}
+            origin={origin}
+            targetField={targetField}
+          />
+        </Box>
+      </>
+    );
+  }
 
   if (targetReleaseId === undefined) {
     return (
@@ -204,6 +233,17 @@ const TargetRelease: React.FC = () => {
     );
   }
 
+  return (
+    <TargetReleasePill record={record} targetReleaseId={targetReleaseId} origin={origin} targetField={targetField} />
+  );
+};
+
+const TargetReleasePill: React.FC<{
+  record: ResourceRecord;
+  targetReleaseId: unknown;
+  origin: React.ComponentProps<typeof TargetReleaseIcon>['origin'];
+  targetField: string;
+}> = ({ record, targetReleaseId, origin, targetField }) => {
   const augmentedRecord =
     targetReleaseId !== record[targetField] ? { ...record, [targetField]: targetReleaseId } : record;
 
@@ -242,7 +282,6 @@ const SummaryWidget: React.FC = () => {
         }}
       >
         <Field
-          wide
           label={
             <>
               Fleet
@@ -267,25 +306,6 @@ const SummaryWidget: React.FC = () => {
           </ReferenceField>
         </Field>
 
-        <Field label='Status'>
-          <DeviceState />
-        </Field>
-
-        <Field label='VPN'>
-          <VpnStatusIcon record={record} size='small' />
-        </Field>
-
-        <Field label='VPN Last Connected'>
-          <ConnectionLastConnected
-            connected={record['is connected to vpn'] === true}
-            timestamp={record['last vpn event']}
-          />
-        </Field>
-
-        <Field label='Heartbeat'>
-          <HeartbeatStatusIcon record={record} size='small' />
-        </Field>
-
         <Field label='UUID'>
           <CopyChip title={record.uuid} label={record.uuid.substring(0, 7)} />
         </Field>
@@ -296,10 +316,29 @@ const SummaryWidget: React.FC = () => {
           </ReferenceField>
         </Field>
 
+        <Field label='Status'>
+          <DeviceState />
+        </Field>
+
+        {/* the state as an icon in the label, since when below */}
+        <Field label={<StatusLabel icon={<HeartbeatStatusIcon record={record} size='small' />}>Heartbeat</StatusLabel>}>
+          <StateSince
+            state={record['api heartbeat state'] === 'online' ? 'Online' : 'Offline'}
+            timestamp={record['changed api heartbeat state on-date']}
+          />
+        </Field>
+
+        <Field label={<StatusLabel icon={<VpnStatusIcon record={record} size='small' />}>VPN</StatusLabel>}>
+          <ConnectionLastConnected
+            connected={record['is connected to vpn'] === true}
+            timestamp={record['last vpn event']}
+          />
+        </Field>
+
         <Field
           label={
             <>
-              Host OS Version
+              Host OS
               <DeviceFieldEditor
                 source='should be operated by-release'
                 title='Host OS version'
@@ -326,14 +365,15 @@ const SummaryWidget: React.FC = () => {
           ) : null}
           {/* a running OS update is a bar under the status; here only its outcome */}
           {getDeviceOsUpdateProgress(record)?.status !== 'active' ? <DeviceOsUpdateProgress device={record} /> : null}
+          <Box sx={{ flexBasis: '100%', color: 'text.secondary', fontSize: '13px' }}>
+            Variant: {formatOsVariant(record['os variant'])}
+          </Box>
         </Field>
-
-        <Field label='OS Variant'>{formatOsVariant(record['os variant'])}</Field>
 
         <Field
           label={
             <>
-              Supervisor Version
+              Supervisor
               <DeviceFieldEditor
                 source='should be managed by-release'
                 title='Supervisor version'
@@ -349,12 +389,21 @@ const SummaryWidget: React.FC = () => {
           }
         >
           <DeviceVersionTransition reportedField='supervisor version' targetField='should be managed by-release' />
+          {record['supervisor version'] ? (
+            <>
+              {' ('}
+              <Link to='https://github.com/balena-os/balena-supervisor/blob/master/CHANGELOG.md' target='_blank'>
+                Changelog
+              </Link>
+              )
+            </>
+          ) : null}
         </Field>
 
         <Field
           label={
             <>
-              Target Release
+              Release
               <DeviceFieldEditor
                 source={isPinnedOnRelease}
                 title='Target release'
@@ -366,16 +415,12 @@ const SummaryWidget: React.FC = () => {
             </>
           }
         >
-          <TargetRelease />
+          <DeviceRelease />
         </Field>
 
-        <Field label='Current Release'>
-          <ReferenceField source='is running-release' reference='release'>
-            <SemVerChip />
-          </ReferenceField>
+        <Field label='MAC Addresses'>
+          <AddressChips value={record['mac address']} />
         </Field>
-
-        <DevicePublicUrl device={record} label={<Label>Public Device URL</Label>} />
 
         <Field label='Local IP Addresses'>
           <AddressChips value={record['ip address']} />
@@ -385,11 +430,10 @@ const SummaryWidget: React.FC = () => {
           {record['public address'] ? <AddressChips value={record['public address']} /> : 'Unavailable'}
         </Field>
 
-        <DeviceLogControl device={record} label={<Label>Logs</Label>} />
+        {/* the toggles last, in a row of their own */}
+        <DevicePublicUrl device={record} label={<Label>Public Device URL</Label>} />
 
-        <Field label='MAC Addresses'>
-          <AddressChips value={record['mac address']} />
-        </Field>
+        <DeviceLogControl device={record} label={<Label>Logs</Label>} />
 
         <Field
           wide
@@ -426,6 +470,35 @@ const Field: React.FC<React.PropsWithChildren<{ label: React.ReactNode; wide?: b
     <Box sx={{ minHeight: 24, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 0.5 }}>{children}</Box>
   </Box>
 );
+
+// a label with a state icon after its text
+const StatusLabel: React.FC<React.PropsWithChildren<{ icon: React.ReactNode }>> = ({ icon, children }) => (
+  <Box
+    component='span'
+    sx={{ 'display': 'inline-flex', 'alignItems': 'center', 'gap': 0.5, '& svg': { fontSize: 15 } }}
+  >
+    {children}
+    {icon}
+  </Box>
+);
+
+// "Online (for 3 hours)": a state and since when it holds
+const StateSince: React.FC<{ state: string; timestamp: unknown }> = ({ state, timestamp }) => {
+  const changedAt = new Date(String(timestamp ?? ''));
+  if (Number.isNaN(changedAt.getTime())) return <>{state}</>;
+  return (
+    <Tooltip placement='top' arrow title={`${state} since ${dateFormat(changedAt)}`}>
+      <Box component='span' sx={{ display: 'inline-flex', flexWrap: 'wrap', columnGap: '0.35em' }}>
+        <Box component='span' sx={{ whiteSpace: 'nowrap' }}>
+          {state}
+        </Box>
+        <Box component='span' sx={{ whiteSpace: 'nowrap' }}>
+          (for {formatElapsedDuration(changedAt)})
+        </Box>
+      </Box>
+    </Tooltip>
+  );
+};
 
 // space separated addresses (MAC, IP), each a chip to copy
 const AddressChips: React.FC<{ value: unknown }> = ({ value }) =>
