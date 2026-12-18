@@ -334,16 +334,15 @@ export const DeviceLogFilters: React.FC<DeviceLogFiltersProps> = ({
               size='small'
               startIcon={<AddIcon fontSize='small' />}
               onClick={() => setRows((current) => [...current, newRow()])}
-              sx={{ fontSize: '0.8125rem', py: 0.5 }}
             >
               Add alternative
             </Button>
           </DialogContent>
           <DialogActions sx={{ px: 3, pb: 2 }}>
-            <Button size='small' onClick={close} sx={{ fontSize: '0.8125rem', py: 0.5 }}>
+            <Button variant='outlined' onClick={close}>
               Cancel
             </Button>
-            <Button size='small' type='submit' variant='contained' sx={{ fontSize: '0.8125rem', py: 0.5 }}>
+            <Button size='small' type='submit' variant='contained'>
               Submit
             </Button>
           </DialogActions>

@@ -815,7 +815,7 @@ export const DeviceFilterModal: React.FC<DeviceFilterModalProps> = ({ open, onCl
       </DialogContent>
 
       <DialogActions sx={{ px: 3, pb: 2 }}>
-        <Button onClick={handleReset} color='inherit' size='medium'>
+        <Button variant='outlined' onClick={handleReset}>
           Reset
         </Button>
         <Box sx={{ flex: 1 }} />

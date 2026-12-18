@@ -348,7 +348,7 @@ const ColumnsMenu: React.FC<{
           ))}
           <Divider sx={{ my: 1 }} />
           <Box sx={{ px: 2 }}>
-            <Button size='small' disabled={!changed} onClick={() => setPrefs({})}>
+            <Button variant='outlined' disabled={!changed} onClick={() => setPrefs({})}>
               Reset to default
             </Button>
           </Box>

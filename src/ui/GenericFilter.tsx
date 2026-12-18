@@ -229,11 +229,11 @@ const FilterDialog: React.FC<{
       </DialogContent>
       <DialogActions sx={{ justifyContent: 'space-between', px: 3, pb: 2 }}>
         {/* same height as the condition inputs (size small, 32px) */}
-        <Button size='small' sx={compactButton} onClick={() => onApply([])}>
+        <Button variant='outlined' sx={compactButton} onClick={() => onApply([])}>
           Reset
         </Button>
         <Box sx={{ display: 'flex', gap: 1 }}>
-          <Button size='small' sx={compactButton} onClick={onClose}>
+          <Button variant='outlined' sx={compactButton} onClick={onClose}>
             Cancel
           </Button>
           <Button size='small' sx={compactButton} variant='contained' onClick={() => onApply(toConditions())}>

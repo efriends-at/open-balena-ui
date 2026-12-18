@@ -307,7 +307,7 @@ export const DeviceFieldEditor: React.FC<DeviceFieldEditorProps> = ({
           )}
         </DialogContent>
         <DialogActions>
-          <Button onClick={closeDialog} disabled={saving}>
+          <Button variant='outlined' onClick={closeDialog} disabled={saving}>
             Cancel
           </Button>
           <Button

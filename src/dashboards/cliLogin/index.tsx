@@ -63,13 +63,15 @@ const CliLogin: React.FC = () => {
             </>
           ) : (
             <Alert severity='error'>
-              This is not a valid balena CLI login link. Only callbacks to http://127.0.0.1 or http://localhost on
-              /auth are accepted. Run <code>balena login --web</code> again.
+              This is not a valid balena CLI login link. Only callbacks to http://127.0.0.1 or http://localhost on /auth
+              are accepted. Run <code>balena login --web</code> again.
             </Alert>
           )}
         </CardContent>
-        <CardActions sx={{ justifyContent: 'flex-end' }}>
-          <Button onClick={() => navigate('/')}>Cancel</Button>
+        <CardActions sx={{ justifyContent: 'flex-end', gap: 1, px: 2, pb: 2 }}>
+          <Button variant='outlined' onClick={() => navigate('/')}>
+            Cancel
+          </Button>
           {callback ? (
             <Button variant='contained' onClick={authorize} disabled={sent}>
               Authorize

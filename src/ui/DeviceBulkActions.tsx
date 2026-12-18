@@ -156,7 +156,7 @@ const BulkTargetDialog: React.FC<{
         {error ? <Alert severity='error'>{error}</Alert> : null}
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose} disabled={saving}>
+        <Button variant='outlined' onClick={onClose} disabled={saving}>
           Cancel
         </Button>
         <Button variant='contained' onClick={apply} disabled={saving || !preview || preview.apply.length === 0}>

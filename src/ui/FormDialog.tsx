@@ -25,7 +25,9 @@ type Transform = (data: any) => any | Promise<any>;
 
 const DialogToolbar: React.FC<{ onClose: () => void }> = ({ onClose }) => (
   <Toolbar sx={{ justifyContent: 'flex-end', gap: 1, background: 'none' }}>
-    <Button onClick={onClose}>Close</Button>
+    <Button variant='outlined' onClick={onClose}>
+      Close
+    </Button>
     <SaveButton />
   </Toolbar>
 );
