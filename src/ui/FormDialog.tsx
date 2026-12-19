@@ -11,9 +11,9 @@ import {
   useRefresh,
   useResourceContext,
 } from 'react-admin';
-import { Box, Button, Dialog, DialogTitle, IconButton } from '@mui/material';
+import { Button } from '@mui/material';
+import { Dialog, DialogTitle } from './AppDialog';
 import AddIcon from '@mui/icons-material/Add';
-import CloseIcon from '@mui/icons-material/Close';
 import EditIcon from '@mui/icons-material/Edit';
 
 // Create / edit a record in a popup instead of navigating to the full create/edit page (like
@@ -46,13 +46,7 @@ const FormDialog: React.FC<{
     // dialogs inside datagrid rows must not trigger row clicks
     onClick={(event) => event.stopPropagation()}
   >
-    <DialogTitle sx={{ display: 'flex', alignItems: 'center' }}>
-      {title}
-      <Box sx={{ flex: 1 }} />
-      <IconButton aria-label='close' onClick={onClose}>
-        <CloseIcon />
-      </IconButton>
-    </DialogTitle>
+    <DialogTitle>{title}</DialogTitle>
     {children}
   </Dialog>
 );

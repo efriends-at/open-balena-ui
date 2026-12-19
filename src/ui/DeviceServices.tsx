@@ -1,160 +1,222 @@
 import PlayArrowIcon from '@mui/icons-material/PlayArrow';
 import RestartAltIcon from '@mui/icons-material/RestartAlt';
 import StopIcon from '@mui/icons-material/Stop';
-import TripOriginIcon from '@mui/icons-material/TripOrigin';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
+import AddIcon from '@mui/icons-material/Add';
+import CircleIcon from '@mui/icons-material/Circle';
+import RadioButtonUncheckedIcon from '@mui/icons-material/RadioButtonUnchecked';
+import ErrorOutlineIcon from '@mui/icons-material/ErrorOutline';
 import ArticleOutlinedIcon from '@mui/icons-material/ArticleOutlined';
 import SpeakerNotesOffOutlinedIcon from '@mui/icons-material/SpeakerNotesOffOutlined';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
-import {
-  Alert,
-  Box,
-  Button,
-  IconButton,
-  LinearProgress,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableRow,
-  Tooltip,
-  Typography,
-  useTheme,
-} from '@mui/material';
+import { Alert, Box, Button, Chip, CircularProgress, IconButton, Tooltip, Typography } from '@mui/material';
 import React from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Datagrid,
   FunctionField,
   HttpError,
-  ReferenceField,
   ListContextProvider,
-  Toolbar,
   useAuthProvider,
   useList,
   useNotify,
   useRecordContext,
 } from 'react-admin';
+import { Datagrid } from './emptyAwareList';
 import { withPermissionHint } from '../lib/httpErrorMessage';
-import SemVerChip from './SemVerChip';
+import ReleaseChip from './ReleaseChip';
 import environment from '../lib/reactAppEnv';
 import type { ResourceRecord } from '../types/resource';
-import type { OpenBalenaAuthProvider, OpenBalenaSession } from '../authProvider/openbalenaAuthProvider';
+import type { OpenBalenaAuthProvider } from '../authProvider/openbalenaAuthProvider';
 import {
+  containerLogSelection,
   deviceServiceLogSource,
   getServiceDownloadProgress,
   relationshipId,
+  type DeviceLogServiceSelection,
   type PresentedDeviceService,
 } from '../lib/deviceServicePresentation';
+import { STATE_GROUPS, stateGroup, stateLabel, type StateGroup } from '../lib/containerState';
+import {
+  debugAccessSummary,
+  formatDuration,
+  type ContainerAction,
+  type DeviceContainer,
+} from '../lib/deviceContainers';
+import { logFontFamily } from '../lib/deviceLogs';
 import { ServiceBadge } from './ServiceBadge';
 import { useDeviceServicePresentation } from './useDeviceServicePresentation';
 import { useDeviceLogSelection } from './DeviceLogSelection';
 import { refreshDeviceStateQueries, useDeviceRefreshActions } from './useDeviceRefreshActions';
+import { useContainerControl, useDeviceContainers } from './useDeviceContainers';
+import { ConfirmationDialog } from './ConfirmationDialog';
+import { DebugContainerDialog } from './DebugContainerDialog';
 import { useQueryClient } from '@tanstack/react-query';
+
+// The device's App, Containers (debug containers an admin started) and Supervisor panels: one table
+// with the same columns and controls for all three, built from rows that say what each can do.
 
 interface DeviceServicesProps {
   device: ResourceRecord;
   showLogSelection?: boolean;
 }
 
-type ServiceRecord = ResourceRecord & {
-  status?: string;
-};
+type Controls = Partial<Record<ContainerAction, () => void>>;
 
-const ServiceInstallStatus: React.FC<{ install: PresentedDeviceService }> = ({ install }) => {
-  const theme = useTheme();
-  const status = typeof install.status === 'string' ? install.status : 'Unknown';
-  const downloading = status.toLowerCase() === 'downloading';
-  const progress = getServiceDownloadProgress(install);
-  const color =
-    status.toLowerCase() === 'running'
-      ? theme.palette.success.light
-      : status.toLowerCase() === 'error'
-        ? theme.palette.error.light
-        : theme.palette.warning.light;
-  return (
-    <Box>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-        <TripOriginIcon aria-label={`${status} status`} sx={{ color }} fontSize='small' />
-        <Typography component='span' variant='body2'>
-          {status}
-          {downloading && progress !== undefined ? ` ${progress}%` : ''}
-        </Typography>
-      </Box>
-      {downloading ? (
-        <LinearProgress
-          aria-label={`${install.serviceName} download progress`}
+// The cells are drawn by functions: the list's rows are plain data (react-admin serializes them, and
+// compares them by their data: what changes, like the start time, must be data too).
+interface ContainerRow {
+  id: string;
+  label: string;
+  startedAt?: string;
+  name: () => React.ReactNode;
+  state: (now: number) => React.ReactNode;
+  version: () => React.ReactNode;
+  running: boolean;
+  /** the actions this row offers; the others stay disabled (remove is only shown where offered) */
+  controls: Controls;
+  log?: DeviceLogServiceSelection;
+}
+
+/** The symbol of a state group; a download shows its progress in the ring. */
+const StateSymbol: React.FC<{ group: StateGroup; progress?: number; label: string }> = ({ group, progress, label }) => {
+  const common = { 'aria-label': label, 'fontSize': 'small' as const };
+  switch (group) {
+    case 'running':
+      return <CircleIcon {...common} sx={{ color: 'success.main', fontSize: 14 }} />;
+    case 'working':
+      return (
+        <CircularProgress
+          aria-label={label}
+          aria-valuemin={progress === undefined ? undefined : 0}
+          aria-valuemax={progress === undefined ? undefined : 100}
+          aria-valuetext={progress === undefined ? undefined : `${label.replace(/ status$/, '')} ${progress}%`}
+          size={14}
+          thickness={6}
           variant={progress === undefined ? 'indeterminate' : 'determinate'}
           value={progress}
-          sx={{ mt: 0.5 }}
+          color='info'
         />
-      ) : null}
+      );
+    case 'ready':
+      return <RadioButtonUncheckedIcon {...common} sx={{ color: 'info.main', fontSize: 16 }} />;
+    case 'failed':
+      return <ErrorOutlineIcon {...common} sx={{ color: 'error.main', fontSize: 18 }} />;
+    default:
+      return <RadioButtonUncheckedIcon {...common} sx={{ color: 'text.disabled', fontSize: 16 }} />;
+  }
+};
+
+interface StateView {
+  status: unknown;
+  exitCode?: number;
+  progress?: number;
+  startedAt?: string;
+  now: number;
+  /** further tooltip lines, e.g. a debug container's settings */
+  details?: string[];
+  ariaLabel?: string;
+}
+
+/** A state as its symbol; the state, uptime and details are in the tooltip. */
+const StateIcon: React.FC<StateView> = ({ status, exitCode, progress, startedAt, now, details = [], ariaLabel }) => {
+  const label = stateLabel(status, exitCode) + (progress !== undefined ? ` ${progress}%` : '');
+  const group = stateGroup(status, exitCode);
+  const started = startedAt ? Date.parse(startedAt) : NaN;
+  const running = group === 'running' && Number.isFinite(started);
+  const title = (
+    <Box sx={{ lineHeight: 1.5 }}>
+      <Box sx={{ fontWeight: 500 }}>
+        {label}
+        {running ? ` · up ${formatDuration(now - started)}` : ''}
+      </Box>
+      {running ? <Box sx={{ opacity: 0.8 }}>started {new Date(started).toLocaleString()}</Box> : null}
+      {details.map((line) => (
+        <Box key={line}>{line}</Box>
+      ))}
     </Box>
+  );
+  return (
+    <Tooltip title={title} placement='top' arrow>
+      <Box
+        component='span'
+        aria-label={ariaLabel}
+        sx={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 20, height: 20 }}
+      >
+        <StateSymbol group={group} progress={progress} label={`${stateLabel(status, exitCode)} status`} />
+      </Box>
+    </Tooltip>
   );
 };
 
-export const DeviceServiceStatus: React.FC<{ service: PresentedDeviceService }> = ({ service }) => (
-  <Box sx={{ minWidth: 140 }}>
-    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-      <ServiceInstallStatus install={service} />
-      {service.targetInstall ? <ArrowForwardIcon aria-label='Updating to incoming service' fontSize='small' /> : null}
-    </Box>
-    {service.targetInstall ? <ServiceInstallStatus install={service.targetInstall} /> : null}
-  </Box>
-);
+const installState = (install: PresentedDeviceService) => ({
+  status: install.status,
+  progress: String(install.status).toLowerCase() === 'downloading' ? getServiceDownloadProgress(install) : undefined,
+});
 
-export const DeviceServiceRelease: React.FC<{ service: PresentedDeviceService }> = ({ service }) => (
-  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-    <ReferenceField
-      record={{ ...service, 'is provided by-release': relationshipId(service['is provided by-release']) }}
-      source='is provided by-release'
-      reference='release'
-      link='show'
-    >
-      <SemVerChip />
-    </ReferenceField>
-    {service.targetInstall ? (
+/** A service's state; while it is updated, the incoming service's (the current one is in the tooltip). */
+export const DeviceServiceStatus: React.FC<{ service: PresentedDeviceService; startedAt?: string; now?: number }> = ({
+  service,
+  startedAt,
+  now = Date.now(),
+}) => {
+  const incoming = service.targetInstall;
+  if (!incoming) return <StateIcon {...installState(service)} startedAt={startedAt} now={now} />;
+  const current = installState(service);
+  return (
+    <StateIcon
+      {...installState(incoming)}
+      now={now}
+      ariaLabel={`Updating to incoming service from ${stateLabel(current.status)} status`}
+      details={[`Current: ${stateLabel(current.status)}`]}
+    />
+  );
+};
+
+/** A chip that keeps to its cell: a long text ends in "…" and shows whole in the tooltip. */
+const ellipsisCell = {
+  'display': 'flex',
+  'alignItems': 'center',
+  'gap': 0.5,
+  'minWidth': 0,
+  '& > *, & a, & .MuiChip-root': { minWidth: 0, maxWidth: '100%' },
+} as const;
+
+/** Current → incoming, for a service that is being updated. */
+const Transition: React.FC<{ from: React.ReactNode; to?: React.ReactNode; label: string }> = ({ from, to, label }) => (
+  <Box sx={ellipsisCell}>
+    {from}
+    {to ? (
       <>
-        <ArrowForwardIcon aria-label='Incoming release' fontSize='small' />
-        <ReferenceField
-          record={{
-            ...service.targetInstall,
-            'is provided by-release': relationshipId(service.targetInstall['is provided by-release']),
-          }}
-          source='is provided by-release'
-          reference='release'
-          link='show'
-        >
-          <SemVerChip />
-        </ReferenceField>
+        <ArrowForwardIcon aria-label={label} sx={{ fontSize: 14, flexShrink: 0 }} />
+        {to}
       </>
     ) : null}
   </Box>
 );
 
-const ServiceLogsButton: React.FC<{ imageInstall: PresentedDeviceService }> = ({ imageInstall }) => {
-  const { serviceId, serviceName } = imageInstall;
-  const numericServiceId = typeof serviceId === 'number' ? serviceId : Number(serviceId);
-  const canSelect = Number.isFinite(numericServiceId);
-  const selection = useDeviceLogSelection();
-  const selected = selection.selected.some(({ serviceId }) => serviceId === numericServiceId);
-  const label = `${selected ? 'Disable' : 'Enable'} ${serviceName} logs`;
+export const DeviceServiceRelease: React.FC<{ service: PresentedDeviceService }> = ({ service }) => (
+  <Transition
+    label='Incoming release'
+    from={<ReleaseChip release={service['is provided by-release']} />}
+    to={service.targetInstall ? <ReleaseChip release={service.targetInstall['is provided by-release']} /> : undefined}
+  />
+);
 
+const LogToggle: React.FC<{ source?: DeviceLogServiceSelection }> = ({ source }) => {
+  const selection = useDeviceLogSelection();
+  const selected = !!source && selection.selected.some(({ serviceId }) => serviceId === source.serviceId);
+  const label = `${selected ? 'Disable' : 'Enable'} ${source?.serviceName ?? ''} logs`;
   return (
-    <Tooltip title={label}>
+    <Tooltip title={source ? label : ''}>
       <span>
         <IconButton
           aria-label={label}
           aria-pressed={selected}
-          disabled={!canSelect}
+          disabled={!source}
           size='small'
           onClick={(event) => {
             event.stopPropagation();
-            selection.toggle({
-              serviceId: numericServiceId,
-              serviceName,
-              logSource: deviceServiceLogSource(imageInstall),
-              serviceGroup: imageInstall.serviceGroup,
-            });
+            if (source) selection.toggle(source);
           }}
         >
           {selected ? <ArticleOutlinedIcon fontSize='small' /> : <SpeakerNotesOffOutlinedIcon fontSize='small' />}
@@ -164,214 +226,269 @@ const ServiceLogsButton: React.FC<{ imageInstall: PresentedDeviceService }> = ({
   );
 };
 
-// Shown instead of the rows when nothing runs: the same columns, a centred note in the body.
-const EmptyServiceTable: React.FC<{ columns: string[]; message: string }> = ({ columns, message }) => (
-  <Table size='small' className='RaDatagrid-table'>
-    <TableHead>
-      <TableRow>
-        {columns.map((column) => (
-          <TableCell key={column} className='RaDatagrid-headerCell'>
-            {column}
-          </TableCell>
-        ))}
-      </TableRow>
-    </TableHead>
-    <TableBody>
-      <TableRow>
-        <TableCell colSpan={columns.length} align='center' sx={{ color: 'text.secondary' }}>
-          {message}
-        </TableCell>
-      </TableRow>
-    </TableBody>
-  </Table>
+const CONTROLS: { action: ContainerAction; label: string; icon: React.ReactNode }[] = [
+  { action: 'start', label: 'Start', icon: <PlayArrowIcon /> },
+  { action: 'stop', label: 'Stop', icon: <StopIcon /> },
+  { action: 'restart', label: 'Restart', icon: <RestartAltIcon /> },
+  { action: 'remove', label: 'Remove', icon: <DeleteOutlineIcon /> },
+];
+
+const ControlButtons: React.FC<{ row: ContainerRow; busy: boolean }> = ({ row, busy }) => (
+  <Box sx={{ display: 'flex', alignItems: 'center' }}>
+    {CONTROLS.filter(({ action }) => action !== 'remove' || row.controls.remove).map(({ action, label, icon }) => {
+      const run = row.controls[action];
+      const disabled = busy || !run || (action === 'start' && row.running) || (action === 'stop' && !row.running);
+      return (
+        <Tooltip key={action} title={disabled ? '' : label}>
+          <span>
+            <IconButton
+              aria-label={`${label} ${row.label}`}
+              size='small'
+              color={action === 'remove' ? 'error' : 'primary'}
+              disabled={disabled}
+              onClick={(event) => {
+                event.stopPropagation();
+                run?.();
+              }}
+            >
+              {icon}
+            </IconButton>
+          </span>
+        </Tooltip>
+      );
+    })}
+  </Box>
 );
 
-const DeviceServiceTable: React.FC<{
-  services: PresentedDeviceService[];
+/** Re-renders every 30 s, for the uptimes and removal times. */
+const useNow = (intervalMs = 30_000): number => {
+  const [now, setNow] = React.useState(Date.now());
+  React.useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), intervalMs);
+    return () => clearInterval(timer);
+  }, [intervalMs]);
+  return now;
+};
+
+/** What the state symbols mean; the panels show only the symbol. */
+const StateLegend: React.FC = () => (
+  <Box
+    aria-label='State legend'
+    sx={{
+      display: 'flex',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      columnGap: 2,
+      rowGap: 0.5,
+      mt: 2,
+      pt: 1.5,
+      borderTop: 1,
+      borderColor: 'divider',
+      color: 'text.secondary',
+    }}
+  >
+    {STATE_GROUPS.map(({ group, label }) => (
+      <Box key={group} sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+        <StateSymbol group={group} progress={group === 'working' ? 30 : undefined} label='' />
+        <Typography variant='caption'>{label}</Typography>
+      </Box>
+    ))}
+    <Typography variant='caption' sx={{ color: 'text.disabled' }}>
+      Hover a state for details
+    </Typography>
+  </Box>
+);
+
+const ContainerTable: React.FC<{
+  title: string;
+  action?: React.ReactNode;
+  rows: ContainerRow[];
   isPending: boolean;
-  showControls: boolean;
+  busy: boolean;
   showLogSelection: boolean;
-  isExecutingCommand: boolean;
-  emptyMessage: string;
-  invokeSupervisor: (imageInstall: ServiceRecord, command: 'start' | 'stop' | 'restart') => Promise<void>;
-}> = ({ services, isPending, showControls, showLogSelection, isExecutingCommand, emptyMessage, invokeSupervisor }) => {
-  const list = useList({
-    data: services.map((service, presentationOrder) => ({ ...service, presentationOrder })),
-    isPending,
-    perPage: 1000,
-    sort: { field: 'presentationOrder', order: 'ASC' },
-  });
-
+  error?: string;
+}> = ({ title, action, rows, isPending, busy, showLogSelection, error }) => {
+  const now = useNow();
+  const list = useList({ data: rows, isPending, perPage: 1000 });
   return (
-    <ListContextProvider value={list}>
-      {/* only the controls act; a click elsewhere in a row does nothing, so rows don't highlight */}
-      <Datagrid
-        bulkActionButtons={false}
-        rowClick={false}
-        hover={false}
-        empty={
-          <EmptyServiceTable
-            columns={[
-              'Service',
-              'Status',
-              'Release',
-              ...(showControls ? ['Controls'] : []),
-              ...(showLogSelection ? ['Logs'] : []),
-            ]}
-            message={emptyMessage}
-          />
-        }
-      >
-        <FunctionField
-          label='Service'
-          sortable={false}
-          render={(service: PresentedDeviceService) =>
-            service.serviceId !== undefined ? (
-              <Box component={Link} to={`/service/${service.serviceId}`} sx={{ textDecoration: 'none' }}>
-                <ServiceBadge name={service.serviceName} />
-              </Box>
-            ) : (
-              <ServiceBadge name={service.serviceName} />
-            )
-          }
-        />
-
-        <FunctionField
-          label='Status'
-          sortable={false}
-          render={(service: PresentedDeviceService) => <DeviceServiceStatus service={service} />}
-        />
-
-        <FunctionField
-          label='Release'
-          sortable={false}
-          render={(service: PresentedDeviceService) => <DeviceServiceRelease service={service} />}
-        />
-
-        {showControls ? (
+    <Box
+      sx={{
+        '& + &': { mt: 3 },
+        // the same grid in every panel: fixed widths for name, state, controls and logs; the version takes the rest
+        // (more specific than react-admin's own table-layout: auto)
+        '& table.MuiTable-root': { tableLayout: 'fixed', width: '100%' },
+        '& th, & td': { px: 1 },
+        '& th:nth-of-type(1)': { width: '30%' },
+        '& th:nth-of-type(2)': { width: 56 },
+        '& th:nth-of-type(4)': { width: 152 },
+        '& th:nth-of-type(5)': { width: 52 },
+      }}
+    >
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1, minHeight: 32 }}>
+        <Typography variant='h6' component='h2'>
+          {title}
+        </Typography>
+        {action}
+      </Box>
+      {error ? (
+        <Alert severity='warning' sx={{ mb: 1 }}>
+          {error}
+        </Alert>
+      ) : null}
+      <ListContextProvider value={list}>
+        {/* only the controls act; a click elsewhere in a row does nothing, so rows don't highlight */}
+        <Datagrid bulkActionButtons={false} rowClick={false} hover={false}>
+          <FunctionField label='Name' sortable={false} render={(row: ContainerRow) => row.name()} />
+          <FunctionField label='State' sortable={false} render={(row: ContainerRow) => row.state(now)} />
+          <FunctionField label='Version' sortable={false} render={(row: ContainerRow) => row.version()} />
           <FunctionField
             label='Controls'
-            render={(serviceRecord: ServiceRecord) => {
-              const isRunning = serviceRecord.status?.toLowerCase() === 'running';
-
-              return (
-                <Toolbar
-                  style={{ minHeight: 0, minWidth: 0, padding: 0, margin: 0, background: 0, textAlign: 'center' }}
-                >
-                  <Button
-                    aria-label='Start service'
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      void invokeSupervisor(serviceRecord, 'start');
-                    }}
-                    disabled={isRunning || isExecutingCommand}
-                    variant='text'
-                    sx={{ p: '4px', m: '4px', minWidth: 0 }}
-                  >
-                    <PlayArrowIcon />
-                  </Button>
-
-                  <Button
-                    aria-label='Stop service'
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      void invokeSupervisor(serviceRecord, 'stop');
-                    }}
-                    disabled={!isRunning || isExecutingCommand}
-                    variant='text'
-                    sx={{ p: '4px', m: '4px', minWidth: 0 }}
-                  >
-                    <StopIcon />
-                  </Button>
-
-                  <Button
-                    aria-label='Restart service'
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      void invokeSupervisor(serviceRecord, 'restart');
-                    }}
-                    disabled={isExecutingCommand}
-                    variant='text'
-                    sx={{ p: '4px', m: '4px', minWidth: 0 }}
-                  >
-                    <RestartAltIcon />
-                  </Button>
-                </Toolbar>
-              );
-            }}
+            sortable={false}
+            render={(row: ContainerRow) => <ControlButtons row={row} busy={busy} />}
           />
-        ) : null}
-
-        {showLogSelection ? (
-          <FunctionField
-            label='Logs'
-            render={(serviceRecord: PresentedDeviceService) => <ServiceLogsButton imageInstall={serviceRecord} />}
-          />
-        ) : null}
-      </Datagrid>
-    </ListContextProvider>
+          {showLogSelection ? (
+            <FunctionField
+              label='Logs'
+              sortable={false}
+              render={(row: ContainerRow) => <LogToggle source={row.log} />}
+            />
+          ) : null}
+        </Datagrid>
+      </ListContextProvider>
+    </Box>
   );
 };
 
-export const DeviceServices: React.FC<DeviceServicesProps> = ({ device, showLogSelection = false }) => {
+// ---------------------------------------------------------------------------------------------
+// Rows
+
+const isRunning = (service: PresentedDeviceService) => String(service.status).toLowerCase() === 'running';
+
+const isSupervisorCore = (service: PresentedDeviceService) =>
+  service.serviceGroup === 'supervisor' && service.serviceName === 'core';
+
+/** The engine's container of an app or supervisor service, for its uptime. */
+const containerOf = (containers: DeviceContainer[], service: PresentedDeviceService) =>
+  containers.find((container) =>
+    isSupervisorCore(service)
+      ? container.kind === 'supervisor'
+      : container.kind === 'service' && container.name === service.serviceName && container.state === 'running',
+  );
+
+const serviceLogSource = (service: PresentedDeviceService): DeviceLogServiceSelection | undefined => {
+  const serviceId = Number(service.serviceId);
+  return Number.isFinite(serviceId)
+    ? {
+        serviceId,
+        serviceName: service.serviceName,
+        logSource: deviceServiceLogSource(service),
+        serviceGroup: service.serviceGroup,
+      }
+    : undefined;
+};
+
+const serviceRow = (
+  service: PresentedDeviceService,
+  containers: DeviceContainer[],
+  controls: Controls,
+): ContainerRow => {
+  const startedAt = containerOf(containers, service)?.startedAt;
+  return {
+    id: String(service.id),
+    label: service.serviceName,
+    name: () =>
+      service.serviceId !== undefined ? (
+        <Box component={Link} to={`/service/${service.serviceId}`} sx={{ textDecoration: 'none' }}>
+          <ServiceBadge name={service.serviceName} />
+        </Box>
+      ) : (
+        <ServiceBadge name={service.serviceName} />
+      ),
+    startedAt,
+    state: (now) => <DeviceServiceStatus service={service} startedAt={startedAt} now={now} />,
+    version: () => <DeviceServiceRelease service={service} />,
+    running: isRunning(service),
+    controls,
+    log: serviceLogSource(service),
+  };
+};
+
+const debugRow = (container: DeviceContainer, controls: Controls): ContainerRow => {
+  const access = container.options
+    ? debugAccessSummary({ ...container.options, image: container.image, name: container.name })
+    : [];
+  const details = (now: number) => [
+    ...(access.length ? [access.join(' · ')] : []),
+    ...(container.options?.keepRunning ? ['keeps running'] : []),
+    ...(container.expiresAt ? [`removed in ${formatDuration(container.expiresAt - now)}`] : []),
+  ];
+  return {
+    id: container.container,
+    label: container.name,
+    startedAt: container.startedAt,
+    name: () => <ServiceBadge name={container.name} />,
+    state: (now) => (
+      <StateIcon
+        status={container.state}
+        exitCode={container.exitCode}
+        startedAt={container.startedAt}
+        now={now}
+        details={details(now)}
+      />
+    ),
+    version: () => (
+      <Box sx={ellipsisCell}>
+        <Tooltip title={container.image} placement='top' arrow>
+          <Chip size='small' label={container.image} sx={{ fontFamily: logFontFamily }} />
+        </Tooltip>
+      </Box>
+    ),
+    running: container.state === 'running',
+    controls,
+    log: containerLogSelection(container.name),
+  };
+};
+
+// ---------------------------------------------------------------------------------------------
+// App services: through the Supervisor API, via the openBalena API
+
+const useServiceCommand = (device: ResourceRecord) => {
   const authProvider = useAuthProvider<OpenBalenaAuthProvider>();
   const notify = useNotify();
-  const record = useRecordContext<ResourceRecord>();
-  const presentation = useDeviceServicePresentation(device);
   const refreshActions = useDeviceRefreshActions();
   const queryClient = useQueryClient();
+  const [busy, setBusy] = React.useState(false);
 
-  const [isExecutingCommand, setIsExecutingCommand] = React.useState(false);
-
-  const invokeSupervisor = React.useCallback(
-    async (imageInstall: ServiceRecord, command: 'start' | 'stop' | 'restart') => {
-      const session: OpenBalenaSession | undefined = authProvider?.getSession?.();
-      if (!session?.jwt) {
-        notify('Error: Unable to execute command without a valid session', { type: 'error' });
-        return;
-      }
-
-      const imageId = relationshipId(imageInstall['installs-image']);
-      if (!imageId) {
-        notify('Error: Missing image identifier for service command', { type: 'error' });
-        return;
-      }
-
+  const run = React.useCallback(
+    async (service: PresentedDeviceService, command: 'start' | 'stop' | 'restart') => {
+      const jwt = authProvider?.getSession?.()?.jwt;
+      const imageId = relationshipId(service['installs-image']);
       const applicationId = device['belongs to-application'];
-      const deviceUuid = device.uuid;
       const deviceName = String(device['device name'] ?? 'device');
-
-      if (!applicationId || !deviceUuid) {
-        notify('Error: Missing device context for service command', { type: 'error' });
+      if (!jwt || !imageId || !applicationId || !device.uuid) {
+        notify(`Error: Could not ${command} ${service.serviceName}: the session or the device's context is missing`, {
+          type: 'error',
+        });
         return;
       }
-
-      setIsExecutingCommand(true);
+      setBusy(true);
       const actionId = refreshActions.begin({
         deviceId: device.id,
         kind: command,
-        imageInstallId: imageInstall.id,
+        imageInstallId: service.id,
         imageId,
       });
-
       try {
         const response = await fetch(
           `${environment.REACT_APP_OPEN_BALENA_API_URL}/supervisor/v2/applications/${applicationId}/${command}-service`,
           {
             method: 'POST',
-            body: JSON.stringify({ uuid: deviceUuid, data: { imageId } }),
-            headers: new Headers({
-              'Content-Type': 'application/json',
-              'Authorization': `Bearer ${session.jwt}`,
-            }),
+            body: JSON.stringify({ uuid: device.uuid, data: { imageId } }),
+            headers: new Headers({ 'Content-Type': 'application/json', 'Authorization': `Bearer ${jwt}` }),
             insecureHTTPParser: true,
           },
         );
-
-        if (!response.ok) {
-          throw new HttpError(response.statusText, response.status);
-        }
-
+        if (!response.ok) throw new HttpError(response.statusText, response.status);
         const result = (await response.text()).trim();
         if (response.status !== 204 && result !== 'OK')
           throw new Error('The Supervisor returned an unexpected command response.');
@@ -388,7 +505,7 @@ export const DeviceServices: React.FC<DeviceServicesProps> = ({ device, showLogS
           { type: 'error' },
         );
       } finally {
-        setIsExecutingCommand(false);
+        setBusy(false);
       }
     },
     [
@@ -401,46 +518,144 @@ export const DeviceServices: React.FC<DeviceServicesProps> = ({ device, showLogS
       queryClient,
     ],
   );
+  return { run, busy };
+};
 
-  if (!record) {
-    return null;
-  }
+// ---------------------------------------------------------------------------------------------
+
+interface Confirmation {
+  title: string;
+  content: string;
+  confirm: string;
+  run: () => void;
+}
+
+export const DeviceServices: React.FC<DeviceServicesProps> = ({ device, showLogSelection = false }) => {
+  const record = useRecordContext<ResourceRecord>();
+  const presentation = useDeviceServicePresentation(device);
+  const services = useServiceCommand(device);
+  const engine = useDeviceContainers(device);
+  const containerControl = useContainerControl(device);
+  const [confirmation, setConfirmation] = React.useState<Confirmation>();
+  const [starting, setStarting] = React.useState(false);
+  const online = device['is connected to vpn'] === true;
+
+  if (!record) return null;
   if (presentation.error) {
     return <Alert severity='error'>Unable to load device services: {presentation.error.message}</Alert>;
   }
 
+  const appRows = presentation.appServices.map((service) =>
+    serviceRow(service, engine.containers, {
+      start: () => void services.run(service, 'start'),
+      stop: () => void services.run(service, 'stop'),
+      restart: () => void services.run(service, 'restart'),
+    }),
+  );
+
+  const debugRows = engine.debugContainers.map((container) => {
+    const control = (action: ContainerAction) => () =>
+      void containerControl.control({ kind: 'debug', name: container.name }, action, container.name);
+    return debugRow(container, {
+      start: control('start'),
+      stop: control('stop'),
+      restart: control('restart'),
+      remove: () =>
+        setConfirmation({
+          title: `Remove ${container.name}?`,
+          content: 'The container and its files are removed. The image stays until the supervisor cleans up.',
+          confirm: 'Remove',
+          run: control('remove'),
+        }),
+    });
+  });
+
+  // the supervisor's own service runs it; its other services (API relay) are left to it
+  const supervisor = (action: ContainerAction) => () =>
+    void containerControl.control({ kind: 'supervisor' }, action, 'Supervisor');
+  const supervisorRows = presentation.supervisorServices.map((service) =>
+    serviceRow(
+      service,
+      engine.containers,
+      isSupervisorCore(service) && online
+        ? {
+            start: supervisor('start'),
+            restart: supervisor('restart'),
+            stop: () =>
+              setConfirmation({
+                title: 'Stop the supervisor?',
+                content:
+                  'The device no longer applies updates and cannot be controlled through the API until it is started again. The terminal keeps working.',
+                confirm: 'Stop',
+                run: supervisor('stop'),
+              }),
+          }
+        : {},
+    ),
+  );
+
   return (
     <>
-      <Typography variant='h6' component='h2' sx={{ mb: 1 }}>
-        App
-      </Typography>
-      <DeviceServiceTable
-        services={presentation.appServices}
+      <ContainerTable
+        title='App'
+        rows={appRows}
         isPending={presentation.isPending}
-        showControls
+        busy={services.busy}
         showLogSelection={showLogSelection}
-        isExecutingCommand={isExecutingCommand}
-        emptyMessage='No application running'
-        invokeSupervisor={invokeSupervisor}
       />
-
+      <ContainerTable
+        title='Containers'
+        action={
+          <Tooltip title={online ? '' : 'The device is offline'}>
+            <span>
+              <Button
+                size='small'
+                variant='outlined'
+                startIcon={<AddIcon />}
+                disabled={!online}
+                onClick={() => setStarting(true)}
+              >
+                Start container
+              </Button>
+            </span>
+          </Tooltip>
+        }
+        rows={debugRows}
+        isPending={engine.isPending}
+        busy={containerControl.busy}
+        showLogSelection={showLogSelection}
+        error={engine.error ? `Could not read the containers: ${engine.error.message}` : undefined}
+      />
       {/* also without any supervisor yet; hidden only for supervisors that have no service table */}
       {presentation.showSupervisorServices || !device['supervisor version'] ? (
-        <Box sx={{ mt: 3 }}>
-          <Typography variant='h6' component='h2' sx={{ mb: 1 }}>
-            Supervisor
-          </Typography>
-          <DeviceServiceTable
-            services={presentation.supervisorServices}
-            isPending={presentation.isPending}
-            showControls={false}
-            showLogSelection={showLogSelection}
-            isExecutingCommand={isExecutingCommand}
-            emptyMessage='No supervisor running'
-            invokeSupervisor={invokeSupervisor}
-          />
-        </Box>
+        <ContainerTable
+          title='Supervisor'
+          rows={supervisorRows}
+          isPending={presentation.isPending}
+          busy={containerControl.busy}
+          showLogSelection={showLogSelection}
+        />
       ) : null}
+      <StateLegend />
+
+      {starting ? (
+        <DebugContainerDialog
+          device={device}
+          services={presentation.appServices.filter(isRunning).map((service) => service.serviceName)}
+          onClose={() => setStarting(false)}
+        />
+      ) : null}
+      <ConfirmationDialog
+        open={!!confirmation}
+        title={confirmation?.title ?? ''}
+        content={confirmation?.content ?? ''}
+        confirmButtonText={confirmation?.confirm}
+        onClose={() => setConfirmation(undefined)}
+        onConfirm={() => {
+          confirmation?.run();
+          setConfirmation(undefined);
+        }}
+      />
     </>
   );
 };

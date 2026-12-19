@@ -3,7 +3,6 @@ import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import { HeartbeatStatusIcon, VpnStatusIcon } from './DeviceConnectivityStatusIcon';
 import {
   BooleanField,
-  Datagrid,
   DateField,
   FunctionField,
   ReferenceArrayField,
@@ -16,9 +15,11 @@ import {
   useListContext,
   useStore,
 } from 'react-admin';
-import { Box, Button, Checkbox, Divider, IconButton, Popover, Tooltip, Typography } from '@mui/material';
+import { Datagrid } from './emptyAwareList';
+import { Box, Button, Checkbox, Divider, Popover, Typography } from '@mui/material';
 import DragIndicatorIcon from '@mui/icons-material/DragIndicator';
-import ViewColumnIcon from '@mui/icons-material/ViewColumn';
+import SettingsIcon from '@mui/icons-material/Settings';
+import { ColumnsButtonSlot } from './FilterChipsSlot';
 import { DIRECT_DB_RESOURCES } from '../dataProvider/openBalenaDataProvider';
 import {
   inferFields,
@@ -279,11 +280,15 @@ const ColumnsMenu: React.FC<{
 
   return (
     <>
-      <Tooltip title='Columns'>
-        <IconButton aria-label='columns' size='small' onClick={(event) => setAnchor(event.currentTarget)}>
-          <ViewColumnIcon fontSize='small' />
-        </IconButton>
-      </Tooltip>
+      <Button
+        size='small'
+        variant='text'
+        startIcon={<SettingsIcon />}
+        aria-label='columns'
+        onClick={(event) => setAnchor(event.currentTarget)}
+      >
+        Manage columns
+      </Button>
       <Popover
         open={Boolean(anchor)}
         anchorEl={anchor}
@@ -383,20 +388,14 @@ export const ConfigurableDatagrid: React.FC<{
   return (
     <Box
       sx={{
-        'position': 'relative',
         // the table's width must not widen the page (react-admin's layout grows to fit its
         // content): the box takes its width from the page and a wide table scrolls inside it
-        'contain': 'inline-size',
-        // room for the column button at the right end of the header
-        '& thead th:last-of-type': { pr: 6 },
+        contain: 'inline-size',
       }}
     >
-      {/* the button stays at the visible right edge; a wide table scrolls below it */}
-      <Box
-        sx={{ position: 'absolute', top: 10, right: 8, zIndex: 3, bgcolor: 'background.paper', borderRadius: '50%' }}
-      >
+      <ColumnsButtonSlot>
         <ColumnsMenu columns={columns} prefs={prefs} setPrefs={setPrefs} />
-      </Box>
+      </ColumnsButtonSlot>
       <Box sx={{ overflowX: 'auto' }}>{React.cloneElement(datagrid, {}, children)}</Box>
     </Box>
   );

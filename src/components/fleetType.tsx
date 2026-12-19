@@ -2,10 +2,7 @@ import * as React from 'react';
 import {
   BooleanField,
   Create,
-  Datagrid,
-  DeleteButton,
   Edit,
-  EditButton,
   FunctionField,
   SearchInput,
   SimpleForm,
@@ -13,6 +10,8 @@ import {
   TextInput,
   Toolbar,
 } from 'react-admin';
+import { RowEditButton, RowDeleteButton } from '../ui/RowActions';
+import { Datagrid, PageLoading } from '../ui/emptyAwareList';
 import List from '../ui/AppList';
 import type { FunctionFieldProps, RaRecord } from 'react-admin';
 import Row from '../ui/Row';
@@ -37,7 +36,7 @@ const searchFilters = [<SearchInput key='search' source='#slug,name,description@
 
 export const FleetTypeList: React.FC = () => {
   const { context, isPending } = useAdminAccessContext();
-  if (isPending || !context) return null;
+  if (isPending || !context) return <PageLoading />;
   const canManage = !context.enforcementEnabled || context.globalAdmin;
 
   return (
@@ -60,8 +59,8 @@ export const FleetTypeList: React.FC = () => {
 
         {canManage ? (
           <Toolbar>
-            <EditButton label='' size='small' variant='outlined' />
-            <DeleteButton mutationMode='optimistic' label='' size='small' variant='outlined' />
+            <RowEditButton />
+            <RowDeleteButton />
           </Toolbar>
         ) : null}
       </Datagrid>

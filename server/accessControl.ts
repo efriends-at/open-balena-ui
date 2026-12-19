@@ -265,7 +265,13 @@ export const getAuthenticatedUserId = (payload: JWTPayload): number => {
   return numericId;
 };
 
-export const buildAccessContext = async (payload: JWTPayload, database: DatabaseReader): Promise<AccessContext> => {
+export const buildAccessContext = async (
+  payload: JWTPayload,
+  database: DatabaseReader,
+  // The manageable API keys of an admin take every fleet and device to work out (seconds on a large
+  // instance); callers that only need the user's role leave them out.
+  { includeApiKeys = true }: { includeApiKeys?: boolean } = {},
+): Promise<AccessContext> => {
   const userId = getAuthenticatedUserId(payload);
   const roles = await database.list('role');
   const globalRoleIds = ids(
@@ -292,8 +298,10 @@ export const buildAccessContext = async (payload: JWTPayload, database: Database
 
   if (!globalRoleIds.size) {
     // Deliberate compatibility mode: without global-admin, every authenticated user retains legacy super-admin access.
-    const manageableApiKeyActorIds = await getManagedCredentialActors(database);
-    const manageableApiKeyIds = await getVisibleApiKeyIds(database, ownActorId, manageableApiKeyActorIds);
+    const manageableApiKeyActorIds = includeApiKeys ? await getManagedCredentialActors(database) : new Set<number>();
+    const manageableApiKeyIds = includeApiKeys
+      ? await getVisibleApiKeyIds(database, ownActorId, manageableApiKeyActorIds)
+      : new Set<number>();
     return {
       enforcementEnabled: false,
       globalAdmin: true,
@@ -327,8 +335,10 @@ export const buildAccessContext = async (payload: JWTPayload, database: Database
   const organizationIds = ids(ownMemberships, 'is member of-organization');
 
   if (globalAdmin) {
-    const manageableApiKeyActorIds = await getManagedCredentialActors(database);
-    const manageableApiKeyIds = await getVisibleApiKeyIds(database, ownActorId, manageableApiKeyActorIds);
+    const manageableApiKeyActorIds = includeApiKeys ? await getManagedCredentialActors(database) : new Set<number>();
+    const manageableApiKeyIds = includeApiKeys
+      ? await getVisibleApiKeyIds(database, ownActorId, manageableApiKeyActorIds)
+      : new Set<number>();
     return {
       enforcementEnabled: true,
       globalAdmin,

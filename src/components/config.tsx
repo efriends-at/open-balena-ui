@@ -1,17 +1,7 @@
 import * as React from 'react';
-import {
-  Create,
-  Datagrid,
-  DeleteButton,
-  Edit,
-  EditButton,
-  FunctionField,
-  SearchInput,
-  SimpleForm,
-  TextField,
-  TextInput,
-  Toolbar,
-} from 'react-admin';
+import { Create, Edit, FunctionField, SearchInput, SimpleForm, TextField, TextInput, Toolbar } from 'react-admin';
+import { RowEditButton, RowDeleteButton } from '../ui/RowActions';
+import { Datagrid } from '../ui/emptyAwareList';
 import List from '../ui/AppList';
 import CopyChip from '../ui/CopyChip';
 import Row from '../ui/Row';
@@ -39,8 +29,8 @@ export const ConfigList: React.FC = () => {
         <TextField label='Description' source='description' />
 
         <Toolbar>
-          <EditButton label='' size='small' variant='outlined' />
-          <DeleteButton mutationMode='optimistic' label='' size='small' variant='outlined' />
+          <RowEditButton />
+          <RowDeleteButton />
         </Toolbar>
       </Datagrid>
     </List>

@@ -1,3 +1,4 @@
+import { remoteJson } from '../../lib/remoteRequest';
 import React from 'react';
 import LightModeIcon from '@mui/icons-material/LightMode';
 import PowerSettingsNewIcon from '@mui/icons-material/PowerSettingsNew';
@@ -7,6 +8,7 @@ import DeleteSweepIcon from '@mui/icons-material/DeleteSweep';
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
 import StorageIcon from '@mui/icons-material/Storage';
 import WifiOffIcon from '@mui/icons-material/WifiOff';
+import RestoreIcon from '@mui/icons-material/Restore';
 import { Box, Button, ListItemIcon, ListItemText, Menu, MenuItem, Tooltip, Typography } from '@mui/material';
 import { useAuthProvider, useNotify, useRecordContext } from 'react-admin';
 import environment from '../../lib/reactAppEnv';
@@ -16,6 +18,7 @@ import type { RaRecord } from 'react-admin';
 import { DeviceFieldEditor } from '../../ui/DeviceFieldEditor';
 import { DiskCheckDialog } from '../../ui/DiskCheckDialog';
 import { WifiDeleteDialog } from '../../ui/WifiDeleteDialog';
+import { SupervisorResetDialog } from '../../ui/SupervisorResetDialog';
 
 type DeviceRecord = RaRecord & {
   'uuid': string;
@@ -37,7 +40,8 @@ const DeviceActionsMenu: React.FC<{
   confirm: (request: any) => void;
   checkDisks: () => void;
   deleteWifi: () => void;
-}> = ({ record, invokeSupervisor, confirm, checkDisks, deleteWifi }) => {
+  resetSupervisor: () => void;
+}> = ({ record, invokeSupervisor, confirm, checkDisks, deleteWifi, resetSupervisor }) => {
   const [anchor, setAnchor] = React.useState<HTMLElement | null>(null);
   const offline = record['is connected to vpn'] !== true;
   const applicationId = record['belongs to-application'];
@@ -101,6 +105,12 @@ const DeviceActionsMenu: React.FC<{
         ]
       : []),
     {
+      label: 'Reset supervisor',
+      icon: <RestoreIcon fontSize='small' color='error' />,
+      danger: true,
+      onClick: resetSupervisor,
+    },
+    {
       label: 'Delete WLAN',
       icon: <WifiOffIcon fontSize='small' color='error' />,
       danger: true,
@@ -154,6 +164,7 @@ const ControlsWidget: React.FC = () => {
   const [confirmationDialog, setConfirmationDialog] = React.useState<ConfirmationDialogProps | null>(null);
   const [diskCheckOpen, setDiskCheckOpen] = React.useState(false);
   const [wifiDeleteOpen, setWifiDeleteOpen] = React.useState(false);
+  const [supervisorResetOpen, setSupervisorResetOpen] = React.useState(false);
 
   // command: a Supervisor API path below /v1 (blink, reboot, shutdown) or /v2 (applications/<id>/...)
   const invokeSupervisor = React.useCallback(
@@ -168,12 +179,11 @@ const ControlsWidget: React.FC = () => {
       // Supervisor API the api cannot reach, e.g. because they never reported its port after a migration
       const viaHostOs = async (): Promise<boolean> => {
         if (command !== 'reboot' && command !== 'shutdown') return false;
-        const response = await fetch('/remote/host-command', {
-          method: 'POST',
-          headers: { 'Authorization': `Bearer ${session.jwt}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ deviceUuid: device.uuid, command }),
-        });
-        if (!response.ok) return false;
+        try {
+          await remoteJson(session.jwt, '/remote/host-command', { deviceUuid: device.uuid, command });
+        } catch {
+          return false;
+        }
         notify(`Executed ${label} on device ${device['device name']} through the host OS`, { type: 'success' });
         return true;
       };
@@ -239,6 +249,7 @@ const ControlsWidget: React.FC = () => {
           confirm={setConfirmationDialog}
           checkDisks={() => setDiskCheckOpen(true)}
           deleteWifi={() => setWifiDeleteOpen(true)}
+          resetSupervisor={() => setSupervisorResetOpen(true)}
         />
       </Box>
 
@@ -247,6 +258,9 @@ const ControlsWidget: React.FC = () => {
       )}
       {diskCheckOpen && <DiskCheckDialog device={record as DeviceRecord} onClose={() => setDiskCheckOpen(false)} />}
       {wifiDeleteOpen && <WifiDeleteDialog device={record as DeviceRecord} onClose={() => setWifiDeleteOpen(false)} />}
+      {supervisorResetOpen && (
+        <SupervisorResetDialog device={record as DeviceRecord} onClose={() => setSupervisorResetOpen(false)} />
+      )}
     </>
   );
 };

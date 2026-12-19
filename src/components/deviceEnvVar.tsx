@@ -2,8 +2,6 @@ import * as React from 'react';
 import {
   AutocompleteInput,
   Create,
-  Datagrid,
-  DeleteButton,
   Edit,
   FunctionField,
   ReferenceField,
@@ -16,6 +14,8 @@ import {
   required,
   useShowContext,
 } from 'react-admin';
+import { RowDeleteButton } from '../ui/RowActions';
+import { Datagrid } from '../ui/emptyAwareList';
 import List from '../ui/AppList';
 import type { SimpleFormProps } from 'react-admin';
 import CopyChip from '../ui/CopyChip';
@@ -75,7 +75,7 @@ export const DeviceEnvVarList: React.FC = () => {
 
         <Toolbar>
           <EditDialogButton title='Edit Device Environment Var' form={<DeviceEnvVarForm />} />
-          <DeleteButton mutationMode='optimistic' label='' size='small' variant='outlined' redirect={false} />
+          <RowDeleteButton redirect={false} />
         </Toolbar>
       </Datagrid>
     </List>

@@ -5,9 +5,7 @@ import {
   Card,
   Chip,
   CircularProgress,
-  Dialog,
   DialogContent,
-  DialogTitle,
   IconButton,
   MenuItem,
   Select,
@@ -20,14 +18,16 @@ import {
   Tooltip,
   Typography,
 } from '@mui/material';
+import { Dialog, DialogTitle } from '../ui/AppDialog';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import CancelIcon from '@mui/icons-material/Cancel';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
-import CloseIcon from '@mui/icons-material/Close';
 import DescriptionOutlinedIcon from '@mui/icons-material/DescriptionOutlined';
 import DownloadIcon from '@mui/icons-material/Download';
 import EditIcon from '@mui/icons-material/Edit';
 import OpenInFullIcon from '@mui/icons-material/OpenInFull';
+import OpenInNewIcon from '@mui/icons-material/OpenInNew';
+import { fleetTypeChangelog, fleetTypeOf } from '../lib/fleetType';
 import {
   Link,
   Loading,
@@ -40,6 +40,7 @@ import {
   useRecordContext,
   useUpdate,
 } from 'react-admin';
+import { TableStatusRow } from '../ui/emptyAwareList';
 import type { RaRecord } from 'react-admin';
 import CopyChip from '../ui/CopyChip';
 import { ServiceBadge } from '../ui/ServiceBadge';
@@ -150,12 +151,14 @@ const StatusLabel: React.FC<{ status: unknown }> = ({ status }) => {
 };
 
 // Text field of the release that can be changed in place (known issues, release notes).
-const EditableText: React.FC<{ record: RaRecord; field: string; title: string; empty: string }> = ({
-  record,
-  field,
-  title,
-  empty,
-}) => {
+const EditableText: React.FC<{
+  record: RaRecord;
+  field: string;
+  title: string;
+  empty: string;
+  /** more actions in the panel header, before the edit button */
+  extraActions?: React.ReactNode;
+}> = ({ record, field, title, empty, extraActions }) => {
   const [editing, setEditing] = React.useState(false);
   const [value, setValue] = React.useState('');
   const [update, { isPending }] = useUpdate();
@@ -177,17 +180,20 @@ const EditableText: React.FC<{ record: RaRecord; field: string; title: string; e
       title={title}
       actions={
         !editing && (
-          <Tooltip title={`Edit ${title.toLowerCase()}`}>
-            <IconButton
-              size='small'
-              onClick={() => {
-                setValue(current);
-                setEditing(true);
-              }}
-            >
-              <EditIcon fontSize='small' />
-            </IconButton>
-          </Tooltip>
+          <>
+            {extraActions}
+            <Tooltip title={`Edit ${title.toLowerCase()}`}>
+              <IconButton
+                size='small'
+                onClick={() => {
+                  setValue(current);
+                  setEditing(true);
+                }}
+              >
+                <EditIcon fontSize='small' />
+              </IconButton>
+            </Tooltip>
+          </>
         )
       }
     >
@@ -330,13 +336,7 @@ const BuildLogsPanel: React.FC<{ release: RaRecord; services: ServiceBuild[] }> 
         )}
       </Panel>
       <Dialog fullScreen open={fullScreen} onClose={() => setFullScreen(false)}>
-        <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <Box sx={{ flex: 1 }}>Build logs · {getSemver(release)}</Box>
-          {picker}
-          <IconButton onClick={() => setFullScreen(false)}>
-            <CloseIcon />
-          </IconButton>
-        </DialogTitle>
+        <DialogTitle actions={picker}>Build logs · {getSemver(release)}</DialogTitle>
         <DialogContent sx={{ display: 'flex', flexDirection: 'column', p: 0 }}>{fullScreen && log}</DialogContent>
       </Dialog>
     </>
@@ -358,13 +358,7 @@ const ServicesTable: React.FC<{ services: ServiceBuild[]; loading: boolean }> = 
           </TableRow>
         </TableHead>
         <TableBody>
-          {loading && (
-            <TableRow>
-              <TableCell colSpan={5}>
-                <CircularProgress size={16} />
-              </TableCell>
-            </TableRow>
-          )}
+          {!services.length ? <TableStatusRow colSpan={5} loading={loading} /> : null}
           {services.map((service) => (
             <TableRow key={service.id}>
               <TableCell>
@@ -399,16 +393,16 @@ const ServicesTable: React.FC<{ services: ServiceBuild[]; loading: boolean }> = 
         </TableBody>
       </Table>
       <Dialog open={!!dockerfile} onClose={() => setDockerfile(undefined)} maxWidth='lg' fullWidth>
-        <DialogTitle sx={{ display: 'flex', alignItems: 'center' }}>
-          <Box sx={{ flex: 1 }}>Dockerfile · {dockerfile?.name}</Box>
-          <Tooltip title='Download Dockerfile'>
-            <IconButton onClick={() => dockerfile && download('Dockerfile', String(dockerfile.image.dockerfile))}>
-              <DownloadIcon />
-            </IconButton>
-          </Tooltip>
-          <IconButton onClick={() => setDockerfile(undefined)}>
-            <CloseIcon />
-          </IconButton>
+        <DialogTitle
+          actions={
+            <Tooltip title='Download Dockerfile'>
+              <IconButton onClick={() => dockerfile && download('Dockerfile', String(dockerfile.image.dockerfile))}>
+                <DownloadIcon />
+              </IconButton>
+            </Tooltip>
+          }
+        >
+          Dockerfile · {dockerfile?.name}
         </DialogTitle>
         <DialogContent sx={{ p: 0 }}>
           <Box component='pre' sx={codeSx}>
@@ -429,6 +423,8 @@ const ReleaseDetails: React.FC = () => {
   const fleetId = idOf(record?.['belongs to-application']);
   const authorId = idOf(record?.['is created by-user']);
   const { data: fleet } = useGetOne('application', { id: fleetId }, { enabled: fleetId != null });
+  const fleetType = fleetTypeOf(fleet);
+  const changelog = fleetType ? fleetTypeChangelog[fleetType] : undefined;
   const { data: author } = useGetOne('user', { id: authorId }, { enabled: authorId != null });
   const { total: deviceCount } = useGetList(
     'device',
@@ -621,7 +617,26 @@ const ReleaseDetails: React.FC = () => {
             </Box>
           </Panel>
 
-          <EditableText record={record} field='note' title='Release notes' empty='No notes' />
+          <EditableText
+            record={record}
+            field='note'
+            title='Release notes'
+            empty='No notes'
+            extraActions={
+              changelog ? (
+                <Button
+                  size='small'
+                  variant='text'
+                  href={changelog}
+                  target='_blank'
+                  rel='noopener noreferrer'
+                  endIcon={<OpenInNewIcon fontSize='small' />}
+                >
+                  Upstream changelog
+                </Button>
+              ) : null
+            }
+          />
 
           <ServicesTable services={services} loading={linksPending || (imageIds.length > 0 && imagesPending)} />
         </Box>

@@ -4,10 +4,8 @@ import {
   Box,
   Button,
   Checkbox,
-  Dialog,
   DialogActions,
   DialogContent,
-  DialogTitle,
   FormControl,
   FormControlLabel,
   InputLabel,
@@ -20,6 +18,7 @@ import {
   Typography,
   CircularProgress,
 } from '@mui/material';
+import { Dialog, DialogTitle } from './AppDialog';
 import type { SelectChangeEvent } from '@mui/material';
 import { useGetList } from 'react-admin';
 import { getSemver } from './SemVerChip';

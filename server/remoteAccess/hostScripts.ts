@@ -1,5 +1,46 @@
 import type { Client, ClientChannel } from 'ssh2';
 
+// Runs a fixed host OS script and reports each output line, parsed into an event (hostSteps).
+export const runHostLines = <E>(
+  client: Pick<Client, 'exec'>,
+  script: string,
+  parse: (line: string) => E | undefined,
+  onEvent: (event: E) => void,
+): Promise<void> =>
+  new Promise((resolve, reject) => {
+    client.exec(script, (error: Error | undefined, channel: ClientChannel) => {
+      if (error) {
+        reject(error);
+        return;
+      }
+      let pending = '';
+      const emitLine = (line: string): void => {
+        const event = parse(line.replace(/\r$/, ''));
+        if (event) onEvent(event);
+      };
+      const onData = (chunk: Buffer): void => {
+        pending += chunk.toString('utf8');
+        const lines = pending.split('\n');
+        pending = lines.pop() ?? '';
+        lines.forEach(emitLine);
+      };
+      let settled = false;
+      channel.on('data', onData);
+      channel.stderr.on('data', onData);
+      channel.on('close', () => {
+        if (settled) return;
+        settled = true;
+        if (pending) emitLine(pending);
+        resolve();
+      });
+      channel.on('error', (failure: Error) => {
+        if (settled) return;
+        settled = true;
+        reject(failure);
+      });
+    });
+  });
+
 export interface ScriptResult {
   output: string;
   exitCode?: number;

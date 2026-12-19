@@ -8,7 +8,8 @@ import LabelIcon from '@mui/icons-material/Label';
 import DefaultIcon from '@mui/icons-material/ViewList';
 import { styled } from '@mui/material/styles';
 import classnames from 'classnames';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import type { HTMLAttributes, ReactNode } from 'react';
 import { DashboardMenuItem, MenuItemLink, useResourceDefinitions, useSidebarState, useTranslate } from 'react-admin';
 import CustomMenuItem from './CustomMenuItem';
@@ -31,7 +32,9 @@ const StyledMenu = styled('div')(({ theme }) => {
   const primaryText = isDark ? theme.palette.text.primary : '#ffffff';
   const mutedText = isDark ? theme.palette.text.secondary : 'rgba(255,255,255,0.7)';
   const hoverColor = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.05)';
-  const activeColor = isDark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.2)';
+  const activeColor = isDark ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.16)';
+  // An expanded group (parent and its children) sits on one slightly lighter block.
+  const groupColor = isDark ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.07)';
 
   return {
     'background': backgroundColor,
@@ -70,6 +73,14 @@ const StyledMenu = styled('div')(({ theme }) => {
 
     '.MuiListItemIcon-root': {
       color: mutedText,
+    },
+
+    '& .menu-group': {
+      transition: 'background-color 150ms ease',
+    },
+
+    '& .menu-group-open': {
+      background: groupColor,
     },
 
     [`& .${classes.main}`]: {
@@ -127,7 +138,7 @@ const TreeMenu: React.FC<TreeMenuProps> = (props) => {
       : accessContext?.enforcementEnabled
         ? 'RBAC'
         : 'Legacy';
-  const pathname = window.location.pathname;
+  const { pathname } = useLocation();
   let allResources = useResourceDefinitions();
   const resources = Object.keys(allResources)
     .map((name) => allResources[name])
@@ -138,8 +149,9 @@ const TreeMenu: React.FC<TreeMenuProps> = (props) => {
     );
   const hasList = (resource) => resource.hasList;
 
+  // Only one group is open at a time: the one picked last, or else the one holding the current page.
   const handleToggle = (parent) => {
-    setState((state) => ({ [parent]: !state[parent] }));
+    setOpenGroup((current) => (current === parent ? null : parent));
   };
 
   const isParent = (resource) => !!resource?.options?.isMenuParent && !resource?.options?.hideFromMenu;
@@ -197,7 +209,7 @@ const TreeMenu: React.FC<TreeMenuProps> = (props) => {
       <CustomMenuItem
         key={parentResource.name}
         handleToggle={() => handleToggle(parentResource.name)}
-        isOpen={state[parentResource.name] || parentActiveResName === parentResource.name}
+        isOpen={openGroup === parentResource.name}
         sidebarIsOpen={open}
         name={getPrimaryTextForResource(parentResource)}
         icon={parentResource.icon ? <parentResource.icon /> : <LabelIcon />}
@@ -223,14 +235,10 @@ const TreeMenu: React.FC<TreeMenuProps> = (props) => {
 
   const mapIndependent = (independentResource) => hasList(independentResource) && MenuItem(independentResource);
 
-  const initialExpansionState = {};
-
-  let parentActiveResName = null;
+  let parentActiveResName: string | null = null;
 
   resources?.forEach((resource) => {
-    if (isParent(resource)) {
-      initialExpansionState[resource.name] = false;
-    } else if (
+    if (
       pathname.startsWith(`/${encodeURIComponent(resource.name)}`) &&
       resource?.options?.hasOwnProperty?.('menuParent')
     ) {
@@ -238,7 +246,11 @@ const TreeMenu: React.FC<TreeMenuProps> = (props) => {
     }
   });
 
-  const [state, setState] = useState(initialExpansionState);
+  const [openGroup, setOpenGroup] = useState<string | null>(parentActiveResName);
+  // Navigating into a group opens it and closes whichever other group was open.
+  useEffect(() => {
+    setOpenGroup(parentActiveResName);
+  }, [pathname, parentActiveResName]);
   const resRenderGroup: React.ReactNode[] = [];
 
   resources &&

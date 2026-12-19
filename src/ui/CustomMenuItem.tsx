@@ -4,7 +4,6 @@
  * But, updated to @mui/system
  * ... until ra-components updates to not use @mui/styled
  */
-import ExpandMore from '@mui/icons-material/ExpandMore';
 import Collapse from '@mui/material/Collapse';
 import List from '@mui/material/List';
 import ListItemIcon from '@mui/material/ListItemIcon';
@@ -87,7 +86,7 @@ const CustomMenuItem: React.FC<{
         [classes.openMenuItem]: isOpen,
       })}
     >
-      <ListItemIcon className={classes.icon}>{isOpen ? <ExpandMore /> : icon}</ListItemIcon>
+      <ListItemIcon className={classes.icon}>{icon}</ListItemIcon>
       <Typography
         variant='inherit'
         color={setMenuColors ? 'primary.main' : ''}
@@ -99,7 +98,7 @@ const CustomMenuItem: React.FC<{
   );
 
   return (
-    <StyledCustomMenuItem>
+    <StyledCustomMenuItem className={classnames('menu-group', { 'menu-group-open': isOpen })}>
       <Fragment>
         {sidebarIsOpen || isOpen ? (
           header

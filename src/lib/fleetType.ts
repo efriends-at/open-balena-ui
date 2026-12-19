@@ -17,6 +17,12 @@ export const fleetTypeLabels: Record<FleetType, string> = {
   block: 'Block',
 };
 
+/** The upstream changelog of a fleet type's releases (balenaOS, the supervisor), shown on a release. */
+export const fleetTypeChangelog: Partial<Record<FleetType, string>> = {
+  os: 'https://github.com/balena-os/meta-balena/blob/master/CHANGELOG.md',
+  supervisor: 'https://github.com/balena-os/balena-supervisor/blob/master/CHANGELOG.md',
+};
+
 /** List filter key; the value is a FleetType. The data provider expands it (expandFleetTypeFilter). */
 export const FLEET_TYPE_FILTER = 'fleet type@named';
 

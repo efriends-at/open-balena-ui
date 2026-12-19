@@ -2,7 +2,6 @@ import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import CopyChip from '../../ui/CopyChip';
 import {
   FunctionField,
-  Link,
   ReferenceField,
   TextField,
   Title,
@@ -13,6 +12,9 @@ import {
 } from 'react-admin';
 import { styled, Alert, Box, Chip, Tooltip } from '@mui/material';
 import { NOT_REPORTED, notReportedHint } from '../../lib/deviceVersionDisplay';
+import { DEVICE_VERSION, type DeviceVersionKind } from '../../lib/deviceVersionRelease';
+import DeviceVersionChip from '../../ui/DeviceVersionChip';
+import ReleaseChip from '../../ui/ReleaseChip';
 import SemVerChip from '../../ui/SemVerChip';
 import React from 'react';
 import { resolveDeviceTargetRelease } from '../../lib/targetRelease';
@@ -27,6 +29,7 @@ import {
   loadFleetChoices,
   loadOperatingSystemChoices,
   loadSupervisorChoices,
+  loadOlderSupervisorChoices,
   loadTargetReleaseChoices,
   saveSupervisorTarget,
 } from '../../ui/DeviceFieldEditor';
@@ -40,6 +43,7 @@ import { getDeviceUpdateActivities } from '../../lib/deviceUpdateActivity';
 import { getDeviceOsUpdateProgress } from '../../lib/deviceUpdateProgress';
 import DevicePublicUrl from '../../ui/DevicePublicUrl';
 import DeviceLogControl from '../../ui/DeviceLogControl';
+import { SupervisorResetDialog } from '../../ui/SupervisorResetDialog';
 import { HeartbeatStatusIcon, VpnStatusIcon } from '../../ui/DeviceConnectivityStatusIcon';
 import { useReconcileDeviceServices } from '../../lib/device';
 
@@ -92,10 +96,9 @@ const QueuedOsUpdateNotice: React.FC<{ supervisorVersion: unknown }> = ({ superv
   );
 };
 
-const DeviceVersionTransition: React.FC<{ reportedField: string; targetField: string }> = ({
-  reportedField,
-  targetField,
-}) => {
+/** The reported Host OS or Supervisor version and, while a target is not reached, "→ target"; as chips linked to their releases. */
+const DeviceVersionTransition: React.FC<{ kind: DeviceVersionKind }> = ({ kind }) => {
+  const { reported: reportedField, target: targetField, label } = DEVICE_VERSION[kind];
   const record = useRecordContext<ResourceRecord>();
   const refresh = React.useContext(DeviceRefreshContext);
   const currentRecord = record;
@@ -110,28 +113,36 @@ const DeviceVersionTransition: React.FC<{ reportedField: string; targetField: st
   if (!currentRecord) return null;
   const targetVersion = normalizedDeviceVersion(releaseVersion(targetRecord) ?? releaseVersion(fetchedTarget));
   const targetRunning =
-    reportedField === 'supervisor version' &&
+    kind === 'supervisor' &&
     !refresh?.installsIsPending &&
     !refresh?.installsError &&
     isSupervisorTargetRunning(targetReleaseId, refresh?.installs ?? []);
   const reportedVersion =
     targetRunning && targetVersion ? targetVersion : normalizedDeviceVersion(currentRecord[reportedField]);
+  const target =
+    targetVersion && targetVersion !== reportedVersion ? (
+      <>
+        {' \u2192 '}
+        <ReleaseChip release={targetReleaseId} />
+      </>
+    ) : null;
   if (!reportedVersion) {
-    const label = reportedField === 'os version' ? 'Host OS' : 'Supervisor';
     return (
-      <Tooltip title={notReportedHint(label, targetVersion)}>
-        <Box component='span' sx={{ color: 'text.secondary' }}>
-          {NOT_REPORTED}
-          {targetVersion ? ` \u2192 ${targetVersion}` : ''}
-        </Box>
-      </Tooltip>
+      <Box component='span' sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5 }}>
+        <Tooltip title={notReportedHint(label, targetVersion)}>
+          <Box component='span' sx={{ color: 'text.secondary' }}>
+            {NOT_REPORTED}
+          </Box>
+        </Tooltip>
+        {target}
+      </Box>
     );
   }
   return (
-    <>
-      {reportedVersion}
-      {targetVersion && targetVersion !== reportedVersion ? ` \u2192 ${targetVersion}` : ''}
-    </>
+    <Box component='span' sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5 }}>
+      <DeviceVersionChip device={currentRecord} kind={kind} version={reportedVersion} />
+      {target}
+    </Box>
   );
 };
 
@@ -261,6 +272,7 @@ const TargetReleasePill: React.FC<{
 const SummaryWidget: React.FC = () => {
   const record = useRecordContext<ResourceRecord>();
   const reconcileDeviceServices = useReconcileDeviceServices();
+  const [downgradeTo, setDowngradeTo] = React.useState<string>();
 
   if (!record) {
     return <Loading />;
@@ -353,16 +365,7 @@ const SummaryWidget: React.FC = () => {
             </>
           }
         >
-          <DeviceVersionTransition reportedField='os version' targetField='should be operated by-release' />
-          {record['os version'] ? (
-            <>
-              {' ('}
-              <Link to='https://github.com/balena-os/meta-balena/blob/master/CHANGELOG.md' target='_blank'>
-                Changelog
-              </Link>
-              )
-            </>
-          ) : null}
+          <DeviceVersionTransition kind='os' />
           {/* a running OS update is a bar under the status; here only its outcome */}
           {getDeviceOsUpdateProgress(record)?.status !== 'active' ? <DeviceOsUpdateProgress device={record} /> : null}
           <Box sx={{ flexBasis: '100%', color: 'text.secondary', fontSize: '13px' }}>
@@ -383,21 +386,15 @@ const SummaryWidget: React.FC = () => {
                 defaultToFirstChoice
                 loadChoices={loadSupervisorChoices}
                 saveChoice={saveSupervisorTarget}
+                loadOlderChoices={loadOlderSupervisorChoices}
+                olderLabel='Show older versions (downgrade)'
+                onChooseOlder={(choice) => choice.targetVersion && setDowngradeTo(choice.targetVersion)}
                 iconOnly
               />
             </>
           }
         >
-          <DeviceVersionTransition reportedField='supervisor version' targetField='should be managed by-release' />
-          {record['supervisor version'] ? (
-            <>
-              {' ('}
-              <Link to='https://github.com/balena-os/balena-supervisor/blob/master/CHANGELOG.md' target='_blank'>
-                Changelog
-              </Link>
-              )
-            </>
-          ) : null}
+          <DeviceVersionTransition kind='supervisor' />
         </Field>
 
         <Field
@@ -455,6 +452,13 @@ const SummaryWidget: React.FC = () => {
           </Box>
         </Field>
       </Box>
+      {downgradeTo && (
+        <SupervisorResetDialog
+          device={record as React.ComponentProps<typeof SupervisorResetDialog>['device']}
+          downgrade={{ version: downgradeTo }}
+          onClose={() => setDowngradeTo(undefined)}
+        />
+      )}
     </>
   );
 };

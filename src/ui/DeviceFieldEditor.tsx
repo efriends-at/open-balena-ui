@@ -4,16 +4,18 @@ import {
   Alert,
   Box,
   Button,
+  Checkbox,
   CircularProgress,
-  Dialog,
   DialogActions,
   DialogContent,
-  DialogTitle,
+  FormControlLabel,
+  ListSubheader,
   MenuItem,
   TextField,
   Tooltip,
   Typography,
 } from '@mui/material';
+import { Dialog, DialogTitle } from './AppDialog';
 import * as React from 'react';
 import { useDataProvider, useNotify, useRecordContext, useRefresh } from 'react-admin';
 import type { OpenBalenaDataProvider } from '../dataProvider/openBalenaDataProvider';
@@ -33,6 +35,8 @@ interface Choice {
   knownIssues?: string[];
   targetVersion?: string;
   updateData?: Record<string, unknown>;
+  // an older version: not saved here, handed to onChooseOlder
+  downgrade?: boolean;
 }
 
 interface DeviceFieldEditorProps {
@@ -55,6 +59,10 @@ interface DeviceFieldEditorProps {
   ) => Promise<void | ResolvedDeviceActionTarget>;
   updateData?: (value: number | string | null, record: ResourceRecord) => Record<string, unknown>;
   onUpdated?: (value: number | string | null) => Promise<void>;
+  // older versions behind a checkbox; choosing one closes this dialog and calls onChooseOlder
+  loadOlderChoices?: (dataProvider: OpenBalenaDataProvider, record: ResourceRecord) => Promise<Choice[]>;
+  olderLabel?: string;
+  onChooseOlder?: (choice: Choice) => void;
 }
 
 export const DeviceFieldEditor: React.FC<DeviceFieldEditorProps> = ({
@@ -73,6 +81,9 @@ export const DeviceFieldEditor: React.FC<DeviceFieldEditorProps> = ({
   saveChoice,
   updateData,
   onUpdated,
+  loadOlderChoices,
+  olderLabel = 'Show older versions',
+  onChooseOlder,
 }) => {
   const record = useRecordContext<ResourceRecord>();
   const dataProvider = useDataProvider<OpenBalenaDataProvider>();
@@ -86,6 +97,9 @@ export const DeviceFieldEditor: React.FC<DeviceFieldEditorProps> = ({
   const [choices, setChoices] = React.useState<Choice[]>();
   const [loading, setLoading] = React.useState(false);
   const [saving, setSaving] = React.useState(false);
+  const [showOlder, setShowOlder] = React.useState(false);
+  const [olderChoices, setOlderChoices] = React.useState<Choice[]>();
+  const [loadingOlder, setLoadingOlder] = React.useState(false);
   const choiceRequest = React.useRef(0);
 
   React.useEffect(() => {
@@ -106,6 +120,8 @@ export const DeviceFieldEditor: React.FC<DeviceFieldEditorProps> = ({
     setInitialValue(startingValue);
     setValue(startingValue);
     setChoices(undefined);
+    setShowOlder(false);
+    setOlderChoices(undefined);
     setLoading(Boolean(loadChoices));
     setOpen(true);
     if (!loadChoices) return;
@@ -134,7 +150,37 @@ export const DeviceFieldEditor: React.FC<DeviceFieldEditorProps> = ({
 
   if (!record) return null;
 
+  const toggleOlder = (checked: boolean) => {
+    setShowOlder(checked);
+    if (!checked) {
+      if (olderChoices?.some((choice) => String(choice.id) === String(value))) setValue(initialValue);
+      return;
+    }
+    if (olderChoices || !loadOlderChoices) return;
+    const request = choiceRequest.current;
+    setLoadingOlder(true);
+    loadOlderChoices(dataProvider, record)
+      .then((loaded) => {
+        if (choiceRequest.current === request)
+          setOlderChoices(loaded.map((choice) => ({ ...choice, downgrade: true })));
+      })
+      .catch((error: unknown) => {
+        if (choiceRequest.current === request)
+          notify(error instanceof Error ? error.message : 'Unable to load older versions.', { type: 'error' });
+      })
+      .finally(() => {
+        if (choiceRequest.current === request) setLoadingOlder(false);
+      });
+  };
+  const allChoices = [...(choices ?? []), ...(showOlder ? (olderChoices ?? []) : [])];
+  const selectedOlder = olderChoices?.find((choice) => showOlder && String(choice.id) === String(value));
+
   const save = async () => {
+    if (selectedOlder) {
+      closeDialog();
+      onChooseOlder?.(selectedOlder);
+      return;
+    }
     if (required && value === '') return;
     const nextValue = value === '' ? null : value;
     setSaving(true);
@@ -237,7 +283,7 @@ export const DeviceFieldEditor: React.FC<DeviceFieldEditorProps> = ({
           {children}
         </Button>
       )}
-      <Dialog open={open} onClose={() => !saving && closeDialog()} fullWidth maxWidth='sm'>
+      <Dialog open={open} onClose={saving ? undefined : closeDialog} fullWidth maxWidth='sm'>
         <DialogTitle>{title}</DialogTitle>
         <DialogContent>
           {notice}
@@ -246,53 +292,83 @@ export const DeviceFieldEditor: React.FC<DeviceFieldEditorProps> = ({
               <CircularProgress size={28} />
             </Box>
           ) : choices ? (
-            <TextField
-              select
-              fullWidth
-              margin='normal'
-              label={title}
-              value={value}
-              onChange={(event) => setValue(event.target.value)}
-              SelectProps={{
-                renderValue: (selected) =>
-                  choices.find((choice) => String(choice.id) === String(selected))?.name ??
-                  emptyLabel ??
-                  String(selected),
-              }}
-            >
-              {!required && !emptyChoiceLast && <MenuItem value=''>{emptyLabel ?? 'None'}</MenuItem>}
-              {choices.map((choice) => (
-                <MenuItem
-                  key={choice.id}
-                  value={choice.id}
-                  sx={{ alignItems: 'flex-start', py: choice.knownIssues?.length ? 1.5 : 1 }}
-                >
-                  <Box sx={{ width: '100%' }}>
-                    <Typography>{choice.name}</Typography>
-                    {choice.knownIssues?.map((issue, index) => (
-                      <Box
-                        key={`${choice.id}-issue-${index}`}
-                        sx={{
-                          alignItems: 'flex-start',
-                          bgcolor: 'action.hover',
-                          borderLeft: 3,
-                          borderColor: 'warning.main',
-                          display: 'flex',
-                          gap: 1,
-                          mt: 1,
-                          p: 1,
-                          whiteSpace: 'normal',
-                        }}
-                      >
-                        <WarningAmberIcon color='warning' sx={{ fontSize: '1rem', mt: 0.25 }} />
-                        <Typography variant='body2'>{issue}</Typography>
-                      </Box>
-                    ))}
-                  </Box>
-                </MenuItem>
-              ))}
-              {!required && emptyChoiceLast && <MenuItem value=''>{emptyLabel ?? 'None'}</MenuItem>}
-            </TextField>
+            <>
+              <TextField
+                select
+                fullWidth
+                margin='normal'
+                label={title}
+                value={value}
+                onChange={(event) => setValue(event.target.value)}
+                SelectProps={{
+                  renderValue: (selected) =>
+                    allChoices.find((choice) => String(choice.id) === String(selected))?.name ??
+                    emptyLabel ??
+                    String(selected),
+                }}
+              >
+                {!required && !emptyChoiceLast && <MenuItem value=''>{emptyLabel ?? 'None'}</MenuItem>}
+                {choices.map((choice) => (
+                  <MenuItem
+                    key={choice.id}
+                    value={choice.id}
+                    sx={{ alignItems: 'flex-start', py: choice.knownIssues?.length ? 1.5 : 1 }}
+                  >
+                    <Box sx={{ width: '100%' }}>
+                      <Typography>{choice.name}</Typography>
+                      {choice.knownIssues?.map((issue, index) => (
+                        <Box
+                          key={`${choice.id}-issue-${index}`}
+                          sx={{
+                            alignItems: 'flex-start',
+                            bgcolor: 'action.hover',
+                            borderLeft: 3,
+                            borderColor: 'warning.main',
+                            display: 'flex',
+                            gap: 1,
+                            mt: 1,
+                            p: 1,
+                            whiteSpace: 'normal',
+                          }}
+                        >
+                          <WarningAmberIcon color='warning' sx={{ fontSize: '1rem', mt: 0.25 }} />
+                          <Typography variant='body2'>{issue}</Typography>
+                        </Box>
+                      ))}
+                    </Box>
+                  </MenuItem>
+                ))}
+                {!required && emptyChoiceLast && <MenuItem value=''>{emptyLabel ?? 'None'}</MenuItem>}
+                {showOlder && olderChoices?.length ? <ListSubheader>Older versions (downgrade)</ListSubheader> : null}
+                {showOlder &&
+                  olderChoices?.map((choice) => (
+                    <MenuItem key={`older-${choice.id}`} value={choice.id}>
+                      {choice.name}
+                    </MenuItem>
+                  ))}
+              </TextField>
+              {loadOlderChoices && (
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <FormControlLabel
+                    control={
+                      <Checkbox
+                        size='small'
+                        checked={showOlder}
+                        onChange={(event) => toggleOlder(event.target.checked)}
+                      />
+                    }
+                    label={olderLabel}
+                  />
+                  {loadingOlder && <CircularProgress size={16} />}
+                </Box>
+              )}
+              {selectedOlder && (
+                <Alert severity='warning' sx={{ mt: 1 }}>
+                  A downgrade resets the supervisor database and installs the older supervisor on the device. You
+                  confirm it in the next step.
+                </Alert>
+              )}
+            </>
           ) : (
             <TextField
               autoFocus
@@ -315,7 +391,7 @@ export const DeviceFieldEditor: React.FC<DeviceFieldEditorProps> = ({
             onClick={save}
             disabled={saving || loading || (required && value === '') || value === initialValue}
           >
-            {saving ? 'Saving...' : 'Save'}
+            {saving ? 'Saving...' : selectedOlder ? 'Continue' : 'Save'}
           </Button>
         </DialogActions>
       </Dialog>
@@ -365,6 +441,24 @@ const loadUpdateChoices =
 
 export const loadOperatingSystemChoices = loadUpdateChoices('operatingSystems');
 export const loadSupervisorChoices = loadUpdateChoices('supervisors');
+
+// supervisor versions below the running one, newest first (for a downgrade)
+export const loadOlderSupervisorChoices = async (
+  dataProvider: OpenBalenaDataProvider,
+  record: ResourceRecord,
+): Promise<Choice[]> => {
+  const options = await dataProvider.getDeviceUpdateOptions({
+    deviceTypeId: Number(record['is of-device type']),
+    currentOsVersion: String(record['os version'] ?? ''),
+    currentSupervisorVersion: String(record['supervisor version'] ?? ''),
+    includeOlderSupervisors: true,
+  });
+  return (options.olderSupervisors ?? []).map((option) => ({
+    id: option.id,
+    name: option.version,
+    targetVersion: option.version,
+  }));
+};
 
 export const saveSupervisorTarget = async (
   dataProvider: OpenBalenaDataProvider,

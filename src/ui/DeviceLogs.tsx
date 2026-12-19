@@ -22,7 +22,13 @@ import environment from '../lib/reactAppEnv';
 import { withPermissionHint } from '../lib/httpErrorMessage';
 import type { ResourceRecord } from '../types/resource';
 import type { OpenBalenaAuthProvider } from '../authProvider/openbalenaAuthProvider';
-import { deviceServiceLogSource, type DeviceLogServiceSelection } from '../lib/deviceServicePresentation';
+import {
+  containerLogSelection,
+  deviceServiceLogSource,
+  type DeviceLogServiceSelection,
+} from '../lib/deviceServicePresentation';
+import { useDeviceContainers } from './useDeviceContainers';
+import { useContainerLogs } from './useContainerLogs';
 import {
   clearLogBuffer,
   exportDeviceLogs,
@@ -124,7 +130,10 @@ export const DeviceLogs: React.FC = () => {
   const logsContainerRef = React.useRef<HTMLDivElement>(null);
   const follow = React.useRef(true);
   const active = selected.length > 0;
+  // the API has the app's and the supervisor's logs; debug containers are followed on their engine
+  const apiActive = selected.some((source) => source.logSource !== 'container');
   const uuid = record?.uuid;
+  const { debugContainers } = useDeviceContainers(record);
   const theme = useTheme();
   const choice = (service: (typeof presentation.services)[number]): DeviceLogServiceSelection[] => {
     const serviceId = Number(service.serviceId);
@@ -146,13 +155,23 @@ export const DeviceLogs: React.FC = () => {
     { serviceId: 0, serviceName: 'Host OS', serviceGroup: 'supervisor' },
     ...presentation.supervisorServices.flatMap(choice),
   ]);
+  const containerChoices = debugContainers.map((container) => containerLogSelection(container.name));
   for (const source of selected) {
-    if ([...appChoices, ...supervisorChoices].some(({ serviceId }) => serviceId === source.serviceId)) continue;
+    if (
+      [...appChoices, ...containerChoices, ...supervisorChoices].some(({ serviceId }) => serviceId === source.serviceId)
+    )
+      continue;
     // Keep selected services reachable when the device changes releases or an API relationship disappears.
     const group =
-      source.serviceGroup === 'supervisor' || source.logSource === 'supervisor' ? supervisorChoices : appChoices;
+      source.logSource === 'container'
+        ? containerChoices
+        : source.serviceGroup === 'supervisor' || source.logSource === 'supervisor'
+          ? supervisorChoices
+          : appChoices;
     group.push(source);
   }
+
+  useContainerLogs(uuid, selected, (entries) => setBuffer((current) => mergeLogSnapshot(current, entries)), setError);
 
   React.useEffect(() => {
     setBuffer({ entries: [] });
@@ -162,10 +181,8 @@ export const DeviceLogs: React.FC = () => {
 
   React.useEffect(() => {
     setError('');
-    if (!active || !uuid) {
-      setBuffer((current) => ({ entries: [], after: current.after }));
-      return;
-    }
+    if (!active) setBuffer((current) => ({ entries: [], after: current.after }));
+    if (!apiActive || !uuid) return;
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
     let lastFailure = '';
@@ -201,7 +218,7 @@ export const DeviceLogs: React.FC = () => {
       controller.abort();
       clearTimeout(timer);
     };
-  }, [active, uuid, authProvider]);
+  }, [active, apiActive, uuid, authProvider]);
 
   const visible = active
     ? buffer.entries.filter(
@@ -249,6 +266,7 @@ export const DeviceLogs: React.FC = () => {
           Logs
         </Typography>
         <SourceMenu label='App' choices={appChoices} />
+        <SourceMenu label='Containers' choices={containerChoices} />
         <SourceMenu label='Supervisor' choices={supervisorChoices} />
         <Tooltip title='Download displayed logs'>
           <span>

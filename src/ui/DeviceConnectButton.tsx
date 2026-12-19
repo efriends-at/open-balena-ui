@@ -1,5 +1,6 @@
 import React from 'react';
-import { Grid, Button, Dialog, DialogTitle, DialogContent } from '@mui/material';
+import { Grid, Button, DialogContent } from '@mui/material';
+import { Dialog, DialogTitle } from './AppDialog';
 import type { ButtonProps, SxProps, Theme } from '@mui/material';
 import IconButton from '@mui/material/IconButton';
 import ConnectIcon from '@mui/icons-material/Sensors';

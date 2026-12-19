@@ -1,10 +1,7 @@
 import * as React from 'react';
 import {
   Create,
-  Datagrid,
-  DeleteButton,
   Edit,
-  EditButton,
   ReferenceField,
   ReferenceInput,
   SearchInput,
@@ -15,6 +12,8 @@ import {
   Toolbar,
   required,
 } from 'react-admin';
+import { RowEditButton, RowDeleteButton } from '../ui/RowActions';
+import { Datagrid, PageLoading } from '../ui/emptyAwareList';
 import List from '../ui/AppList';
 import Row from '../ui/Row';
 import { useAdminAccessContext } from '../hooks/useAdminAccessContext';
@@ -23,7 +22,7 @@ const searchFilters = [<SearchInput key='search' source='#slug,name@ilike' alway
 
 export const DeviceFamilyList: React.FC = () => {
   const { context, isPending } = useAdminAccessContext();
-  if (isPending || !context) return null;
+  if (isPending || !context) return <PageLoading />;
   const canManage = !context.enforcementEnabled || context.globalAdmin;
 
   return (
@@ -47,8 +46,8 @@ export const DeviceFamilyList: React.FC = () => {
 
         {canManage ? (
           <Toolbar>
-            <EditButton label='' size='small' variant='outlined' />
-            <DeleteButton mutationMode='optimistic' label='' size='small' variant='outlined' />
+            <RowEditButton />
+            <RowDeleteButton />
           </Toolbar>
         ) : null}
       </Datagrid>

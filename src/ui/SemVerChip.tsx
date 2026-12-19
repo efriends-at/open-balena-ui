@@ -37,7 +37,8 @@ const SemVerChip: React.FC<SemVerChipProps> = ({
   }
 
   return (
-    <Tooltip title={commit} placement='top' arrow={true}>
+    // the whole version too: where a chip is narrow, its label ends in "…"
+    <Tooltip title={`${semver} · ${commit}`} placement='top' arrow={true}>
       {chip}
     </Tooltip>
   );

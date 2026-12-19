@@ -6,6 +6,7 @@ import type { RemoteAccessConfig } from './config';
 import type { UserSshKeyManager } from './keys';
 import { openTunnel } from './tunnel';
 import { normalizeContainerSelector, type ContainerSelector } from '../../src/lib/remoteTarget';
+import { debugContainerSelection, ENGINE_SETUP } from '../../src/lib/deviceContainers';
 
 export interface SshLease {
   client: Client;
@@ -145,8 +146,9 @@ export const openSftp = (client: Client): Promise<SFTPWrapper> =>
 
 export const containerSelectionCommand = (container: ContainerSelector | string): string => {
   const selector = normalizeContainerSelector(container);
+  if (selector.containerKind === 'debug') return debugContainerSelection(selector.container);
   return (
-    `if [ -x /usr/bin/balena-engine ]; then engine=/usr/bin/balena-engine; else engine=/usr/bin/docker; fi; ` +
+    ENGINE_SETUP +
     (selector.containerKind === 'supervisor'
       ? `cid=$("$engine" ps -q --filter 'name=^/balena_supervisor$' | head -n 1); `
       : `cid=$("$engine" ps -q --filter label=io.balena.service-name=${selector.container} | head -n 1); `) +

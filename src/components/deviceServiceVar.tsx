@@ -2,8 +2,6 @@ import { Box } from '@mui/material';
 import * as React from 'react';
 import {
   Create,
-  Datagrid,
-  DeleteButton,
   Edit,
   FormDataConsumer,
   FunctionField,
@@ -15,6 +13,8 @@ import {
   Toolbar,
   required,
 } from 'react-admin';
+import { RowDeleteButton } from '../ui/RowActions';
+import { Datagrid } from '../ui/emptyAwareList';
 import List from '../ui/AppList';
 import type { SimpleFormProps } from 'react-admin';
 import { useCreateDeviceServiceVar, useModifyDeviceServiceVar } from '../lib/deviceServiceVar';
@@ -93,7 +93,7 @@ const DeviceServiceVarDatagrid: React.FC<{ embedded?: boolean }> = ({ embedded =
           form={<DeviceServiceVarEditForm />}
           transform={modifyDeviceServiceVar}
         />
-        <DeleteButton mutationMode='optimistic' label='' size='small' variant='outlined' redirect={false} />
+        <RowDeleteButton redirect={false} />
       </Toolbar>
     </Datagrid>
   );

@@ -212,7 +212,9 @@ const requirePositiveIds = (value: unknown, field: string): number[] => {
 router.get('/admin-db/actions/access-context', ...dosProtect, authorize, async (req, res) => {
   try {
     const authorization = req.headers.authorization!;
-    const context = await buildAccessContext((res.locals as AuthorizedLocals).auth, databaseReader(authorization));
+    const context = await buildAccessContext((res.locals as AuthorizedLocals).auth, databaseReader(authorization), {
+      includeApiKeys: req.query.include === 'apiKeys',
+    });
     res.json({
       enforcementEnabled: context.enforcementEnabled,
       globalAdmin: context.globalAdmin,

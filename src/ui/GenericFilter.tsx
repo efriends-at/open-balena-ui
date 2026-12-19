@@ -6,15 +6,14 @@ import {
   Box,
   Button,
   Chip,
-  Dialog,
   DialogActions,
   DialogContent,
-  DialogTitle,
   IconButton,
   MenuItem,
   TextField,
   Typography,
 } from '@mui/material';
+import { Dialog, DialogTitle } from './AppDialog';
 import AddIcon from '@mui/icons-material/Add';
 import CloseIcon from '@mui/icons-material/Close';
 import FilterListIcon from '@mui/icons-material/FilterList';
@@ -155,13 +154,7 @@ const FilterDialog: React.FC<{
 
   return (
     <Dialog open={open} onClose={onClose} maxWidth='md' fullWidth>
-      <DialogTitle sx={{ display: 'flex', alignItems: 'center' }}>
-        {title}
-        <Box sx={{ flex: 1 }} />
-        <IconButton aria-label='close' onClick={onClose}>
-          <CloseIcon />
-        </IconButton>
-      </DialogTitle>
+      <DialogTitle>{title}</DialogTitle>
       <DialogContent>
         <Typography variant='body2' color='text.secondary' sx={{ mb: 2 }}>
           All conditions must match. The fields are the list's columns (hidden ones too, see the column button in the

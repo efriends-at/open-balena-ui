@@ -2,7 +2,6 @@ import React from 'react';
 import {
   type Identifier,
   Link,
-  List,
   ResourceContextProvider,
   SearchInput,
   WithListContext,
@@ -10,6 +9,8 @@ import {
   useGetManyReference,
   useGetOne,
 } from 'react-admin';
+import { RowEditButton } from '../../ui/RowActions';
+import { List, PageEmpty, PageLoading } from '../../ui/emptyAwareList';
 import AddIcon from '@mui/icons-material/Add';
 import DevicesIcon from '@mui/icons-material/Devices';
 import {
@@ -26,7 +27,6 @@ import {
   Tooltip,
 } from '@mui/material';
 import { tableCellClasses } from '@mui/material/TableCell';
-import { EditButton } from 'react-admin';
 import EnvVarButton from '../../ui/EnvVarButton';
 import { getSemver } from '../../ui/SemVerChip';
 import { resolveFleetTargetRelease } from '../../lib/targetRelease';
@@ -102,17 +102,17 @@ const FleetReleaseVersion: React.FC<{ record: Record<string, any> }> = ({ record
 export const FleetCards: React.FC = () => (
   <ResourceContextProvider value='application'>
     <List
-      emptyWhileLoading
       disableSyncWithLocation
       filters={fleetCardFilters}
       queryOptions={{ refetchInterval: fleetStatusRefreshInterval, refetchIntervalInBackground: false }}
       title=' '
     >
       <WithListContext
-        render={({ data }) => (
+        render={({ data, isPending }) => (
           <Card sx={{ flex: '1', display: 'flex', flexDirection: 'column' }}>
             <CardHeader title='Fleets' />
             <CardContent sx={{ minHeight: 225, overflow: 'auto', flex: '1', display: 'flex', flexDirection: 'column' }}>
+              {isPending ? <PageLoading /> : !data?.length ? <PageEmpty /> : null}
               <Grid container spacing={3} sx={{ flex: '1' }}>
                 {data?.map((record, index) => (
                   <Grid item key={index} xs='auto'>
@@ -198,13 +198,7 @@ export const FleetCards: React.FC = () => (
                           <AddIcon />
                         </Button>
 
-                        <EditButton
-                          record={record}
-                          label=''
-                          size='small'
-                          variant='outlined'
-                          style={{ minWidth: '0' }}
-                        />
+                        <RowEditButton record={record} style={{ minWidth: '0' }} />
 
                         <EnvVarButton
                           resource='application'

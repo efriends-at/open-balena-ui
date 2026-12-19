@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  containerLogSelection,
   deviceServiceTerminalTargets,
   deviceServiceLogSource,
   getServiceColors,
@@ -439,4 +440,24 @@ test('service background colors are stable, distinct for common services and rea
     const foreground = color.color.match(/[a-f0-9]{2}/g)!.map((value) => parseInt(value, 16) / 255);
     assert.ok((luminance(rgb) + 0.05) / (luminance(foreground) + 0.05) >= 4.5);
   }
+});
+
+test('running debug containers are terminal targets and have their own log source', () => {
+  const targets = deviceServiceTerminalTargets(
+    [],
+    [
+      { name: 'net', state: 'running' },
+      { name: 'old', state: 'exited' },
+    ],
+  );
+  assert.deepEqual(
+    targets.map((target) => target.id),
+    ['host', 'container:debug:net'],
+  );
+  assert.equal(targets[1].containerKind, 'debug');
+  const source = containerLogSelection('net');
+  assert.ok(source.serviceId < 0);
+  assert.equal(source.logSource, 'container');
+  assert.equal(containerLogSelection('net').serviceId, source.serviceId);
+  assert.notEqual(containerLogSelection('other').serviceId, source.serviceId);
 });

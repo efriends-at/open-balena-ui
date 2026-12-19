@@ -78,6 +78,7 @@ export type OpenBalenaDataProvider = DataProvider & {
     deviceTypeId: number;
     currentOsVersion: string;
     currentSupervisorVersion: string;
+    includeOlderSupervisors?: boolean;
     signal?: AbortSignal;
   }): Promise<{
     operatingSystems: Array<{ id: number; version: string; knownIssues?: string[] }>;
@@ -87,12 +88,20 @@ export type OpenBalenaDataProvider = DataProvider & {
       knownIssues?: string[];
       target?: 'release' | 'version';
     }>;
+    olderSupervisors?: Array<{ id: number | string; version: string }>;
   }>;
-  setDeviceSupervisorTarget(params: { deviceId: number; version: string }): Promise<{
+  /** The release of a device's reported Host OS or Supervisor version (404 if openBalena has none). */
+  getDeviceVersionRelease(params: {
+    kind: 'os' | 'supervisor';
+    deviceTypeId: number;
+    version: string;
+    signal?: AbortSignal;
+  }): Promise<{ releaseId: number }>;
+  setDeviceSupervisorTarget(params: { deviceId: number; version: string; allowDowngrade?: boolean }): Promise<{
     releaseId: number;
     version: string;
   }>;
-  getAdminAccessContext(params?: { signal?: AbortSignal }): Promise<AdminAccessContext>;
+  getAdminAccessContext(params?: { signal?: AbortSignal; includeApiKeys?: boolean }): Promise<AdminAccessContext>;
   /** Same data for many devices, one filtered PATCH per 100 devices. */
   updateDevices(params: { ids: Identifier[]; data: Record<string, unknown> }): Promise<{ data: Identifier[] }>;
   getFleetOsVersions(params: {
@@ -241,11 +250,18 @@ export const openBalenaDataProvider = (
         body: JSON.stringify({ mode, ...(version ? { version } : {}) }),
       });
     },
-    getDeviceUpdateOptions: async ({ deviceTypeId, currentOsVersion, currentSupervisorVersion, signal }) => {
+    getDeviceUpdateOptions: async ({
+      deviceTypeId,
+      currentOsVersion,
+      currentSupervisorVersion,
+      includeOlderSupervisors,
+      signal,
+    }) => {
       const query = new URLSearchParams({
         deviceTypeId: String(deviceTypeId),
         currentOsVersion,
         currentSupervisorVersion,
+        ...(includeOlderSupervisors ? { includeOlderSupervisors: 'true' } : {}),
       });
       const { json } = await httpClient(`/device-update-options?${query}`, { signal });
       return json as {
@@ -256,13 +272,19 @@ export const openBalenaDataProvider = (
           knownIssues?: string[];
           target?: 'release' | 'version';
         }>;
+        olderSupervisors?: Array<{ id: number | string; version: string }>;
       };
     },
-    setDeviceSupervisorTarget: async ({ deviceId, version }) => {
+    getDeviceVersionRelease: async ({ kind, deviceTypeId, version, signal }) => {
+      const query = new URLSearchParams({ kind, deviceTypeId: String(deviceTypeId), version });
+      const { json } = await httpClient(`/device-version-release?${query}`, { signal });
+      return json as { releaseId: number };
+    },
+    setDeviceSupervisorTarget: async ({ deviceId, version, allowDowngrade }) => {
       const { json } = await httpClient('/device-supervisor-target', {
         method: 'POST',
         headers: new Headers({ 'Content-Type': 'application/json' }),
-        body: JSON.stringify({ deviceId, version }),
+        body: JSON.stringify({ deviceId, version, ...(allowDowngrade ? { allowDowngrade: true } : {}) }),
       });
       return json as { releaseId: number; version: string };
     },
@@ -292,8 +314,9 @@ export const openBalenaDataProvider = (
       const { json } = await httpClient(`/fleet-image/${encodeURIComponent(id)}`, { signal });
       return json as FleetImageStatus;
     },
-    getAdminAccessContext: async ({ signal } = {}) => {
-      const { json } = await httpClient('/admin-db/actions/access-context', { signal });
+    getAdminAccessContext: async ({ signal, includeApiKeys } = {}) => {
+      const query = includeApiKeys ? '?include=apiKeys' : '';
+      const { json } = await httpClient(`/admin-db/actions/access-context${query}`, { signal });
       return json as AdminAccessContext;
     },
     getList: async (resource, rawParams) => {

@@ -9,10 +9,21 @@ export const deviceLogServiceEvent = 'open-balena-ui:select-device-log-service';
 export interface DeviceLogServiceSelection {
   serviceId: number;
   serviceName: string;
-  logSource?: 'service' | 'supervisor';
+  // container: a debug container's logs, read from its engine (the API has only the app's)
+  logSource?: 'service' | 'supervisor' | 'container';
   deviceId?: number | string;
-  serviceGroup?: 'app' | 'supervisor';
+  serviceGroup?: 'app' | 'supervisor' | 'container';
 }
+
+/**
+ * A debug container's log source. Its entries carry a negative id derived from its name, so they
+ * are told apart from the API's services (positive ids) like any other source.
+ */
+export const containerLogSelection = (name: string): DeviceLogServiceSelection => {
+  let hash = 2166136261;
+  for (const character of name) hash = Math.imul(hash ^ character.charCodeAt(0), 16777619) >>> 0;
+  return { serviceId: -(hash || 1), serviceName: name, logSource: 'container', serviceGroup: 'container' };
+};
 
 export const relationshipId = (value: unknown): number | string | undefined => {
   if (typeof value === 'number' || typeof value === 'string') return value;
@@ -208,7 +219,10 @@ export const getServiceColors = (name: string) => {
   };
 };
 
-export const deviceServiceTerminalTargets = (services: PresentedDeviceService[]): RemoteTarget[] => {
+export const deviceServiceTerminalTargets = (
+  services: PresentedDeviceService[],
+  debugContainers: { name: string; state: string }[] = [],
+): RemoteTarget[] => {
   const targetIds = new Set<string>();
   return [
     { id: 'host', label: 'Host OS', target: 'host' as const },
@@ -228,5 +242,14 @@ export const deviceServiceTerminalTargets = (services: PresentedDeviceService[])
         service.serviceGroup === 'supervisor' && name === 'core' ? ('supervisor' as const) : ('service' as const);
       return [{ id, label: name, target: 'container' as const, container, containerKind }];
     }),
+    ...debugContainers
+      .filter((debug) => debug.state === 'running' && isContainerName(debug.name))
+      .map((debug) => ({
+        id: `container:debug:${debug.name}`,
+        label: debug.name,
+        target: 'container' as const,
+        container: debug.name,
+        containerKind: 'debug' as const,
+      })),
   ];
 };

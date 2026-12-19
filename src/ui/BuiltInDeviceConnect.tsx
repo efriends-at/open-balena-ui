@@ -11,6 +11,7 @@ import type { ResourceRecord } from '../types/resource';
 import { RemoteTerminalTab, type TerminalStatus, type TerminalTarget } from './RemoteTerminalTab';
 import { RemoteFileTransfer } from './RemoteFileTransfer';
 import { deviceServiceTerminalTargets, getServiceColors } from '../lib/deviceServicePresentation';
+import { useDeviceContainers } from './useDeviceContainers';
 import { useDeviceServicePresentation } from './useDeviceServicePresentation';
 import { ServiceBadge } from './ServiceBadge';
 import { useDeviceViewMaximize } from './DeviceViewMaximize';
@@ -43,7 +44,8 @@ const Session: React.FC<{
 export const BuiltInDeviceConnect: React.FC<BuiltInDeviceConnectProps> = ({ record }) => {
   const authProvider = useAuthProvider<OpenBalenaAuthProvider>();
   const presentation = useDeviceServicePresentation(record);
-  const targets = deviceServiceTerminalTargets(presentation.services);
+  const { debugContainers } = useDeviceContainers(record);
+  const targets = deviceServiceTerminalTargets(presentation.services, debugContainers);
   const [tabs, setTabs] = React.useState<SessionTab[]>([{ id: 1, status: 'disconnected', label: 'Host OS' }]);
   const [active, setActive] = React.useState(1);
   const nextId = React.useRef(2);

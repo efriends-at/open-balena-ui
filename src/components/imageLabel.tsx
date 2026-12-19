@@ -1,10 +1,7 @@
 import * as React from 'react';
 import {
   Create,
-  Datagrid,
-  DeleteButton,
   Edit,
-  EditButton,
   FunctionField,
   ReferenceField,
   SearchInput,
@@ -14,6 +11,8 @@ import {
   Toolbar,
   required,
 } from 'react-admin';
+import { RowEditButton, RowDeleteButton } from '../ui/RowActions';
+import { Datagrid } from '../ui/emptyAwareList';
 import List from '../ui/AppList';
 import CopyChip from '../ui/CopyChip';
 import ReleaseImageInput from '../ui/ReleaseImageInput';
@@ -62,8 +61,8 @@ export const ImageLabelList: React.FC = () => {
         />
 
         <Toolbar>
-          <EditButton label='' size='small' variant='outlined' />
-          <DeleteButton mutationMode='optimistic' label='' size='small' variant='outlined' />
+          <RowEditButton />
+          <RowDeleteButton />
         </Toolbar>
       </Datagrid>
     </List>

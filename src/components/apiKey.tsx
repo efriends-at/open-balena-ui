@@ -3,9 +3,7 @@ import * as React from 'react';
 import {
   Create,
   DataProviderContext,
-  Datagrid,
   Edit,
-  EditButton,
   FormDataConsumer,
   FunctionField,
   ReferenceField,
@@ -24,6 +22,8 @@ import {
   useUnique,
   required,
 } from 'react-admin';
+import { RowEditButton } from '../ui/RowActions';
+import { Datagrid, PageLoading } from '../ui/emptyAwareList';
 import List from '../ui/AppList';
 import { useCreateApiKey, useModifyApiKey } from '../lib/apiKey';
 import ActorFilter from '../ui/ActorFilter';
@@ -130,7 +130,7 @@ const ApiKeyActions: React.FC<{ manageableIds: Set<number> }> = ({ manageableIds
 
   return (
     <Toolbar style={{ minHeight: 0, minWidth: 0, padding: 0, margin: 0, background: 0, textAlign: 'center' }}>
-      <EditButton label='' size='small' variant='outlined' />
+      <RowEditButton />
       <DeleteApiKeyButton size='small' variant='outlined' />
     </Toolbar>
   );
@@ -145,7 +145,7 @@ const ActorFieldWrapper: React.FC<Omit<ActorFieldProps, 'record'>> = (props) => 
 };
 
 export const ApiKeyList: React.FC = () => {
-  const { context } = useAdminAccessContext();
+  const { context } = useAdminAccessContext({ includeApiKeys: true });
   const canAccessGlobalResources = context != null && (!context.enforcementEnabled || context.globalAdmin);
   const canEditActors =
     context != null && (!context.enforcementEnabled || context.globalAdmin || context.organizationAdmin);
@@ -155,11 +155,7 @@ export const ApiKeyList: React.FC = () => {
   );
 
   return (
-    <List
-      filters={apiKeyFilters}
-      sx={{ '& .RaList-actions': { marginBottom: 2 } }}
-      bulkActions={<CustomBulkActionButtons />}
-    >
+    <List filters={apiKeyFilters} bulkActions={<CustomBulkActionButtons />}>
       <Datagrid
         size='medium'
         rowClick={false}
@@ -201,7 +197,7 @@ export const ApiKeyCreate: React.FC = (props) => {
   const createApiKey = useCreateApiKey();
   const unique = useUnique();
   const { context: accessContext, error, isPending } = useAdminAccessContext();
-  if (isPending) return null;
+  if (isPending) return <PageLoading />;
   if (!accessContext?.ownActorId) {
     return <Alert severity='error'>{error?.message ?? 'The authenticated user does not have an actor.'}</Alert>;
   }
@@ -299,7 +295,7 @@ const CustomToolbar = (props) => {
 export const ApiKeyEdit: React.FC = () => {
   const modifyApiKey = useModifyApiKey();
   const { context: accessContext, isPending } = useAdminAccessContext();
-  if (isPending || !accessContext) return null;
+  if (isPending || !accessContext) return <PageLoading />;
   const canManagePrivileges = !accessContext.enforcementEnabled || accessContext.globalAdmin;
 
   return (

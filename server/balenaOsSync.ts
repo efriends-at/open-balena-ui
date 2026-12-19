@@ -1165,6 +1165,7 @@ export class BalenaOsSyncManager {
     authorization: string,
     deviceId: number,
     requestedVersion: string,
+    allowDowngrade = false,
   ): Promise<{ releaseId: number; version: string }> {
     const parsed = parsedVersion(requestedVersion);
     if (!parsed || parsed.raw !== requestedVersion) {
@@ -1201,6 +1202,15 @@ export class BalenaOsSyncManager {
     );
     const releaseId = [...releases.entries()].find(([key]) => key.endsWith(`:${requestedVersion}`))?.[1];
     if (!releaseId) throw new Error(`Supervisor release ${requestedVersion} was not synchronized.`);
+    if (allowDowngrade) {
+      // the API refuses a target below the reported version; without one there is nothing to compare
+      // (the device reports its version again on its next state report)
+      await this.requestJson(
+        `${this.dependencies.apiUrl()}/${this.dependencies.apiVersion()}/device(${deviceId})`,
+        authorization,
+        { method: 'PATCH', body: JSON.stringify({ supervisor_version: null }) },
+      );
+    }
     await this.requestJson(
       `${this.dependencies.apiUrl()}/${this.dependencies.apiVersion()}/device(${deviceId})`,
       authorization,

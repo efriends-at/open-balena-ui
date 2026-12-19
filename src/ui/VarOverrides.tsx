@@ -1,15 +1,13 @@
 import * as React from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Confirm, Link, useDataProvider, useGetOne, useListContext, useNotify, useRecordContext } from 'react-admin';
+import { Link, useDataProvider, useGetOne, useListContext, useNotify, useRecordContext } from 'react-admin';
 import {
   Alert,
   Box,
   Button,
   Chip,
   CircularProgress,
-  Dialog,
   DialogContent,
-  DialogTitle,
   IconButton,
   InputAdornment,
   Table,
@@ -24,7 +22,9 @@ import {
   Tooltip,
   Typography,
 } from '@mui/material';
-import CloseIcon from '@mui/icons-material/Close';
+import { Dialog, DialogTitle } from './AppDialog';
+import { ConfirmationDialog } from './ConfirmationDialog';
+import { TableStatusRow } from './emptyAwareList';
 import DeleteIcon from '@mui/icons-material/DeleteOutline';
 import DevicesIcon from '@mui/icons-material/Devices';
 import SearchIcon from '@mui/icons-material/Search';
@@ -149,13 +149,11 @@ const DeleteOverrideButton: React.FC<{ kind: FleetVarKind; override: VarOverride
           </IconButton>
         </span>
       </Tooltip>
-      <Confirm
-        isOpen={confirming}
-        loading={deleting}
+      <ConfirmationDialog
+        open={confirming}
         title={`Delete ${what}?`}
         content={deleteOverrideMessage(override, kind)}
-        confirm='Delete'
-        confirmColor='warning'
+        confirmButtonText='Delete'
         onConfirm={onConfirm}
         onClose={() => setConfirming(false)}
       />
@@ -220,7 +218,7 @@ export const OverridesDialog: React.FC<{
 
   return (
     <Dialog open={open} onClose={onClose} maxWidth='lg' fullWidth onClick={(event) => event.stopPropagation()}>
-      <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+      <DialogTitle>
         Overrides of{' '}
         {name ? (
           <Chip label={name} size='small' sx={{ fontFamily: 'monospace', fontSize: 16 }} />
@@ -229,10 +227,6 @@ export const OverridesDialog: React.FC<{
         ) : (
           'fleet variables'
         )}
-        <Box sx={{ flex: 1 }} />
-        <IconButton aria-label='close' onClick={onClose}>
-          <CloseIcon />
-        </IconButton>
       </DialogTitle>
       <DialogContent>
         <TextField
@@ -250,80 +244,68 @@ export const OverridesDialog: React.FC<{
           }}
         />
         {error ? <Alert severity='error'>Could not load overrides: {String((error as Error).message)}</Alert> : null}
-        {isPending && open ? (
-          <Box sx={{ display: 'flex', justifyContent: 'center', p: 4 }}>
-            <CircularProgress />
-          </Box>
-        ) : (
-          <>
-            <TableContainer sx={{ maxHeight: '60vh' }}>
-              <Table stickyHeader size='small'>
-                <TableHead>
-                  <TableRow>
-                    {header('deviceName', 'Device name')}
-                    {header('deviceUuid', 'Device UUID')}
-                    {withServices ? header('serviceName', 'Service name') : null}
-                    {header('name', kind === 'tag' ? 'Tag key' : 'Name')}
-                    {header('value', 'Value')}
-                    <TableCell padding='checkbox' />
+        <>
+          <TableContainer sx={{ maxHeight: '60vh' }}>
+            <Table stickyHeader size='small'>
+              <TableHead>
+                <TableRow>
+                  {header('deviceName', 'Device name')}
+                  {header('deviceUuid', 'Device UUID')}
+                  {withServices ? header('serviceName', 'Service name') : null}
+                  {header('name', kind === 'tag' ? 'Tag key' : 'Name')}
+                  {header('value', 'Value')}
+                  <TableCell padding='checkbox' />
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {rows.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage).map((row: VarOverride) => (
+                  <TableRow key={row.key} hover>
+                    <TableCell>
+                      <Link to={`/device/${row.deviceId}/show`} onClick={onClose}>
+                        {row.deviceName || `#${row.deviceId}`}
+                      </Link>
+                    </TableCell>
+                    <TableCell>
+                      <CopyChip title={row.deviceUuid} label={shortUuid(row.deviceUuid)} />
+                    </TableCell>
+                    {withServices ? (
+                      <TableCell>
+                        {row.serviceName ? (
+                          <Chip label={row.serviceName} size='small' />
+                        ) : (
+                          <Chip label='All services' size='small' color='warning' />
+                        )}
+                      </TableCell>
+                    ) : null}
+                    <TableCell>{row.name}</TableCell>
+                    <TableCell>
+                      <CopyChip
+                        title={row.value}
+                        label={row.value.slice(0, 40) + (row.value.length > 40 ? '...' : '')}
+                      />
+                    </TableCell>
+                    <TableCell padding='checkbox'>
+                      <DeleteOverrideButton kind={kind} override={row} />
+                    </TableCell>
                   </TableRow>
-                </TableHead>
-                <TableBody>
-                  {rows.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage).map((row: VarOverride) => (
-                    <TableRow key={row.key} hover>
-                      <TableCell>
-                        <Link to={`/device/${row.deviceId}/show`} onClick={onClose}>
-                          {row.deviceName || `#${row.deviceId}`}
-                        </Link>
-                      </TableCell>
-                      <TableCell>
-                        <CopyChip title={row.deviceUuid} label={shortUuid(row.deviceUuid)} />
-                      </TableCell>
-                      {withServices ? (
-                        <TableCell>
-                          {row.serviceName ? (
-                            <Chip label={row.serviceName} size='small' />
-                          ) : (
-                            <Chip label='All services' size='small' color='warning' />
-                          )}
-                        </TableCell>
-                      ) : null}
-                      <TableCell>{row.name}</TableCell>
-                      <TableCell>
-                        <CopyChip
-                          title={row.value}
-                          label={row.value.slice(0, 40) + (row.value.length > 40 ? '...' : '')}
-                        />
-                      </TableCell>
-                      <TableCell padding='checkbox'>
-                        <DeleteOverrideButton kind={kind} override={row} />
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                  {!rows.length ? (
-                    <TableRow>
-                      <TableCell colSpan={withServices ? 6 : 5}>
-                        <Typography color='text.secondary'>No overrides.</Typography>
-                      </TableCell>
-                    </TableRow>
-                  ) : null}
-                </TableBody>
-              </Table>
-            </TableContainer>
-            <TablePagination
-              component='div'
-              count={rows.length}
-              page={page}
-              onPageChange={(_, next) => setPage(next)}
-              rowsPerPage={rowsPerPage}
-              onRowsPerPageChange={(event) => {
-                setRowsPerPage(Number(event.target.value));
-                setPage(0);
-              }}
-              rowsPerPageOptions={[25, 100, 250]}
-            />
-          </>
-        )}
+                ))}
+                {!rows.length ? <TableStatusRow colSpan={withServices ? 6 : 5} loading={isPending} /> : null}
+              </TableBody>
+            </Table>
+          </TableContainer>
+          <TablePagination
+            component='div'
+            count={rows.length}
+            page={page}
+            onPageChange={(_, next) => setPage(next)}
+            rowsPerPage={rowsPerPage}
+            onRowsPerPageChange={(event) => {
+              setRowsPerPage(Number(event.target.value));
+              setPage(0);
+            }}
+            rowsPerPageOptions={[25, 100, 250]}
+          />
+        </>
       </DialogContent>
     </Dialog>
   );

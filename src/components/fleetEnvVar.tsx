@@ -1,8 +1,6 @@
 import * as React from 'react';
 import {
   Create,
-  Datagrid,
-  DeleteButton,
   Edit,
   FormDataConsumer,
   FunctionField,
@@ -17,6 +15,8 @@ import {
   required,
   useUnique,
 } from 'react-admin';
+import { RowDeleteButton } from '../ui/RowActions';
+import { Datagrid } from '../ui/emptyAwareList';
 import List from '../ui/AppList';
 import type { SimpleFormProps } from 'react-admin';
 import FleetFilterInput from '../ui/FleetFilterInput';
@@ -63,7 +63,7 @@ export const FleetEnvVarList: React.FC = () => {
 
         <Toolbar>
           <EditDialogButton title='Edit Fleet Environment Variable' form={<FleetEnvVarEditForm />} />
-          <DeleteButton mutationMode='optimistic' label='' size='small' variant='outlined' />
+          <RowDeleteButton />
         </Toolbar>
       </Datagrid>
     </List>

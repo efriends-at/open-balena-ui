@@ -62,10 +62,12 @@ import user from './components/user';
 import userKey from './components/userKey';
 import balenaOs from './components/balenaOs';
 import DeviceDashboard, { DeviceByUuid, deviceUrl } from './dashboards/device';
+import ReleaseByVersion from './ui/ReleaseByVersion';
 import MainDashboard from './dashboards/main';
 import CliLogin from './dashboards/cliLogin';
 import openBalenaDataProvider from './dataProvider/openBalenaDataProvider';
 import TreeMenu from './ui/TreeMenu';
+import { ScrollContentToTop } from './ui/ScrollContentToTop';
 import { withRouteDialogs } from './ui/RouteDialog';
 import versions from './versions';
 import environment from './lib/reactAppEnv';
@@ -108,6 +110,11 @@ const NavigateToDeviceSummary: React.FC = () => {
 const customRoutes: React.ReactElement[] = [
   <Route key='custom-route-device-summary' path='/devices/:uuid/summary/*' element={<DeviceByUuid />} />,
   <Route key='custom-route-device' path='/devices/:uuid' element={<NavigateToDeviceSummary />} />,
+  <Route
+    key='custom-route-release-by-version'
+    path='/release-by-version/:kind/:deviceTypeId/:version'
+    element={<ReleaseByVersion />}
+  />,
 ];
 
 // Without the admin layout; the page checks the login itself (react-admin renders layout-less custom
@@ -121,6 +128,7 @@ const treeLayout: React.FC<React.ComponentProps<typeof Layout>> = (props) => {
     <>
       <DocumentTitleProvider>
         <Layout {...props} sidebar={TreeMenu} appBar={AppHeader}>
+          <ScrollContentToTop />
           <SuccessNotifications>{props.children}</SuccessNotifications>
         </Layout>
       </DocumentTitleProvider>

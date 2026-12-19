@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { contentScroller, scrollContentToTop } from '../lib/contentScroll';
 import { IconButton, Tooltip } from '@mui/material';
 import OpenInFullIcon from '@mui/icons-material/OpenInFull';
 import CloseFullscreenIcon from '@mui/icons-material/CloseFullscreen';
@@ -46,11 +47,13 @@ export const useDeviceViewMaximizeState = (anchor: React.RefObject<HTMLElement |
 
   React.useLayoutEffect(() => {
     if (!maximized) return;
-    window.scrollTo(0, 0);
+    scrollContentToTop();
     const measure = () => {
       const top = anchor.current?.getBoundingClientRect().top ?? 0;
-      // 7.5px card margin above and below
-      setHeight(Math.max(300, window.innerHeight - top - 15));
+      // 7.5px card margin above and below, and the scrolling content area's own bottom padding
+      const content = contentScroller();
+      const contentPadding = content ? parseFloat(getComputedStyle(content).paddingBottom) || 0 : 0;
+      setHeight(Math.max(300, window.innerHeight - top - 15 - contentPadding));
     };
     measure();
     const escape = (event: KeyboardEvent) => {

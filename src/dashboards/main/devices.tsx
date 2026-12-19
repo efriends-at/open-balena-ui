@@ -2,13 +2,13 @@ import React from 'react';
 import {
   FunctionField,
   Link,
-  List,
   ReferenceField,
   ResourceContextProvider,
   SearchInput,
-  ShowButton,
   WithListContext,
 } from 'react-admin';
+import { RowEditButton, RowShowButton } from '../../ui/RowActions';
+import { List, TableStatusRow } from '../../ui/emptyAwareList';
 import {
   Card,
   CardActions,
@@ -21,7 +21,6 @@ import {
   TableRow,
   Tooltip,
 } from '@mui/material';
-import { EditButton } from 'react-admin';
 import EnvVarButton from '../../ui/EnvVarButton';
 import DeviceConnectButton from '../../ui/DeviceConnectButton';
 import { OnlineField, VpnLastConnectedField } from '../../components/device';
@@ -40,7 +39,6 @@ const deviceCardFilters = [<SearchInput source='#uuid,device name,status@ilike' 
 export const DeviceCards: React.FC = () => (
   <ResourceContextProvider value='device'>
     <List
-      emptyWhileLoading
       disableSyncWithLocation
       filters={deviceCardFilters}
       sort={{ field: 'connectivity', order: 'DESC' }}
@@ -49,7 +47,7 @@ export const DeviceCards: React.FC = () => (
     >
       <DeviceListRefresh>
         <WithListContext
-          render={({ data }) => (
+          render={({ data, isPending }) => (
             <Card sx={{ flex: '1', display: 'flex', flexDirection: 'column' }}>
               <CardHeader title='Devices' />
               <CardContent sx={{ minHeight: 225, overflow: 'auto', flex: '1', p: 0 }}>
@@ -133,20 +131,8 @@ export const DeviceCards: React.FC = () => (
                               variant='outlined'
                               style={{ minWidth: '0' }}
                             />
-                            <ShowButton
-                              record={record}
-                              label=''
-                              size='small'
-                              variant='outlined'
-                              style={{ minWidth: '0' }}
-                            />
-                            <EditButton
-                              record={record}
-                              label=''
-                              size='small'
-                              variant='outlined'
-                              style={{ minWidth: '0' }}
-                            />
+                            <RowShowButton record={record} style={{ minWidth: '0' }} />
+                            <RowEditButton record={record} style={{ minWidth: '0' }} />
                             <EnvVarButton
                               resource='device'
                               record={record}
@@ -159,6 +145,7 @@ export const DeviceCards: React.FC = () => (
                         </TableCell>
                       </VisibleDeviceTableRow>
                     ))}
+                    {!data?.length ? <TableStatusRow colSpan={8} loading={isPending} /> : null}
                   </TableBody>
                 </Table>
               </CardContent>

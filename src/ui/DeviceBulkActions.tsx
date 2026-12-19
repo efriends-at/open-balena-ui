@@ -5,15 +5,14 @@ import {
   Box,
   Button,
   CircularProgress,
-  Dialog,
   DialogActions,
   DialogContent,
-  DialogTitle,
   MenuItem,
   TextField,
   Tooltip,
   Typography,
 } from '@mui/material';
+import { Dialog, DialogTitle } from './AppDialog';
 import NewReleasesIcon from '@mui/icons-material/NewReleases';
 import SystemUpdateAltIcon from '@mui/icons-material/SystemUpdateAlt';
 import MemoryIcon from '@mui/icons-material/Memory';

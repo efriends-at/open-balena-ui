@@ -2,10 +2,7 @@ import * as React from 'react';
 import {
   Create,
   CreateProps,
-  Datagrid,
-  DeleteButton,
   Edit,
-  EditButton,
   FormDataConsumer,
   FunctionField,
   ReferenceField,
@@ -18,6 +15,8 @@ import {
   Toolbar,
   required,
 } from 'react-admin';
+import { RowEditButton, RowDeleteButton } from '../ui/RowActions';
+import { Datagrid } from '../ui/emptyAwareList';
 import List from '../ui/AppList';
 import CopyChip from '../ui/CopyChip';
 import JsonValueInput from '../ui/JsonValueInput';
@@ -61,8 +60,8 @@ export const ServiceEnvVarList: React.FC = () => {
         <OverridesField kind='service' label='Overrides' sortBy='overrides' />
 
         <Toolbar>
-          <EditButton label='' size='small' variant='outlined' />
-          <DeleteButton mutationMode='optimistic' label='' size='small' variant='outlined' />
+          <RowEditButton />
+          <RowDeleteButton />
         </Toolbar>
       </Datagrid>
     </List>

@@ -1,17 +1,7 @@
 import * as React from 'react';
-import {
-  Create,
-  Datagrid,
-  DeleteButton,
-  Edit,
-  EditButton,
-  SearchInput,
-  SimpleForm,
-  TextField,
-  TextInput,
-  Toolbar,
-  required,
-} from 'react-admin';
+import { Create, Edit, SearchInput, SimpleForm, TextField, TextInput, Toolbar, required } from 'react-admin';
+import { RowEditButton, RowDeleteButton } from '../ui/RowActions';
+import { Datagrid } from '../ui/emptyAwareList';
 import List from '../ui/AppList';
 import { useModifyRole } from '../lib/role';
 import ManagePermissions from '../ui/ManagePermissions';
@@ -24,8 +14,8 @@ export const RoleList: React.FC = () => {
       <Datagrid size='medium' rowClick={false}>
         <TextField source='name' />
         <Toolbar>
-          <EditButton label='' size='small' variant='outlined' />
-          <DeleteButton mutationMode='optimistic' label='' size='small' variant='outlined' />
+          <RowEditButton />
+          <RowDeleteButton />
         </Toolbar>
       </Datagrid>
     </List>

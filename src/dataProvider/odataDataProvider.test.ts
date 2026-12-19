@@ -425,3 +425,23 @@ test('provider sends $count in $orderby unencoded (the API rejects %24count)', a
   // a $ inside a string value stays encoded
   assert.ok(!list.includes('a$b'), list);
 });
+
+test('getMany splits long id lists into requests of 100 ids and keeps their order', async () => {
+  const requested: number[][] = [];
+  const provider = createODataDataProvider('https://api.example.test', async (url) => {
+    const filter = new URL(url).searchParams.get('$filter') ?? '';
+    const ids = [...filter.matchAll(/id eq (\d+)/g)].map((match) => Number(match[1]));
+    requested.push(ids);
+    return response({ d: ids.map((id) => ({ id })) });
+  });
+  const ids = Array.from({ length: 250 }, (_, index) => index + 1);
+  const { data } = await provider.getMany('device', { ids });
+  assert.deepEqual(
+    requested.map((chunk) => chunk.length).sort((a, b) => b - a),
+    [100, 100, 50],
+  );
+  assert.deepEqual(
+    data.map((record) => record.id),
+    ids,
+  );
+});

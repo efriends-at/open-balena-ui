@@ -2,7 +2,6 @@ import { Box, LinearProgress, Typography, useTheme } from '@mui/material';
 import * as React from 'react';
 import {
   Create,
-  Datagrid,
   DatagridBody,
   ExportButton,
   FormDataConsumer,
@@ -12,7 +11,6 @@ import {
   ReferenceInput,
   SearchInput,
   SelectInput,
-  ShowButton,
   SimpleForm,
   TextField,
   TextInput,
@@ -28,6 +26,8 @@ import {
   PaginationProps,
   ListProps,
 } from 'react-admin';
+import { RowShowButton } from '../ui/RowActions';
+import { Datagrid } from '../ui/emptyAwareList';
 import List from '../ui/AppList';
 import type { SimpleFormProps } from 'react-admin';
 import { v4 as uuidv4 } from 'uuid';
@@ -349,7 +349,7 @@ export const DeviceList: React.FC<ListProps<any>> = (props) => {
           />
 
           <Toolbar sx={{ background: 'none', padding: '0' }}>
-            <ShowButton variant='outlined' label='' size='small' />
+            <RowShowButton />
             <WithRecord
               render={(device) => (
                 <>

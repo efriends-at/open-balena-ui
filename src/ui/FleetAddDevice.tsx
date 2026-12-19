@@ -5,12 +5,9 @@ import {
   Box,
   Button,
   Checkbox,
-  Dialog,
   DialogActions,
   DialogContent,
-  DialogTitle,
   FormControlLabel,
-  IconButton,
   LinearProgress,
   MenuItem,
   TextField,
@@ -19,8 +16,8 @@ import {
   Tooltip,
   Typography,
 } from '@mui/material';
+import { Dialog, DialogTitle } from './AppDialog';
 import AddIcon from '@mui/icons-material/Add';
-import CloseIcon from '@mui/icons-material/Close';
 import DownloadIcon from '@mui/icons-material/Download';
 import type {
   FleetImageOptions,
@@ -172,13 +169,7 @@ const FleetAddDeviceDialog: React.FC<{ fleet?: Record<string, any>; onClose: () 
       fullWidth
       onClick={(event) => event.stopPropagation()}
     >
-      <DialogTitle sx={{ display: 'flex', alignItems: 'center' }}>
-        {fleet ? `Add device to ${fleet['app name']}` : 'Add device'}
-        <Box sx={{ flex: 1 }} />
-        <IconButton aria-label='close' onClick={onClose} disabled={Boolean(busy)}>
-          <CloseIcon />
-        </IconButton>
-      </DialogTitle>
+      <DialogTitle>{fleet ? `Add device to ${fleet['app name']}` : 'Add device'}</DialogTitle>
       <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: '8px !important' }}>
         {fleet ? null : (
           <TextField

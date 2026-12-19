@@ -1,7 +1,5 @@
 import * as React from 'react';
 import {
-  Datagrid,
-  DeleteButton,
   ExportButton,
   FunctionField,
   ListContextProvider,
@@ -17,6 +15,8 @@ import {
   useRecordContext,
   useTranslate,
 } from 'react-admin';
+import { RowDeleteButton } from './RowActions';
+import { Datagrid } from './emptyAwareList';
 import { Box, Chip, Tooltip } from '@mui/material';
 import CopyChip from './CopyChip';
 import { CreateDialogButton, EditDialogButton } from './FormDialog';
@@ -98,7 +98,7 @@ const RowActions: React.FC<{
     <RecordContextProvider value={{ id: row.recordId }}>
       <Toolbar sx={{ background: 'none', p: 0, minHeight: 0, whiteSpace: 'nowrap' }}>
         <EditDialogButton title={editTitle} form={form} transform={editTransform} />
-        <DeleteButton mutationMode='optimistic' label='' size='small' variant='outlined' redirect={false} />
+        <RowDeleteButton redirect={false} />
       </Toolbar>
     </RecordContextProvider>
   ) : null;

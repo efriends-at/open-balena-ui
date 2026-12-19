@@ -17,7 +17,8 @@ import {
   Typography,
   useTheme,
 } from '@mui/material';
-import { useAuthProvider, useRecordContext } from 'react-admin';
+import { useRecordContext } from 'react-admin';
+import { useRemoteDevice } from './useRemoteDevice';
 import {
   formatBytes,
   formatRate,
@@ -117,7 +118,6 @@ const Total: React.FC<{ icon: React.ReactNode; label: string; value?: number }> 
 // streams (host OS SSH) while it is open, the page is visible and the device is connected.
 const DeviceNetwork: React.FC = () => {
   const record = useRecordContext();
-  const authProvider = useAuthProvider();
   const theme = useTheme();
   const visible = usePageVisible();
   const [open, setOpen] = React.useState(false);
@@ -127,6 +127,7 @@ const DeviceNetwork: React.FC = () => {
   const [error, setError] = React.useState<string>();
   const [attempt, setAttempt] = React.useState(0);
   const uuid = record?.uuid as string | undefined;
+  const remote = useRemoteDevice(uuid);
   const connected = record?.['is connected to vpn'] === true;
   const streaming = open && visible && connected && !!uuid && !error;
 
@@ -136,31 +137,12 @@ const DeviceNetwork: React.FC = () => {
     let previous: NetworkSample | undefined;
     let restart: ReturnType<typeof setTimeout> | undefined;
     (async () => {
-      const jwt = authProvider?.getSession?.()?.jwt;
-      if (!jwt) throw new Error('No valid session');
-      const response = await fetch('/remote/network', {
-        method: 'POST',
-        headers: { 'Authorization': `Bearer ${jwt}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ deviceUuid: uuid }),
-        signal: controller.signal,
-      });
-      if (!response.ok || !response.body) {
-        const body = (await response.json().catch(() => undefined)) as { message?: string } | undefined;
-        throw new Error(body?.message ?? `${response.status} ${response.statusText}`);
-      }
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder();
-      let pending = '';
-      for (;;) {
-        const { done, value } = await reader.read();
-        pending += decoder.decode(value, { stream: !done });
-        const lines = pending.split('\n');
-        pending = done ? '' : (lines.pop() ?? '');
-        for (const line of lines) {
-          if (!line.trim()) continue;
-          const event = JSON.parse(line) as NetworkEvent;
+      await remote.events<NetworkEvent>(
+        '/remote/network',
+        {},
+        (event) => {
           if (event.type === 'error') throw new Error(event.message);
-          if (event.type !== 'sample') continue;
+          if (event.type !== 'sample') return;
           const current = interfaceRates(event.sample, previous);
           previous = event.sample;
           setRates(current);
@@ -168,9 +150,9 @@ const DeviceNetwork: React.FC = () => {
           if (total.rx !== undefined || total.tx !== undefined) {
             setHistory((points) => [...points, { rx: total.rx ?? 0, tx: total.tx ?? 0 }].slice(-HISTORY));
           }
-        }
-        if (done) break;
-      }
+        },
+        controller.signal,
+      );
       // the sampler ends after 30 min: continue while the panel is still open
       restart = setTimeout(() => setAttempt((n) => n + 1), 500);
     })().catch((failure: Error) => {
@@ -180,7 +162,7 @@ const DeviceNetwork: React.FC = () => {
       controller.abort();
       if (restart) clearTimeout(restart);
     };
-  }, [streaming, uuid, authProvider, attempt]);
+  }, [streaming, remote, attempt]);
 
   if (!record) return null;
   const total = totalRates(rates);

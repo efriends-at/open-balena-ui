@@ -1,7 +1,6 @@
 import dateFormat from 'dateformat';
 import * as React from 'react';
 import {
-  Datagrid,
   FunctionField,
   ReferenceField,
   ReferenceManyField,
@@ -9,6 +8,7 @@ import {
   SingleFieldList,
   TextField,
 } from 'react-admin';
+import { Datagrid } from '../ui/emptyAwareList';
 import SemVerChip from '../ui/SemVerChip';
 import List from '../ui/AppList';
 

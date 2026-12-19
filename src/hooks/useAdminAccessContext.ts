@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query';
 import * as React from 'react';
 import { useDataProvider, useNotify } from 'react-admin';
 import type { AdminAccessContext, OpenBalenaDataProvider } from '../dataProvider/openBalenaDataProvider';
@@ -8,24 +9,37 @@ interface AdminAccessContextState {
   isPending: boolean;
 }
 
-export const useAdminAccessContext = (): AdminAccessContextState => {
+// The user's role changes rarely; pages share one answer instead of asking again on every visit.
+const STALE_MS = 5 * 60_000;
+
+/**
+ * The signed-in user's access (admin flags, own ids). `includeApiKeys` adds the API keys the user
+ * may manage, which only the API key list needs and which take the server much longer to work out.
+ */
+export const useAdminAccessContext = ({
+  includeApiKeys = false,
+}: { includeApiKeys?: boolean } = {}): AdminAccessContextState => {
   const dataProvider = useDataProvider<OpenBalenaDataProvider>();
   const notify = useNotify();
-  const [state, setState] = React.useState<AdminAccessContextState>({ isPending: true });
+  const query = useQuery({
+    queryKey: ['adminAccessContext', includeApiKeys],
+    // not cancelled when the page changes: the answer is shared and soon needed again
+    queryFn: () => dataProvider.getAdminAccessContext({ includeApiKeys }),
+    staleTime: STALE_MS,
+    retry: false,
+    // after a failure, pages do not ask again on every visit (that only adds to the failures)
+    retryOnMount: false,
+    refetchOnWindowFocus: false,
+  });
 
+  const error = query.error
+    ? query.error instanceof Error
+      ? query.error
+      : new Error('Unable to determine administrator access.')
+    : undefined;
   React.useEffect(() => {
-    const controller = new AbortController();
-    dataProvider
-      .getAdminAccessContext({ signal: controller.signal })
-      .then((context) => setState({ context, isPending: false }))
-      .catch((error: unknown) => {
-        if (controller.signal.aborted) return;
-        const normalizedError = error instanceof Error ? error : new Error('Unable to determine administrator access.');
-        setState({ error: normalizedError, isPending: false });
-        notify(normalizedError.message, { type: 'error' });
-      });
-    return () => controller.abort();
-  }, [dataProvider, notify]);
+    if (error) notify(error.message, { type: 'error' });
+  }, [error, notify]);
 
-  return state;
+  return { context: query.data, error, isPending: query.isPending };
 };

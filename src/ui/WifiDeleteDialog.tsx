@@ -4,17 +4,17 @@ import {
   Box,
   Button,
   CircularProgress,
-  Dialog,
   DialogActions,
   DialogContent,
   DialogContentText,
-  DialogTitle,
   FormControlLabel,
   Radio,
   RadioGroup,
   Typography,
 } from '@mui/material';
-import { useAuthProvider, useNotify } from 'react-admin';
+import { Dialog, DialogTitle } from './AppDialog';
+import { useNotify } from 'react-admin';
+import { useRemoteDevice } from './useRemoteDevice';
 import type { WifiState } from '../lib/deviceWifi';
 
 interface WifiDeleteDialogProps {
@@ -25,28 +25,17 @@ interface WifiDeleteDialogProps {
 // "Delete WLAN": reads the device's active WLAN, asks once more (as "Purge data" does), then removes
 // the NetworkManager connection on the device.
 export const WifiDeleteDialog: React.FC<WifiDeleteDialogProps> = ({ device, onClose }) => {
-  const authProvider = useAuthProvider();
   const notify = useNotify();
   const [state, setState] = React.useState<WifiState>();
   const [error, setError] = React.useState<string>();
   const [selected, setSelected] = React.useState<string>();
   const [deleting, setDeleting] = React.useState(false);
 
+  const remote = useRemoteDevice(device.uuid);
   const request = React.useCallback(
-    async (body: Record<string, unknown>, signal?: AbortSignal) => {
-      const jwt = authProvider?.getSession?.()?.jwt;
-      if (!jwt) throw new Error('No valid session');
-      const response = await fetch('/remote/wifi', {
-        method: 'POST',
-        headers: { 'Authorization': `Bearer ${jwt}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ deviceUuid: device.uuid, ...body }),
-        signal,
-      });
-      const result = (await response.json().catch(() => undefined)) as Record<string, unknown> | undefined;
-      if (!response.ok) throw new Error((result?.message as string) ?? `${response.status} ${response.statusText}`);
-      return result;
-    },
-    [authProvider, device.uuid],
+    (body: Record<string, unknown>, signal?: AbortSignal) =>
+      remote.json<Record<string, unknown> | undefined>('/remote/wifi', body, signal),
+    [remote],
   );
 
   React.useEffect(() => {
@@ -87,9 +76,10 @@ export const WifiDeleteDialog: React.FC<WifiDeleteDialogProps> = ({ device, onCl
   const onlyUplink = !!state && state.otherUplinks.length === 0;
 
   return (
-    <Dialog open onClose={deleting ? undefined : onClose}>
+    <Dialog open onClose={deleting ? undefined : onClose} maxWidth='sm' fullWidth>
       <DialogTitle>Delete WLAN</DialogTitle>
-      <DialogContent>
+      {/* a fixed size: loading and the result must not resize the dialog */}
+      <DialogContent sx={{ minHeight: 160 }}>
         {error ? (
           <Alert severity='error'>Could not read the WLAN of the device: {error}</Alert>
         ) : !state ? (

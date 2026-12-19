@@ -1,6 +1,6 @@
 import * as React from 'react';
-import { Dialog, DialogContent, DialogTitle, IconButton } from '@mui/material';
-import CloseIcon from '@mui/icons-material/Close';
+import { DialogContent } from '@mui/material';
+import { Dialog, DialogTitle } from './AppDialog';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useCreatePath, useResourceContext, useResourceDefinitions } from 'react-admin';
 import { resourceTitle } from '../lib/documentTitle';
@@ -55,13 +55,8 @@ const routeDialog = (Page: PageComponent, Background: PageComponent | undefined,
           // the page underneath keeps its scroll bar (see MuiMenu / MuiPopover in customTheme)
           disableScrollLock
         >
-          <DialogTitle sx={{ display: 'flex', alignItems: 'center', pr: 1 }}>
-            <span style={{ flex: 1 }}>
-              {mode === 'create' ? 'Create' : 'Edit'} · {label}
-            </span>
-            <IconButton aria-label='close' onClick={close}>
-              <CloseIcon />
-            </IconButton>
+          <DialogTitle>
+            {mode === 'create' ? 'Create' : 'Edit'} · {label}
           </DialogTitle>
           <DialogContent sx={{ p: 0 }}>
             <Page {...props} />

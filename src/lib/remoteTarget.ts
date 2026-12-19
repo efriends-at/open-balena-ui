@@ -1,4 +1,5 @@
-export type ContainerKind = 'service' | 'supervisor';
+// debug: a debug container an admin started on the device (deviceContainers)
+export type ContainerKind = 'service' | 'supervisor' | 'debug';
 
 export interface ContainerSelector {
   container: string;
@@ -16,7 +17,7 @@ export const parseContainerSelector = (container: unknown, containerKind?: unkno
   // Legacy clients reserved this name for Supervisor; explicit service selectors never do.
   const kind =
     containerKind === undefined ? (container === 'balena_supervisor' ? 'supervisor' : 'service') : containerKind;
-  if (kind !== 'service' && kind !== 'supervisor') throw new Error('Invalid container kind.');
+  if (kind !== 'service' && kind !== 'supervisor' && kind !== 'debug') throw new Error('Invalid container kind.');
   if (kind === 'supervisor' && container !== 'balena_supervisor')
     throw new Error('The Supervisor selector requires balena_supervisor.');
   return { container, containerKind: kind };

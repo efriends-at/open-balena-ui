@@ -1,17 +1,7 @@
 import * as React from 'react';
-import {
-  Create,
-  Datagrid,
-  DeleteButton,
-  Edit,
-  EditButton,
-  SearchInput,
-  SimpleForm,
-  TextField,
-  TextInput,
-  Toolbar,
-  required,
-} from 'react-admin';
+import { Create, Edit, SearchInput, SimpleForm, TextField, TextInput, Toolbar, required } from 'react-admin';
+import { RowEditButton, RowDeleteButton } from '../ui/RowActions';
+import { Datagrid } from '../ui/emptyAwareList';
 import List from '../ui/AppList';
 
 const searchFilters = [<SearchInput key='search' source='name@ilike' alwaysOn />];
@@ -23,8 +13,8 @@ export const PermissionList: React.FC = () => {
         <TextField source='name' />
 
         <Toolbar>
-          <EditButton label='' size='small' variant='outlined' />
-          <DeleteButton mutationMode='optimistic' label='' size='small' variant='outlined' />
+          <RowEditButton />
+          <RowDeleteButton />
         </Toolbar>
       </Datagrid>
     </List>

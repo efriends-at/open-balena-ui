@@ -1,13 +1,5 @@
-import {
-  Box,
-  Button,
-  CircularProgress,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogContentText,
-  DialogTitle,
-} from '@mui/material';
+import { Box, Button, CircularProgress, DialogActions, DialogContent, DialogContentText } from '@mui/material';
+import { Dialog, DialogTitle } from './AppDialog';
 import React, { useState } from 'react';
 
 export interface ConfirmationDialogProps {

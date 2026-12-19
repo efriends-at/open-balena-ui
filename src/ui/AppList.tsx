@@ -11,13 +11,14 @@ import {
   useResourceDefinition,
   type ListProps,
 } from 'react-admin';
-import { Badge, Box, Button, Divider, Popover } from '@mui/material';
+import { Box, Button, Divider, Popover } from '@mui/material';
+import { SelectionStateProvider, SelectionSummary } from './listSelection';
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
 import GenericFilter from './GenericFilter';
 import { GENERIC_FILTER } from '../lib/genericFilter';
 import type { ColumnSpec } from '../lib/listColumns';
 import { withConfigurableDatagrid } from './ListColumns';
-import { FilterChipsSlotProvider } from './FilterChipsSlot';
+import { ColumnsButtonSlotProvider, FilterChipsSlotProvider } from './FilterChipsSlot';
 
 // List toolbar: "Save Filters" (react-admin's FilterButton; all our filters are alwaysOn, so it only
 // offers saved queries) and one "Actions" dropdown holding everything else: the list's own actions
@@ -70,13 +71,9 @@ const ActionsMenu: React.FC<{ base: React.ReactNode; bulk: React.ReactNode }> = 
   const count = bulk ? selectedIds.length : 0;
   return (
     <>
-      {/* The selection count is a badge: text next to the button would widen the toolbar and push
-          the filters onto a new line whenever a row is selected. */}
-      <Badge badgeContent={count} color='primary' max={999} overlap='rectangular'>
-        <Button size='small' endIcon={<ArrowDropDownIcon />} onClick={(event) => setAnchor(event.currentTarget)}>
-          Actions
-        </Button>
-      </Badge>
+      <Button size='small' endIcon={<ArrowDropDownIcon />} onClick={(event) => setAnchor(event.currentTarget)}>
+        Actions
+      </Button>
       <Popover
         open={Boolean(anchor)}
         anchorEl={anchor}
@@ -210,27 +207,41 @@ export const List: React.FC<AppListProps> = ({
   const hasMenu = Boolean(base) || bulk !== false;
   // the row below the toolbar that the filters' chips are rendered into (FilterChipsSlot)
   const [chipSlot, setChipSlot] = React.useState<HTMLElement | null>(null);
+  const [columnsSlot, setColumnsSlot] = React.useState<HTMLElement | null>(null);
   const toolbar = (
     <TopToolbar sx={{ alignItems: 'center', ...saveFiltersSx }}>
       <FilterButton />
       {hasMenu ? <ActionsMenu base={base || null} bulk={bulk || null} /> : null}
-      <Box ref={setChipSlot} className='list-filter-chips' />
+      {/* the row below: filter chips on the left; selection count and "Manage columns" on the right */}
+      <Box className='list-filter-row'>
+        <Box ref={setChipSlot} className='list-filter-chips' />
+        <Box className='list-row-end'>
+          <SelectionSummary />
+          <Box ref={setColumnsSlot} className='list-columns-button' />
+        </Box>
+      </Box>
     </TopToolbar>
   );
   return (
-    <FilterChipsSlotProvider value={chipSlot}>
-      <Box sx={{ display: 'contents' }} onMouseOver={showCutText}>
-        <RaList
-          {...props}
-          className={['app-list', props.className].filter(Boolean).join(' ')}
-          filters={withGenericFilter(filters, genericFilterLabel, declared)}
-          actions={toolbar}
-          sx={[{ '& .RaBulkActionsToolbar-toolbar': { display: 'none' } }, ...(Array.isArray(sx) ? sx : [sx])]}
-        >
-          {listChildren}
-        </RaList>
-      </Box>
-    </FilterChipsSlotProvider>
+    <SelectionStateProvider>
+      <FilterChipsSlotProvider value={chipSlot}>
+        <ColumnsButtonSlotProvider value={columnsSlot}>
+          <Box sx={{ display: 'contents' }} onMouseOver={showCutText}>
+            <RaList
+              // no "No X yet" page: an empty list keeps its toolbar and shows an empty table
+              empty={false}
+              {...props}
+              className={['app-list', props.className].filter(Boolean).join(' ')}
+              filters={withGenericFilter(filters, genericFilterLabel, declared)}
+              actions={toolbar}
+              sx={[{ '& .RaBulkActionsToolbar-toolbar': { display: 'none' } }, ...(Array.isArray(sx) ? sx : [sx])]}
+            >
+              {listChildren}
+            </RaList>
+          </Box>
+        </ColumnsButtonSlotProvider>
+      </FilterChipsSlotProvider>
+    </SelectionStateProvider>
   );
 };
 

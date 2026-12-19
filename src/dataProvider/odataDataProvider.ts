@@ -530,13 +530,27 @@ export const createODataDataProvider = (
       if (!params.ids.length) {
         return { data: [] };
       }
-      const { json } = await httpClient(
-        collectionUrl(resource, {
-          $filter: arrayComparison('id', 'in', params.ids),
-        }),
-        { signal: requestSignal(params) },
-      );
-      return { data: extractCollection(json).items.map(transformFromApi) as RaRecord[] };
+      // 100 ids per request (a list selected across all pages can hold thousands, too long for
+      // one URL), four requests at a time
+      const chunkSize = 100;
+      const chunks: Identifier[][] = [];
+      for (let start = 0; start < params.ids.length; start += chunkSize) {
+        chunks.push(params.ids.slice(start, start + chunkSize));
+      }
+      const results: RaRecord[][] = new Array(chunks.length);
+      let next = 0;
+      const worker = async () => {
+        while (next < chunks.length) {
+          const index = next++;
+          const { json } = await httpClient(
+            collectionUrl(resource, { $filter: arrayComparison('id', 'in', chunks[index]) }),
+            { signal: requestSignal(params) },
+          );
+          results[index] = extractCollection(json).items.map(transformFromApi) as RaRecord[];
+        }
+      };
+      await Promise.all(Array.from({ length: Math.min(4, chunks.length) }, worker));
+      return { data: results.flat() };
     },
     getManyReference: (resource, params) =>
       list(resource, { ...params, filter: { ...params.filter, [params.target]: params.id } }),

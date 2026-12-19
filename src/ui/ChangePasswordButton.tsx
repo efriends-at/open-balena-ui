@@ -1,6 +1,7 @@
 import LockIcon from '@mui/icons-material/Lock';
 import SaveIcon from '@mui/icons-material/Save';
-import { Button, Dialog, DialogContent, DialogTitle } from '@mui/material';
+import { Button, DialogContent } from '@mui/material';
+import { Dialog, DialogTitle } from './AppDialog';
 import type { ButtonProps, SxProps, Theme } from '@mui/material';
 import React from 'react';
 import { PasswordInput, useDataProvider, useNotify, useRecordContext, SimpleForm } from 'react-admin';

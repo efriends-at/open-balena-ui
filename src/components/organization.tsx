@@ -1,10 +1,7 @@
 import * as React from 'react';
 import {
   Create,
-  Datagrid,
-  DeleteButton,
   Edit,
-  EditButton,
   ReferenceManyField,
   SearchInput,
   SimpleForm,
@@ -14,6 +11,8 @@ import {
   Toolbar,
   required,
 } from 'react-admin';
+import { RowEditButton, RowDeleteButton } from '../ui/RowActions';
+import { Datagrid, PageLoading } from '../ui/emptyAwareList';
 import List from '../ui/AppList';
 import { useAdminAccessContext } from '../hooks/useAdminAccessContext';
 import { countSort } from '../lib/clientSort';
@@ -22,7 +21,7 @@ const searchFilters = [<SearchInput key='search' source='name@ilike' alwaysOn />
 
 export const OrganizationList: React.FC = () => {
   const { context, isPending } = useAdminAccessContext();
-  if (isPending || !context) return null;
+  if (isPending || !context) return <PageLoading />;
   const canEdit = !context.enforcementEnabled || context.globalAdmin || context.organizationAdmin;
   const canCreate = !context.enforcementEnabled || context.globalAdmin;
 
@@ -46,8 +45,8 @@ export const OrganizationList: React.FC = () => {
 
         {canEdit ? (
           <Toolbar>
-            <EditButton label='' size='small' variant='outlined' />
-            <DeleteButton mutationMode='optimistic' label='' size='small' variant='outlined' />
+            <RowEditButton />
+            <RowDeleteButton />
           </Toolbar>
         ) : null}
       </Datagrid>

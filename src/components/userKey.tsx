@@ -2,10 +2,7 @@ import * as React from 'react';
 import { Alert, TextField as MuiTextField } from '@mui/material';
 import {
   Create,
-  Datagrid,
-  DeleteButton,
   Edit,
-  EditButton,
   FunctionField,
   ReferenceField,
   ReferenceInput,
@@ -20,6 +17,8 @@ import {
   required,
   type RaRecord,
 } from 'react-admin';
+import { RowEditButton, RowDeleteButton } from '../ui/RowActions';
+import { Datagrid } from '../ui/emptyAwareList';
 import List from '../ui/AppList';
 import CopyChip from '../ui/CopyChip';
 import Row from '../ui/Row';
@@ -40,8 +39,8 @@ const UserKeyActions: React.FC = () => {
 
   return (
     <Toolbar>
-      <EditButton label='' variant='outlined' size='small' />
-      <DeleteButton mutationMode='pessimistic' label='' variant='outlined' size='small' />
+      <RowEditButton />
+      <RowDeleteButton mutationMode='pessimistic' />
     </Toolbar>
   );
 };

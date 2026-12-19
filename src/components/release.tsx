@@ -1,7 +1,6 @@
 import * as React from 'react';
 import {
   ChipField,
-  Datagrid,
   DateField,
   FunctionField,
   Link,
@@ -16,6 +15,7 @@ import {
   useListContext,
   useRecordContext,
 } from 'react-admin';
+import { Datagrid } from '../ui/emptyAwareList';
 import List from '../ui/AppList';
 import type { RaRecord } from 'react-admin';
 import DeleteReleaseButton from '../ui/DeleteReleaseButton';

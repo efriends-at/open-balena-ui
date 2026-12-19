@@ -1,9 +1,7 @@
 import * as React from 'react';
 import {
   Create,
-  Datagrid,
   Edit,
-  EditButton,
   SearchInput,
   email,
   EmailField,
@@ -21,6 +19,8 @@ import {
   CreateProps,
   EditProps,
 } from 'react-admin';
+import { RowEditButton } from '../ui/RowActions';
+import { Datagrid, PageLoading } from '../ui/emptyAwareList';
 import List from '../ui/AppList';
 import { useModifyUser } from '../lib/user';
 import ChangePasswordButton from '../ui/ChangePasswordButton';
@@ -44,7 +44,7 @@ const searchFilters = [<SearchInput key='search' source='username@ilike' alwaysO
 
 export const UserList: React.FC = () => {
   const { context, isPending } = useAdminAccessContext();
-  if (isPending || !context) return null;
+  if (isPending || !context) return <PageLoading />;
   const canEdit = !context.enforcementEnabled || context.globalAdmin || context.organizationAdmin;
   const canCreate = !context.enforcementEnabled || context.globalAdmin;
   const canDelete = canCreate;
@@ -94,7 +94,7 @@ export const UserList: React.FC = () => {
 
         {canEdit ? (
           <Toolbar style={{ minHeight: 0, minWidth: 0, padding: 0, margin: 0, background: 0, textAlign: 'center' }}>
-            <EditButton label='' size='small' variant='outlined' />
+            <RowEditButton />
             {canDelete ? <DeleteUserButton size='small' variant='outlined' /> : null}
           </Toolbar>
         ) : null}
@@ -169,7 +169,7 @@ const CustomToolbar: React.FC<ToolbarProps & { alwaysEnableSaveButton?: boolean;
 export const UserEdit: React.FC<EditProps> = (props) => {
   const modifyUser = useModifyUser();
   const { context, isPending } = useAdminAccessContext();
-  if (isPending || !context) return null;
+  if (isPending || !context) return <PageLoading />;
   const canManageGlobalControls = !context.enforcementEnabled || context.globalAdmin;
 
   return (

@@ -129,26 +129,57 @@ const knownIssues = (value: unknown): string[] => {
   });
 };
 
-const newerOptions = (records: UpdateOption[], currentVersion: string): UpdateOption[] => {
-  const current = semver.parse(currentVersion) ?? semver.coerce(currentVersion);
-  if (!current) return [];
-  const revision = (version: semver.SemVer): number | undefined => {
-    const value = version.build.map((part) => /^rev(\d+)$/.exec(part)?.[1]).find((part) => part != null);
-    return value == null ? undefined : Number(value);
-  };
+const newerOptions = (records: UpdateOption[], currentVersion: string): UpdateOption[] =>
+  versionOptions(records, currentVersion, 'newer');
 
-  const compareVersions = (left: semver.SemVer, right: semver.SemVer): number => {
-    const precedence = semver.compare(left, right);
-    if (precedence !== 0) return precedence;
-    const leftRevision = revision(left);
-    const rightRevision = revision(right);
-    if (leftRevision != null || rightRevision != null) return (leftRevision ?? -1) - (rightRevision ?? -1);
-    return left.raw.localeCompare(right.raw);
-  };
+// versions below the current one, newest first: only for an explicit downgrade
+export const olderOptions = (records: UpdateOption[], currentVersion: string): UpdateOption[] =>
+  versionOptions(records, currentVersion, 'older');
+
+const revision = (version: semver.SemVer): number | undefined => {
+  const value = version.build.map((part) => /^rev(\d+)$/.exec(part)?.[1]).find((part) => part != null);
+  return value == null ? undefined : Number(value);
+};
+
+/** semver order, then balenaOS's "+revN" build revision */
+const compareVersions = (left: semver.SemVer, right: semver.SemVer): number => {
+  const precedence = semver.compare(left, right);
+  if (precedence !== 0) return precedence;
+  const leftRevision = revision(left);
+  const rightRevision = revision(right);
+  if (leftRevision != null || rightRevision != null) return (leftRevision ?? -1) - (rightRevision ?? -1);
+  return left.raw.localeCompare(right.raw);
+};
+
+const toSemver = (value: string): semver.SemVer | null => semver.parse(value) ?? semver.coerce(value);
+
+/** The release of a reported version: the same revision if there is one, else the same version. */
+export const matchingRelease = (records: UpdateOption[], reportedVersion: string): UpdateOption | undefined => {
+  const reported = toSemver(reportedVersion);
+  if (!reported) return undefined;
+  const candidates = records.filter((record) => {
+    const version = toSemver(record.version);
+    return version != null && semver.compare(version, reported) === 0;
+  });
+  return (
+    candidates.find((record) => compareVersions(toSemver(record.version)!, reported) === 0) ??
+    candidates.find((record) => revision(toSemver(record.version)!) == null) ??
+    candidates[0]
+  );
+};
+
+const versionOptions = (
+  records: UpdateOption[],
+  currentVersion: string,
+  direction: 'newer' | 'older',
+): UpdateOption[] => {
+  const current = toSemver(currentVersion);
+  if (!current) return [];
   const unique = new Map<string, UpdateOption>();
   for (const record of records) {
     const version = semver.parse(record.version) ?? semver.coerce(record.version);
-    if (version && compareVersions(version, current) > 0) {
+    const order = version ? compareVersions(version, current) : 0;
+    if (version && (direction === 'newer' ? order > 0 : order < 0)) {
       unique.set(version.raw, {
         id: record.id,
         version: version.raw,
@@ -333,6 +364,38 @@ const getSupervisorReleases = async (
   return [...publicReleases, ...localReleases.map((release) => ({ ...release, target: 'release' as const }))];
 };
 
+interface DeviceTypeContext {
+  slug: string;
+  cpuArchitectureId: number;
+  cpuArchitectureSlug: string;
+}
+
+/** The device type's slug and CPU architecture, which choose its OS and Supervisor fleets. */
+const resolveDeviceType = async (
+  authorization: string,
+  version: 'v6' | 'v7',
+  deviceTypeId: number,
+): Promise<DeviceTypeContext | { missing: string }> => {
+  const deviceTypes = await fetchRecords(authorization, version, 'device_type', {
+    $filter: `id eq ${deviceTypeId}`,
+    $select: 'id,slug,is_of__cpu_architecture',
+    $top: 1,
+  });
+  const slug = deviceTypes[0]?.slug;
+  const cpuArchitectureId = relationId(deviceTypes[0]?.is_of__cpu_architecture);
+  if (typeof slug !== 'string' || slug.length === 0 || !Number.isInteger(cpuArchitectureId) || cpuArchitectureId <= 0)
+    return { missing: 'The device type does not exist.' };
+  const cpuArchitectures = await fetchRecords(authorization, version, 'cpu_architecture', {
+    $filter: `id eq ${cpuArchitectureId}`,
+    $select: 'id,slug',
+    $top: 1,
+  });
+  const cpuArchitectureSlug = cpuArchitectures[0]?.slug;
+  if (typeof cpuArchitectureSlug !== 'string' || cpuArchitectureSlug.length === 0)
+    return { missing: 'The device CPU architecture does not exist.' };
+  return { slug, cpuArchitectureId, cpuArchitectureSlug };
+};
+
 router.get('/device-update-options', ...dosProtect, authorize, async (req, res) => {
   const deviceTypeId = Number(req.query.deviceTypeId);
   const currentOsVersion = parseVersion(req.query.currentOsVersion);
@@ -345,32 +408,12 @@ router.get('/device-update-options', ...dosProtect, authorize, async (req, res) 
   try {
     const authorization = req.headers.authorization!;
     const version = odataVersion();
-    const deviceTypes = await fetchRecords(authorization, version, 'device_type', {
-      $filter: `id eq ${deviceTypeId}`,
-      $select: 'id,slug,is_of__cpu_architecture',
-      $top: 1,
-    });
-    const deviceTypeSlug = deviceTypes[0]?.slug;
-    const cpuArchitectureId = relationId(deviceTypes[0]?.is_of__cpu_architecture);
-    if (
-      typeof deviceTypeSlug !== 'string' ||
-      deviceTypeSlug.length === 0 ||
-      !Number.isInteger(cpuArchitectureId) ||
-      cpuArchitectureId <= 0
-    ) {
-      res.status(404).json({ message: 'The device type does not exist.' });
+    const deviceType = await resolveDeviceType(authorization, version, deviceTypeId);
+    if ('missing' in deviceType) {
+      res.status(404).json({ message: deviceType.missing });
       return;
     }
-    const cpuArchitectures = await fetchRecords(authorization, version, 'cpu_architecture', {
-      $filter: `id eq ${cpuArchitectureId}`,
-      $select: 'id,slug',
-      $top: 1,
-    });
-    const cpuArchitectureSlug = cpuArchitectures[0]?.slug;
-    if (typeof cpuArchitectureSlug !== 'string' || cpuArchitectureSlug.length === 0) {
-      res.status(404).json({ message: 'The device CPU architecture does not exist.' });
-      return;
-    }
+    const { slug: deviceTypeSlug, cpuArchitectureId, cpuArchitectureSlug } = deviceType;
 
     const [osReleases, supervisorReleases] = await Promise.all([
       getOperatingSystemReleases(authorization, version, deviceTypeId, deviceTypeSlug, currentOsVersion),
@@ -386,12 +429,72 @@ router.get('/device-update-options', ...dosProtect, authorize, async (req, res) 
 
     const operatingSystems = newerOptions(osReleases, currentOsVersion);
     const supervisors = newerOptions(supervisorReleases, currentSupervisorVersion);
-
-    res.json({ operatingSystems, supervisors });
+    if (req.query.includeOlderSupervisors !== 'true') {
+      res.json({ operatingSystems, supervisors });
+      return;
+    }
+    // the local releases above start at the current version; for a downgrade take them all
+    const allSupervisorReleases = await getSupervisorReleases(
+      authorization,
+      version,
+      deviceTypeId,
+      cpuArchitectureId,
+      cpuArchitectureSlug,
+      '0.0.0',
+    );
+    const olderSupervisors = olderOptions(allSupervisorReleases, currentSupervisorVersion);
+    res.json({ operatingSystems, supervisors, olderSupervisors });
   } catch (error) {
     res.status(502).json({
       message: error instanceof Error ? error.message : 'Unable to load device update options.',
     });
+  }
+});
+
+// A device's reported Host OS or Supervisor version → its release in openBalena (the UI links the
+// version to it; looked up on click only).
+router.get('/device-version-release', ...dosProtect, authorize, async (req, res) => {
+  const kind = req.query.kind;
+  const deviceTypeId = Number(req.query.deviceTypeId);
+  const reportedVersion = parseVersion(req.query.version);
+  if (
+    (kind !== 'os' && kind !== 'supervisor') ||
+    !Number.isInteger(deviceTypeId) ||
+    deviceTypeId <= 0 ||
+    !reportedVersion
+  ) {
+    res.status(400).json({ message: 'A kind (os or supervisor), a device type and a version are required.' });
+    return;
+  }
+  try {
+    const authorization = req.headers.authorization!;
+    const version = odataVersion();
+    const deviceType = await resolveDeviceType(authorization, version, deviceTypeId);
+    if ('missing' in deviceType) {
+      res.status(404).json({ message: deviceType.missing });
+      return;
+    }
+    // the option queries start at a version: from the reported one on, it is among the first
+    const records =
+      kind === 'os'
+        ? await getOperatingSystemReleases(authorization, version, deviceTypeId, deviceType.slug, reportedVersion)
+        : await getLocalSupervisorReleases(
+            authorization,
+            version,
+            deviceTypeId,
+            deviceType.cpuArchitectureId,
+            reportedVersion,
+          );
+    const release = matchingRelease(records, reportedVersion);
+    if (!release) {
+      res.status(404).json({
+        message: `There is no ${kind === 'os' ? 'Host OS' : 'Supervisor'} ${reportedVersion} release for this device type in openBalena.`,
+      });
+      return;
+    }
+    res.json({ releaseId: release.id });
+  } catch (error) {
+    res.status(502).json({ message: error instanceof Error ? error.message : 'Unable to find the release.' });
   }
 });
 
@@ -403,10 +506,22 @@ router.post('/device-supervisor-target', ...dosProtect, authorize, async (req, r
       res.status(400).json({ message: 'A valid device and Supervisor version are required.' });
       return;
     }
-    const result = await new BalenaOsSyncManager().setSupervisorTarget(req.headers.authorization!, deviceId, version);
+    const allowDowngrade = req.body?.allowDowngrade === true;
+    const result = await new BalenaOsSyncManager().setSupervisorTarget(
+      req.headers.authorization!,
+      deviceId,
+      version,
+      allowDowngrade,
+    );
     res.json(result);
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'Unable to set the Supervisor target.';
+    // fetch only says "fetch failed"; the cause names what could not be reached
+    const cause = (error as { cause?: { code?: string; message?: string } } | undefined)?.cause;
+    const detail = cause?.code ?? cause?.message;
+    const message =
+      error instanceof Error
+        ? `${error.message}${detail ? ` (${detail})` : ''}`
+        : 'Unable to set the Supervisor target.';
     res.status(error instanceof BalenaOsSyncValidationError ? 400 : 502).json({ message });
   }
 });

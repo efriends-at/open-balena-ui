@@ -13,6 +13,16 @@ import {
 // size a page asks for, so controls placed next to each other line up everywhere.
 const CONTROL_HEIGHT = 32;
 
+// The nudge above lines an icon up with the label next to it; a button with only an icon (row
+// actions such as edit/delete) has no label, so its icon stays exactly centred.
+const ICON_ONLY = {
+  '&.MuiButton-startIcon:only-child': {
+    'marginLeft': 0,
+    'marginRight': 0,
+    '>svg': { top: 0 },
+  },
+} as const;
+
 const buttonBase = {
   defaultProps: {
     disableElevation: true,
@@ -55,6 +65,7 @@ const buttonBase = {
         top: 0.5,
         fontSize: '20px !important',
       },
+      ...ICON_ONLY,
     },
     iconSizeMedium: {
       '&.MuiButton-startIcon': {
@@ -65,6 +76,7 @@ const buttonBase = {
         top: 0.5,
         fontSize: '20px !important',
       },
+      ...ICON_ONLY,
     },
     iconSizeSmall: {
       '&.MuiButton-startIcon': {
@@ -75,6 +87,7 @@ const buttonBase = {
         top: 1.2,
         fontSize: '20px !important',
       },
+      ...ICON_ONLY,
     },
   },
 } as const;
@@ -215,19 +228,31 @@ const createCustomTheme = (mode: PaletteMode) => {
             margin: 0;
             line-height: 1.5;
             height: 100%;
-            overflow: auto;
+            /* the page itself does not scroll, only the content below the top bar (#main-content), so
+               its scrollbar starts under the top bar instead of running behind it */
+            overflow: hidden;
             background-color: ${theme.palette.background.default};
             color: ${theme.palette.text.primary};
           }
 
           .RaLayout-appFrame {
             margin-top: 60px !important;
+            height: calc(100vh - 60px);
+          }
+
+          .RaLayout-contentWithSidebar {
+            height: 100%;
+            min-height: 0;
           }
 
           #main-content {
             background: ${theme.palette.background.default} !important;
             padding: 15px !important;
             margin-left: 230px;
+            height: 100%;
+            overflow-y: auto;
+            /* room for the scrollbar is kept, so content does not shift when a page starts to scroll */
+            scrollbar-gutter: stable;
           }
 
           .RaShow-main,
@@ -287,12 +312,21 @@ const createCustomTheme = (mode: PaletteMode) => {
               position: static;
             }
 
-            .list-filter-chips {
+            .list-filter-row {
               position: absolute;
               left: 2px;
               right: 0;
               bottom: 8px;
               height: 32px;
+              display: flex;
+              align-items: center;
+              gap: 16px;
+            }
+
+            .list-filter-chips {
+              flex: 1 1 auto;
+              min-width: 0;
+              height: 100%;
               display: flex;
               align-items: center;
               gap: 8px;
@@ -303,6 +337,14 @@ const createCustomTheme = (mode: PaletteMode) => {
               .MuiChip-root {
                 flex-shrink: 0;
               }
+            }
+
+            .list-row-end,
+            .list-columns-button {
+              flex: 0 0 auto;
+              display: flex;
+              align-items: center;
+              gap: 16px;
             }
           }
 
@@ -434,6 +476,12 @@ const createCustomTheme = (mode: PaletteMode) => {
           }
 
           .RaDatagrid-tableWrapper {
+            /* the row actions end as far from the right edge as the checkbox starts from the left
+               (9px), flush with the column button above them */
+            td:has(> .MuiToolbar-root):last-child {
+              padding-right: 8px;
+            }
+
             td {
               .MuiToolbar-root {
                 background: none !important;
@@ -450,17 +498,6 @@ const createCustomTheme = (mode: PaletteMode) => {
                 button > svg {
                   margin: 0 !important;
                 }
-              }
-            }
-          }
-
-          .RaEditButton-root,
-          [class$='RaButton-root'] {
-            .MuiButton-icon {
-              margin: 0 !important;
-
-              svg {
-                top: 0 !important;
               }
             }
           }
@@ -758,6 +795,12 @@ const createCustomTheme = (mode: PaletteMode) => {
           disableScrollLock: true,
         },
       },
+      // the same for every dialog: the page underneath keeps its scroll bar and does not shift
+      MuiDialog: {
+        defaultProps: {
+          disableScrollLock: true,
+        },
+      },
 
       MuiMenuItem: {
         defaultProps: {
@@ -847,6 +890,26 @@ const createCustomTheme = (mode: PaletteMode) => {
 
             'tr.MuiTableRow-hover:hover': {
               backgroundColor: `${tableHover}!important`,
+            },
+
+            // the checkbox column stays in place while a wide table scrolls sideways; its cells
+            // are opaque (paper under the row's own, translucent colour) so nothing shows through
+            '& .MuiTableCell-paddingCheckbox:first-of-type': {
+              position: 'sticky',
+              left: 0,
+              zIndex: 2,
+            },
+            '& td.MuiTableCell-paddingCheckbox:first-of-type': {
+              backgroundColor: theme.palette.background.paper,
+            },
+            '& tbody tr:nth-of-type(even) > td.MuiTableCell-paddingCheckbox:first-of-type': {
+              backgroundImage: `linear-gradient(${tableAlternateRow}, ${tableAlternateRow})`,
+            },
+            '& tr.MuiTableRow-hover:hover > td.MuiTableCell-paddingCheckbox:first-of-type': {
+              backgroundImage: `linear-gradient(${tableHover}, ${tableHover})`,
+            },
+            '& th.MuiTableCell-paddingCheckbox:first-of-type': {
+              zIndex: 3,
             },
           },
         },

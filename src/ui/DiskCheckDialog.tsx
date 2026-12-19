@@ -13,10 +13,8 @@ import {
   Checkbox,
   Chip,
   CircularProgress,
-  Dialog,
   DialogActions,
   DialogContent,
-  DialogTitle,
   LinearProgress,
   Table,
   TableBody,
@@ -27,7 +25,9 @@ import {
   Typography,
   useTheme,
 } from '@mui/material';
-import { useAuthProvider, useNotify } from 'react-admin';
+import { Dialog, DialogTitle } from './AppDialog';
+import { useNotify } from 'react-admin';
+import { useRemoteDevice } from './useRemoteDevice';
 import {
   applyDiskCheckEvent,
   diskCheckProgress,
@@ -83,7 +83,6 @@ const StatusChip: React.FC<{ result?: DiskResult }> = ({ result }) => {
 type Phase = 'loading' | 'ready' | 'running' | 'finished';
 
 export const DiskCheckDialog: React.FC<DiskCheckDialogProps> = ({ device, onClose }) => {
-  const authProvider = useAuthProvider();
   const notify = useNotify();
   const theme = useTheme();
   const [phase, setPhase] = React.useState<Phase>('loading');
@@ -96,23 +95,7 @@ export const DiskCheckDialog: React.FC<DiskCheckDialogProps> = ({ device, onClos
   const abort = React.useRef<AbortController | null>(null);
   const outputRef = React.useRef<HTMLPreElement | null>(null);
 
-  const request = React.useCallback(
-    (body: Record<string, unknown>, signal: AbortSignal) => {
-      const jwt = authProvider?.getSession?.()?.jwt;
-      if (!jwt) throw new Error('No valid session');
-      return fetch('/remote/disk-check', {
-        method: 'POST',
-        headers: { 'Authorization': `Bearer ${jwt}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ deviceUuid: device.uuid, ...body }),
-        signal,
-      });
-    },
-    [authProvider, device.uuid],
-  );
-
-  const failure = async (response: Response) =>
-    ((await response.json().catch(() => undefined)) as { message?: string } | undefined)?.message ??
-    `${response.status} ${response.statusText}`;
+  const remote = useRemoteDevice(device.uuid);
 
   // Which partitions does the device have, and which are mounted?
   React.useEffect(() => {
@@ -120,9 +103,11 @@ export const DiskCheckDialog: React.FC<DiskCheckDialogProps> = ({ device, onClos
     abort.current = controller;
     (async () => {
       try {
-        const response = await request({ mode: 'list' }, controller.signal);
-        if (!response.ok) throw new Error(await failure(response));
-        const result = (await response.json()) as { partitions: DiskPartition[]; missing: DiskRole[] };
+        const result = await remote.json<{ partitions: DiskPartition[]; missing: DiskRole[] }>(
+          '/remote/disk-check',
+          { mode: 'list' },
+          controller.signal,
+        );
         setState(emptyDiskCheck(result.partitions));
         setMissing(result.missing);
         setSelected(result.partitions.map((p) => p.role));
@@ -134,7 +119,7 @@ export const DiskCheckDialog: React.FC<DiskCheckDialogProps> = ({ device, onClos
       }
     })();
     return () => controller.abort();
-  }, [request]);
+  }, [remote]);
 
   React.useEffect(() => {
     if (outputRef.current) outputRef.current.scrollTop = outputRef.current.scrollHeight;
@@ -155,25 +140,16 @@ export const DiskCheckDialog: React.FC<DiskCheckDialogProps> = ({ device, onClos
     setElapsed(undefined);
     setPhase('running');
     try {
-      const response = await request({ mode: 'check', partitions: roles }, controller.signal);
-      if (!response.ok || !response.body) throw new Error(await failure(response));
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder();
-      let pending = '';
       let ended = false;
-      for (;;) {
-        const { done, value } = await reader.read();
-        pending += decoder.decode(value, { stream: !done });
-        const lines = pending.split('\n');
-        pending = done ? '' : (lines.pop() ?? '');
-        for (const line of lines) {
-          if (!line.trim()) continue;
-          const event = JSON.parse(line) as DiskCheckEvent;
+      await remote.events<DiskCheckEvent>(
+        '/remote/disk-check',
+        { mode: 'check', partitions: roles },
+        (event) => {
           if (event.type === 'end') ended = true;
           apply(event);
-        }
-        if (done) break;
-      }
+        },
+        controller.signal,
+      );
       if (!ended && !next.error) apply({ type: 'error', message: 'The connection to the device ended early.' });
     } catch (error) {
       if (controller.signal.aborted) return;

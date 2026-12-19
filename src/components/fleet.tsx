@@ -3,9 +3,7 @@ import {
   BooleanField,
   BooleanInput,
   Create,
-  Datagrid,
   Edit,
-  EditButton,
   FormDataConsumer,
   FunctionField,
   ReferenceField,
@@ -27,6 +25,8 @@ import {
   Link,
   TopToolbar,
 } from 'react-admin';
+import { RowEditButton } from '../ui/RowActions';
+import { Datagrid } from '../ui/emptyAwareList';
 import List from '../ui/AppList';
 import type { SimpleFormProps } from 'react-admin';
 import { Chip } from '@mui/material';
@@ -152,7 +152,7 @@ export const FleetList: React.FC = () => {
 
         <Toolbar>
           <FleetAddDeviceRecordButton />
-          <EditButton label='' size='small' variant='outlined' />
+          <RowEditButton />
           <DeleteFleetButton size='small' variant='outlined' />
         </Toolbar>
       </Datagrid>

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import test from 'node:test';
-import { runHostScript } from './wifi';
+import { parseResetLine, supervisorResetScript, type SupervisorResetEvent } from '../../src/lib/supervisorReset';
+import { runHostLines, runHostScript } from './hostScripts';
 
 class FakeChannel extends EventEmitter {
   public stderr = new EventEmitter();
@@ -48,4 +49,35 @@ test('a connection that drops or goes quiet before the exit is reported as disco
     ),
     /no channel/,
   );
+});
+
+test('reports the step markers and the output, also across chunks', async () => {
+  let script = '';
+  const events: SupervisorResetEvent[] = [];
+  const client = {
+    exec: ((command: string, callback: (error: Error | undefined, channel: FakeChannel) => void) => {
+      script = command;
+      const channel = new FakeChannel();
+      callback(undefined, channel);
+      setImmediate(() => {
+        channel.emit('data', Buffer.from('@@obui step stop-supervisor\n@@obui done stop-sup'));
+        channel.emit('data', Buffer.from('ervisor 0\nsome output\n@@obui result 1'));
+        channel.emit('close');
+      });
+      return true;
+    }) as never,
+  };
+  await runHostLines(
+    client,
+    supervisorResetScript({ database: false, containers: true, images: false }),
+    parseResetLine,
+    (event: SupervisorResetEvent) => events.push(event),
+  );
+  assert.match(script, /balena rm -f/);
+  assert.deepEqual(events, [
+    { type: 'step', step: 'stop-supervisor' },
+    { type: 'done', step: 'stop-supervisor', code: 0 },
+    { type: 'output', line: 'some output' },
+    { type: 'result', ok: true },
+  ]);
 });
