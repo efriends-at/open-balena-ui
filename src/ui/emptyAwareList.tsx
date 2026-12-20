@@ -1,4 +1,5 @@
 import { Box, CircularProgress, Table, TableBody, TableCell, TableHead, TableRow } from '@mui/material';
+import WarningAmberIcon from '@mui/icons-material/WarningAmber';
 import * as React from 'react';
 import { Datagrid as RaDatagrid, FieldTitle, List as RaList, useListContext, useResourceContext } from 'react-admin';
 import type { DatagridProps, ListProps } from 'react-admin';
@@ -50,11 +51,12 @@ export const EmptyTable: React.FC<{
   </Table>
 );
 
-const EmptyDatagrid: React.FC<{ fields: React.ReactNode; size?: 'small' | 'medium'; loading?: boolean }> = ({
-  fields,
-  size,
-  loading,
-}) => {
+const EmptyDatagrid: React.FC<{
+  fields: React.ReactNode;
+  size?: 'small' | 'medium';
+  loading?: boolean;
+  message?: React.ReactNode;
+}> = ({ fields, size, loading, message }) => {
   const resource = useResourceContext();
   const headers = React.Children.toArray(fields)
     .filter(React.isValidElement)
@@ -67,10 +69,27 @@ const EmptyDatagrid: React.FC<{ fields: React.ReactNode; size?: 'small' | 'mediu
         label
       );
     });
-  return <EmptyTable headers={headers} size={size} loading={loading} />;
+  return <EmptyTable headers={headers} size={size} loading={loading} message={message} />;
 };
 
-export const Datagrid: React.FC<DatagridProps> = ({ children, empty, size = 'small', ...props }) => {
+/** A warning in place of "No data" (e.g. the rows could not be read), as tall as that row. */
+export const TableStatusWarning: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <Box
+    component='span'
+    sx={{ display: 'inline-flex', alignItems: 'center', gap: 1, color: 'warning.main', textAlign: 'left' }}
+  >
+    <WarningAmberIcon fontSize='small' />
+    {children}
+  </Box>
+);
+
+export const Datagrid: React.FC<DatagridProps & { emptyMessage?: React.ReactNode }> = ({
+  children,
+  empty,
+  emptyMessage,
+  size = 'small',
+  ...props
+}) => {
   const { isPending } = useListContext();
   useRegisterRowRule(props.isRowSelectable);
   // While the first page loads the table is already there, with its headers and a centered spinner
@@ -79,7 +98,7 @@ export const Datagrid: React.FC<DatagridProps> = ({ children, empty, size = 'sma
   return (
     <RaDatagrid
       size={size}
-      empty={empty ?? <EmptyDatagrid fields={children} size={size} />}
+      empty={empty ?? <EmptyDatagrid fields={children} size={size} message={emptyMessage} />}
       // the select-all checkbox selects the page, then all pages (listSelection)
       header={SelectionDatagridHeader}
       {...props}

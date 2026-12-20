@@ -208,11 +208,6 @@ export const RemoteTerminalTab: React.FC<Props> = ({
 
   return (
     <Box sx={{ display: active ? 'flex' : 'none', flexDirection: 'column', flex: 1, minHeight: 0 }}>
-      {error && (
-        <Alert severity='error' sx={{ borderRadius: 0 }}>
-          {error}
-        </Alert>
-      )}
       <Box sx={{ position: 'relative', flex: 1, minHeight: 100, bgcolor: '#111923' }}>
         <Box
           ref={element}
@@ -248,7 +243,18 @@ export const RemoteTerminalTab: React.FC<Props> = ({
             <Button size='small' variant='contained' onClick={action} disabled={!token || !deviceUuid}>
               {status === 'connecting' ? 'Cancel connection' : 'Start terminal'}
             </Button>
-            {status === 'connecting' && <Typography variant='caption'>Connecting to {label}…</Typography>}
+            {/* below the button, out of the flow: a message must not move the controls */}
+            <Box sx={{ position: 'relative', width: '100%', height: 0 }}>
+              <Box sx={{ position: 'absolute', top: 0, left: 0, right: 0, display: 'flex', justifyContent: 'center' }}>
+                {status === 'connecting' ? (
+                  <Typography variant='caption'>Connecting to {label}…</Typography>
+                ) : error ? (
+                  <Alert severity='error' sx={{ py: 0, maxWidth: '90%' }}>
+                    {error}
+                  </Alert>
+                ) : null}
+              </Box>
+            </Box>
           </Stack>
         )}
       </Box>

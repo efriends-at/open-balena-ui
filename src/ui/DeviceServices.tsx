@@ -21,7 +21,7 @@ import {
   useNotify,
   useRecordContext,
 } from 'react-admin';
-import { Datagrid } from './emptyAwareList';
+import { Datagrid, TableStatusWarning } from './emptyAwareList';
 import { withPermissionHint } from '../lib/httpErrorMessage';
 import ReleaseChip from './ReleaseChip';
 import environment from '../lib/reactAppEnv';
@@ -330,14 +330,14 @@ const ContainerTable: React.FC<{
         </Typography>
         {action}
       </Box>
-      {error ? (
-        <Alert severity='warning' sx={{ mb: 1 }}>
-          {error}
-        </Alert>
-      ) : null}
       <ListContextProvider value={list}>
         {/* only the controls act; a click elsewhere in a row does nothing, so rows don't highlight */}
-        <Datagrid bulkActionButtons={false} rowClick={false} hover={false}>
+        <Datagrid
+          bulkActionButtons={false}
+          rowClick={false}
+          hover={false}
+          emptyMessage={error ? <TableStatusWarning>{error}</TableStatusWarning> : undefined}
+        >
           <FunctionField label='Name' sortable={false} render={(row: ContainerRow) => row.name()} />
           <FunctionField label='State' sortable={false} render={(row: ContainerRow) => row.state(now)} />
           <FunctionField label='Version' sortable={false} render={(row: ContainerRow) => row.version()} />
