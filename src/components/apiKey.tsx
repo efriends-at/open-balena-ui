@@ -80,7 +80,8 @@ const ActorField: React.FC<ActorFieldProps> = ({ record, link = true }) => {
             const actorName = username ?? appName ?? deviceName ?? 'Unknown';
             const actorType = username ? 'User' : appName ? 'Fleet' : 'Device';
             const actorRecordType = username ? 'user' : appName ? 'application' : 'device';
-            const actorLink = `/${actorRecordType}/${id}`;
+            // users have an edit page, fleets and devices a page of their own
+            const actorLink = `/${actorRecordType}/${id}${username ? '' : '/show'}`;
 
             setActorRecord({
               actorName,

@@ -23,7 +23,7 @@ import { useReturnTo } from '../ui/returnTo';
 import { DialogListActions, EditDialogButton } from '../ui/FormDialog';
 import VarNameInput from '../ui/VarNameInput';
 import SelectDevice from '../ui/SelectDevice';
-import SelectDeviceService from '../ui/SelectDeviceService';
+import { SelectDeviceService } from '../ui/SelectService';
 
 const searchFilters = [
   <SearchInput

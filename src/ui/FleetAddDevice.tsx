@@ -374,12 +374,11 @@ export const FleetAddDeviceRecordButton: React.FC<Omit<React.ComponentProps<type
 ) => <FleetAddDeviceButton fleet={useRecordContext<Record<string, any>>()} {...props} />;
 
 /**
- * Device list toolbar: the fleet of the list's fleet filter (clicking a fleet name opens the
- * device list filtered to it), otherwise the dialog asks for the fleet.
+ * Device list toolbar: the fleet of the list's fleet filter, otherwise the dialog asks for the fleet.
  */
 export const DeviceListAddDeviceButton: React.FC = () => {
-  const { filterValues } = useListContext();
-  const fleetId = Number(filterValues?.[FLEET_FILTER]);
+  const { filter, filterValues } = useListContext();
+  const fleetId = Number({ ...filterValues, ...filter }[FLEET_FILTER]);
   const filtered = Number.isInteger(fleetId) && fleetId > 0;
   const { data: fleet } = useGetOne('application', { id: fleetId }, { enabled: filtered });
   return (

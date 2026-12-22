@@ -3,7 +3,8 @@ import { Box, Chip } from '@mui/material';
 import { useDataProvider } from 'react-admin';
 import type { DataProvider } from 'react-admin';
 import type { ResourceRecord } from '../types/resource';
-import { deviceOverallStatuses, devicePendingKinds } from './DeviceFilterModal';
+import { devicePendingKinds } from './DeviceFilterModal';
+import { deviceOverallStatuses } from '../lib/deviceStatus';
 import type { DeviceFilterState, OnlineStatus } from './DeviceFilterModal';
 import { getSemver } from './SemVerChip';
 

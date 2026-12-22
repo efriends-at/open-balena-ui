@@ -62,6 +62,7 @@ import user from './components/user';
 import userKey from './components/userKey';
 import balenaOs from './components/balenaOs';
 import DeviceDashboard, { DeviceByUuid, deviceUrl } from './dashboards/device';
+import FleetDashboard from './dashboards/fleet';
 import ReleaseByVersion from './ui/ReleaseByVersion';
 import MainDashboard from './dashboards/main';
 import CliLogin from './dashboards/cliLogin';
@@ -189,6 +190,7 @@ const OpenBalenaAdmin: React.FC = () => {
         icon={AppsIcon}
         options={{ label: 'Fleets', menuParent: 'menu-fleet' }}
         {...withRouteDialogs(fleet)}
+        show={FleetDashboard}
       />
       <Resource
         name='application config variable'

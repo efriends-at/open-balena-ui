@@ -24,3 +24,8 @@ test('the simple fleet filter and the structured device filter share one filter 
   assert.equal(written[FLEET_FILTER], 5);
   assert.equal(deriveStructuredFilters({ [FLEET_FILTER]: 5 }).fleetId, 5);
 });
+
+test('the fleet link can also select one device status', () => {
+  const query = new URLSearchParams(deviceListPathForFleet(42, 'updating').split('?')[1]);
+  assert.deepEqual(JSON.parse(query.get('filter')!), { [FLEET_FILTER]: 42, 'overall status@in': ['updating'] });
+});

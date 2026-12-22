@@ -71,7 +71,7 @@ export const FleetConfigVarList: React.FC = () => {
 };
 
 // Shared by the create page and the create popup of the list.
-const FleetConfigVarCreateForm: React.FC<Omit<SimpleFormProps, 'children'>> = (props) => {
+export const FleetConfigVarCreateForm: React.FC<Omit<SimpleFormProps, 'children'>> = (props) => {
   const unique = useUnique();
   return (
     <SimpleForm {...props}>
@@ -113,7 +113,7 @@ export const FleetConfigVarCreate: React.FC = () => (
 );
 
 // Shared by the edit page and the edit popup of the list.
-const FleetConfigVarEditForm: React.FC<Omit<SimpleFormProps, 'children'>> = (props) => (
+export const FleetConfigVarEditForm: React.FC<Omit<SimpleFormProps, 'children'>> = (props) => (
   <SimpleForm {...props}>
     <ReferenceInput
       source='application'

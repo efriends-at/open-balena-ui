@@ -21,10 +21,13 @@ import { DeviceTagForm } from '../components/deviceTag';
 import { useModifyDeviceServiceVar } from '../lib/deviceServiceVar';
 import { deleteOverrides } from '../lib/varOverrides';
 
-// Edit and delete for lists merged from several resources of a device (MergedList). A row's id is
+// Edit and delete for lists merged from several resources (MergedList). A row's id is
 // `<resource>:<id>` of the record behind it, so a selection can span the resources.
 
-const editForms: Record<string, { title: string; form: React.ReactElement }> = {
+/** The edit popup by the record's resource. */
+export type EditForms = Record<string, { title: string; form: React.ReactElement }>;
+
+const deviceEditForms: EditForms = {
   'device environment variable': { title: 'Edit Device Environment Var', form: <DeviceEnvVarForm /> },
   'device config variable': { title: 'Edit Device Config Var', form: <DeviceConfigVarForm /> },
   'device service environment variable': { title: 'Edit Device Service Var', form: <DeviceServiceVarEditForm /> },
@@ -95,11 +98,14 @@ export const DeleteSelectedRecords: React.FC<{
 /** Edit and delete buttons of a row. */
 export const RecordRowActions = <Row extends RaRecord>({
   recordOf,
+  editForms = deviceEditForms,
   noun,
   content,
 }: {
   /** the record behind the row; undefined: the row has no buttons */
   recordOf: (row: Row) => { resource: string; id: number } | undefined;
+  /** default: of a device's records */
+  editForms?: EditForms;
   noun: string;
   content: (row: Row) => string;
 }) => {

@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   deviceOnlineStatusField,
+  deviceOverallStatuses,
+  deviceStateColor,
   getDeviceOverallState,
   isDeviceOnline,
   isDeviceUpdating,
@@ -51,4 +53,12 @@ test('Host OS progress is updating rather than initial provisioning and does not
     }),
     'Operational',
   );
+});
+
+test('a state has the color of its status, however it is written', () => {
+  for (const { value, label, color } of deviceOverallStatuses) {
+    assert.equal(deviceStateColor(getDeviceOverallState({ 'overall status': value })), color);
+    assert.equal(deviceStateColor(label), color);
+  }
+  assert.equal(new Set(deviceOverallStatuses.map(({ color }) => color)).size, deviceOverallStatuses.length);
 });

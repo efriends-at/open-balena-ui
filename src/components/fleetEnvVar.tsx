@@ -113,7 +113,7 @@ export const FleetEnvVarCreate: React.FC = () => (
 );
 
 // Shared by the edit page and the edit popup of the list.
-const FleetEnvVarEditForm: React.FC<Omit<SimpleFormProps, 'children'>> = (props) => (
+export const FleetEnvVarEditForm: React.FC<Omit<SimpleFormProps, 'children'>> = (props) => (
   <SimpleForm {...props}>
     <ReferenceInput
       source='application'

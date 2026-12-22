@@ -2,11 +2,12 @@ import * as React from 'react';
 import { SimpleForm, required, useRecordContext, useResourceContext, type SimpleFormProps } from 'react-admin';
 import { DeviceConfigVarForm } from '../../components/deviceConfigVar';
 import { DeviceTagForm } from '../../components/deviceTag';
-import { ALL_SERVICES_CHOICE, deviceResource, newEnvVarData, newEnvVarResource } from '../../lib/deviceVarRows';
+import { deviceResource, newDeviceEnvVar } from '../../lib/deviceVarRows';
+import { ALL_SERVICES_CHOICE } from '../../lib/newEnvVar';
 import { ALL_SERVICES } from '../../lib/varOverrides';
 import DeviceVarsWithFleet from '../../ui/DeviceVarsWithFleet';
 import JsonValueInput from '../../ui/JsonValueInput';
-import SelectDeviceService from '../../ui/SelectDeviceService';
+import { SelectDeviceService } from '../../ui/SelectService';
 import VarNameInput from '../../ui/VarNameInput';
 
 // The device page's tabs with the device's own variables / tags and the fleet's.
@@ -38,8 +39,7 @@ export const DeviceEnvVars: React.FC = () => (
     create={{
       title: 'Create Device Environment Var',
       form: <DeviceEnvVarCreateForm />,
-      resource: newEnvVarResource,
-      transform: newEnvVarData,
+      ...newDeviceEnvVar,
     }}
   />
 );

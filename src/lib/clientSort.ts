@@ -5,19 +5,25 @@
 //
 // A column opts in with a sortBy of the form
 //   count:<related resource>:<field of it pointing to this record>   number of related records
+//   count:<related resource>:<field>:<other field>=<value>           only those with that value
 //   ref:<field>:<referenced resource>:<shown field>                  a field of the referenced record
 
 export type ClientSort =
-  | { kind: 'count'; resource: string; target: string }
+  | { kind: 'count'; resource: string; target: string; filter?: Record<string, string> }
   | { kind: 'ref'; field: string; reference: string; label: string };
 
-export const countSort = (resource: string, target: string) => `count:${resource}:${target}`;
+export const countSort = (resource: string, target: string, where?: { field: string; value: string }) =>
+  ['count', resource, target, ...(where ? [`${where.field}=${where.value}`] : [])].join(':');
 export const refSort = (field: string, reference: string, label: string) => `ref:${field}:${reference}:${label}`;
 
 export const parseClientSort = (field: unknown): ClientSort | undefined => {
   if (typeof field !== 'string') return undefined;
   const parts = field.split(':');
   if (parts[0] === 'count' && parts.length === 3) return { kind: 'count', resource: parts[1], target: parts[2] };
+  if (parts[0] === 'count' && parts.length === 4) {
+    const [name, value] = parts[3].split('=');
+    return { kind: 'count', resource: parts[1], target: parts[2], filter: { [name]: value } };
+  }
   if (parts[0] === 'ref' && parts.length === 4)
     return { kind: 'ref', field: parts[1], reference: parts[2], label: parts[3] };
   return undefined;
@@ -93,7 +99,8 @@ export const listClientSorted = async (
     for (const row of rows) keys.set(row.id, 0);
     const ids = rows.map((row) => row.id);
     for (let i = 0; i < ids.length; i += ID_CHUNK) {
-      for (const related of await getAll(dp, sort.resource, { [`${sort.target}@in`]: ids.slice(i, i + ID_CHUNK) })) {
+      const filter = { ...sort.filter, [`${sort.target}@in`]: ids.slice(i, i + ID_CHUNK) };
+      for (const related of await getAll(dp, sort.resource, filter)) {
         const owner = idOf(related[sort.target]);
         keys.set(owner, ((keys.get(owner) as number) ?? 0) + 1);
       }

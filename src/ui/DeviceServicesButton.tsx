@@ -4,6 +4,7 @@ import { Dialog, DialogTitle } from './AppDialog';
 import ListIcon from '@mui/icons-material/List';
 import Tooltip from '@mui/material/Tooltip';
 import DeviceServices from './DeviceServices';
+import { PanelColumn } from './Panel';
 
 export const DeviceServicesButton: React.FC<ButtonProps & { label?: string; device: any }> = ({
   label,
@@ -22,7 +23,9 @@ export const DeviceServicesButton: React.FC<ButtonProps & { label?: string; devi
       <Dialog open={open} onClose={() => setOpen(false)} aria-labelledby='form-dialog-title'>
         <DialogTitle id='form-dialog-title'>Device Services</DialogTitle>
         <DialogContent>
-          <DeviceServices device={device} />
+          <PanelColumn>
+            <DeviceServices device={device} />
+          </PanelColumn>
         </DialogContent>
       </Dialog>
     </>

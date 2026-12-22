@@ -10,6 +10,7 @@ import { getAll } from './clientSort';
 import { fleetValueLookup } from './fleetValues';
 import { listPath } from './deviceListLink';
 import { GENERIC_FILTER, type Condition } from './genericFilter';
+import { newEnvVar } from './newEnvVar';
 import {
   ALL_SERVICES,
   fleetResource,
@@ -202,19 +203,8 @@ export const fleetVarPath = (fleetId: number, row: DeviceVarRow): string => {
   });
 };
 
-/** Value of the create form's service choice for a variable of all services. */
-export const ALL_SERVICES_CHOICE = 'all';
-
-const serviceInstallOf = (data: Record<string, unknown>): number | undefined =>
-  data['service install'] === ALL_SERVICES_CHOICE ? undefined : refId(data['service install']);
-
-/** The resource a new environment variable belongs to: the chosen service's or the device's. */
-export const newEnvVarResource = (data: Record<string, unknown>): string =>
-  deviceResource(serviceInstallOf(data) == null ? 'env' : 'service');
-
-/** The record of a new environment variable, with only the fields of its resource. */
-export const newEnvVarData = ({ device, ...data }: Record<string, unknown>): Record<string, unknown> => {
-  const serviceInstallId = serviceInstallOf(data);
-  delete data['service install'];
-  return serviceInstallId == null ? { ...data, device } : { ...data, 'service install': serviceInstallId };
-};
+export const newDeviceEnvVar = newEnvVar({
+  ownerField: 'device',
+  serviceField: 'service install',
+  resourceOf: deviceResource,
+});

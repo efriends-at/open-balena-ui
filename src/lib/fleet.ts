@@ -4,6 +4,17 @@ import { useDeleteDevice } from './device';
 import { useDeleteService } from '../lib/service';
 import { deleteAllRelated } from './delete';
 import type { OpenBalenaDataProvider } from '../dataProvider/openBalenaDataProvider';
+
+const NAME_LENGTH = { min: 4, max: 100 };
+
+/** Why a fleet cannot have this name (the API's rule). */
+export const validateFleetName = (name: string | number): string | undefined => {
+  const { length } = String(name);
+  return length < NAME_LENGTH.min || length > NAME_LENGTH.max
+    ? `The name must have ${NAME_LENGTH.min} to ${NAME_LENGTH.max} characters`
+    : undefined;
+};
+
 export function useDeleteFleet() {
   const dataProvider = useDataProvider<OpenBalenaDataProvider>();
   const deleteRelease = useDeleteRelease();

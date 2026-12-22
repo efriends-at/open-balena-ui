@@ -6,12 +6,12 @@ import DeviceFilterModal, { DeviceFilterState, devicePendingKinds, PendingKind }
 import { DEVICE_PENDING_FILTER } from '../dataProvider/odataDataProvider';
 import ActiveFilterChips from './ActiveFilterChips';
 import { FilterChips } from './FilterChipsSlot';
+import { FLEET_FILTER, OVERALL_STATUS_FILTER } from '../lib/deviceListLink';
 import { pointlessWhenEmpty } from '../lib/genericFilter';
 import { deviceOnlineStatusField, getDeviceOnlineFilterValue, parseDeviceOnlineFilterValue } from '../lib/deviceStatus';
 
 const onlineStatusFilter = `${deviceOnlineStatusField}@eq`;
 const tagFilter = 'device tag@any';
-const overallStatusFilter = 'overall status@in';
 
 const stringList = (value: unknown): string[] =>
   (Array.isArray(value) ? value : typeof value === 'string' && value ? value.split(',') : [])
@@ -87,7 +87,7 @@ export const convertToListFilters = (filters: DeviceFilterState): Record<string,
   }
 
   if (filters.overallStatuses.length > 0) {
-    listFilters[overallStatusFilter] = filters.overallStatuses;
+    listFilters[OVERALL_STATUS_FILTER] = filters.overallStatuses;
   }
 
   if (filters.pending.length > 0) {
@@ -165,7 +165,7 @@ export const deriveStructuredFilters = (filterValues: Record<string, unknown>): 
 
   return {
     onlineStatus: onlineStatus as DeviceFilterState['onlineStatus'],
-    overallStatuses: stringList(filterValues[overallStatusFilter]),
+    overallStatuses: stringList(filterValues[OVERALL_STATUS_FILTER]),
     pending: stringList(filterValues[DEVICE_PENDING_FILTER]).filter((kind): kind is PendingKind =>
       devicePendingKinds.some((known) => known.value === kind),
     ),
@@ -185,7 +185,7 @@ interface DeviceStructuredFilterProps {
 
 const STRUCTURED_FILTER_KEYS = [
   onlineStatusFilter,
-  overallStatusFilter,
+  OVERALL_STATUS_FILTER,
   DEVICE_PENDING_FILTER,
   'is of-device type@eq',
   'belongs to-application@eq',
@@ -198,7 +198,9 @@ const DeviceStructuredFilter: React.FC<DeviceStructuredFilterProps> = ({
   // alwaysOn is used by react-admin's List component to determine filter visibility
   alwaysOn: _alwaysOn,
 }) => {
-  const { filterValues, setFilters } = useListContext();
+  const { filter, filterValues, setFilters } = useListContext();
+  // the list of one fleet: its fleet is no filter, but limits the offered releases
+  const listFleetId = toOptionalNumber(filter?.[FLEET_FILTER]);
   const [isFilterModalOpen, setIsFilterModalOpen] = React.useState(false);
 
   // Derive structured filters directly from react-admin's filterValues (single source of truth)
@@ -206,7 +208,9 @@ const DeviceStructuredFilter: React.FC<DeviceStructuredFilterProps> = ({
 
   const handleApplyFilters = React.useCallback(
     (newFilters: DeviceFilterState) => {
-      const convertedFilters = convertToListFilters(newFilters);
+      const convertedFilters = convertToListFilters(
+        listFleetId === null ? newFilters : { ...newFilters, fleetId: null },
+      );
 
       // Start from current filters, remove any existing structured keys,
       // then overlay the new structured filters. This preserves any
@@ -220,7 +224,7 @@ const DeviceStructuredFilter: React.FC<DeviceStructuredFilterProps> = ({
 
       setFilters(nextFilters, undefined, false);
     },
-    [filterValues, setFilters],
+    [filterValues, setFilters, listFleetId],
   );
 
   const handleRemoveFilter = React.useCallback(
@@ -277,6 +281,7 @@ const DeviceStructuredFilter: React.FC<DeviceStructuredFilterProps> = ({
         onClose={() => setIsFilterModalOpen(false)}
         onApply={handleApplyFilters}
         currentFilters={structuredFilters}
+        listFleetId={listFleetId}
       />
     </Box>
   );

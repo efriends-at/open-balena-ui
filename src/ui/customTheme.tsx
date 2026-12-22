@@ -907,7 +907,9 @@ const createCustomTheme = (mode: PaletteMode) => {
       MuiDialogContent: {
         styleOverrides: {
           root: {
-            padding: '0 24px',
+            'padding': '0 24px 24px',
+            // the action bar below brings its own space
+            '&:has(+ .MuiDialogActions-root)': { paddingBottom: 0 },
           },
         },
       },

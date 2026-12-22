@@ -17,10 +17,10 @@ import {
 import DevicesIcon from '@mui/icons-material/Devices';
 import { OverridesDialog } from './OverridesDialog';
 import {
-  countOverrides,
   deviceOnlyVariables,
   fleetResource,
   loadOverrides,
+  overrideCountsByName,
   refId,
   type FleetVarKind,
   type OverridesDataProvider,
@@ -57,21 +57,41 @@ const useOverrideScope = (kind: FleetVarKind, record?: Record<string, any>) => {
   return { fleetId: fleetId ?? NaN, serviceId };
 };
 
-/** List column for fleet env/config/service variables and fleet tags: number of device overrides of the row. */
-/** `sortBy='overrides'` (OVERRIDES_SORT) makes the column sortable; the data provider sorts in the browser. */
+/**
+ * List column for fleet env/config/service variables and fleet tags: number of device overrides of the row.
+ * `sortBy='overrides'` (OVERRIDES_SORT) makes the column sortable; the data provider sorts in the browser.
+ */
 export const OverridesField: React.FC<{ kind: FleetVarKind; label?: string; sortBy?: string }> = ({ kind }) => {
   const record = useRecordContext<Record<string, any>>();
+  const { fleetId, serviceId } = useOverrideScope(kind, record);
+  return (
+    <OverridesOf
+      kind={kind}
+      fleetId={fleetId}
+      serviceId={serviceId}
+      name={record?.[fleetResource(kind).nameField] as string | undefined}
+    />
+  );
+};
+
+/** Number of device overrides of one variable or tag; opens the overrides. Nothing without any. */
+export const OverridesOf: React.FC<{ kind: FleetVarKind; fleetId: number; serviceId?: number; name?: string }> = ({
+  kind,
+  fleetId,
+  serviceId,
+  name,
+}) => {
   const dp = useOverridesProvider();
   const [open, setOpen] = React.useState(false);
-  const { fleetId, serviceId } = useOverrideScope(kind, record);
-  const name = record?.[fleetResource(kind).nameField] as string | undefined;
-  const { data: count } = useQuery({
-    queryKey: ['var-overrides-count', kind, fleetId, name, serviceId],
-    queryFn: () => countOverrides(dp, kind, fleetId, name as string, serviceId),
+  // one request for all variables of the fleet, shared by the rows: one per row overloads the API
+  const { data: counts } = useQuery({
+    queryKey: ['var-overrides-count', kind, fleetId, serviceId],
+    queryFn: () => overrideCountsByName(dp, kind, fleetId, serviceId),
     enabled: Number.isFinite(fleetId) && !!name && (kind !== 'service' || serviceId != null),
     staleTime: 30_000,
   });
-  if (!record || !count) return null;
+  const count = name && counts?.get(name);
+  if (!count) return null;
   return (
     <>
       <OverridesBadge count={count} onClick={() => setOpen(true)} />
@@ -88,16 +108,16 @@ export const OverridesField: React.FC<{ kind: FleetVarKind; label?: string; sort
 };
 
 /**
- * Shown above a fleet variable list when one fleet is filtered: variables that exist only as device
+ * Shown above a fleet variable list of one fleet (given, or the list's filter): variables that exist only as device
  * overrides in that fleet (balenaCloud shows them with the value UNSET). Loaded on demand because
  * large fleets have tens of thousands of device variables.
  */
-export const DeviceOnlyVariables: React.FC<{ kind: FleetVarKind; filterKey?: string }> = ({
+export const DeviceOnlyVariables: React.FC<{ kind: FleetVarKind; fleetId?: number }> = ({
   kind,
-  filterKey = 'application',
+  fleetId: givenFleetId,
 }) => {
   const { filterValues } = useListContext();
-  const fleetId = Number(filterValues?.[filterKey]);
+  const fleetId = givenFleetId ?? Number(filterValues?.application);
   const dp = useOverridesProvider();
   const [requested, setRequested] = React.useState(false);
   const [dialogName, setDialogName] = React.useState<string | null>(null);

@@ -3,8 +3,7 @@ import test from 'node:test';
 import {
   fleetVarPath,
   loadDeviceVarRows,
-  newEnvVarData,
-  newEnvVarResource,
+  newDeviceEnvVar,
   type DeviceVarKind,
   type DeviceVarRow,
 } from './deviceVarRows';
@@ -113,12 +112,12 @@ test('environment variables of all services and of single services are one list,
 test('a new environment variable goes to the resource of the chosen service, or to the device', () => {
   const entered = { device: 7, name: 'LOG', value: 'x' };
   for (const all of [{ ...entered, 'service install': 'all' }, entered]) {
-    assert.equal(newEnvVarResource(all), 'device environment variable');
-    assert.deepEqual(newEnvVarData(all), entered);
+    assert.equal(newDeviceEnvVar.resource(all), 'device environment variable');
+    assert.deepEqual(newDeviceEnvVar.transform(all), entered);
   }
   const one = { ...entered, 'service install': 50 };
-  assert.equal(newEnvVarResource(one), 'device service environment variable');
-  assert.deepEqual(newEnvVarData(one), { 'name': 'LOG', 'value': 'x', 'service install': 50 });
+  assert.equal(newDeviceEnvVar.resource(one), 'device service environment variable');
+  assert.deepEqual(newDeviceEnvVar.transform(one), { 'name': 'LOG', 'value': 'x', 'service install': 50 });
 });
 
 const envTables = {

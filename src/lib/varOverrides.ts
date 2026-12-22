@@ -131,27 +131,6 @@ export const getManyById = async (dp: OverridesDataProvider, resource: string, i
   return byId;
 };
 
-/** Number of device overrides of fleet variable `name` in fleet `fleetId`. */
-export const countOverrides = async (
-  dp: OverridesDataProvider,
-  kind: FleetVarKind,
-  fleetId: number,
-  name: string,
-  serviceId?: number,
-): Promise<number> => {
-  const totals = await Promise.all(
-    overrideSources(kind).map(async (source) => {
-      const { total } = await dp.getList(source.resource, {
-        pagination: { page: 1, perPage: 1 },
-        sort: { field: 'id', order: 'ASC' },
-        filter: source.filter(fleetId, name, serviceId),
-      });
-      return total ?? 0;
-    }),
-  );
-  return totals.reduce((sum, n) => sum + n, 0);
-};
-
 /** All device overrides of `name` (or of every variable) in fleet `fleetId`, with device and service names. */
 export const loadOverrides = async (
   dp: OverridesDataProvider,
@@ -275,7 +254,8 @@ export const overrideCountsByName = async (
 ): Promise<Map<string, number>> => {
   const counts = new Map<string, number>();
   for (const source of overrideSources(kind)) {
-    for (const row of await getAll(dp, source.resource, source.filter(fleetId, undefined, serviceId))) {
+    const filter = { ...source.filter(fleetId, undefined, serviceId), 'select@': `id,${source.nameField}` };
+    for (const row of await getAll(dp, source.resource, filter)) {
       const name = String(row[source.nameField]);
       counts.set(name, (counts.get(name) ?? 0) + 1);
     }

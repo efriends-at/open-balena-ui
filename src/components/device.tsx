@@ -1,4 +1,4 @@
-import { Box, LinearProgress, Typography, useTheme } from '@mui/material';
+import { Box, LinearProgress, Typography } from '@mui/material';
 import * as React from 'react';
 import {
   Create,
@@ -26,7 +26,7 @@ import {
 } from 'react-admin';
 import { RowShowButton } from '../ui/RowActions';
 import { Datagrid } from '../ui/emptyAwareList';
-import List from '../ui/AppList';
+import List, { embeddedListProps } from '../ui/AppList';
 import type { SimpleFormProps } from 'react-admin';
 import { v4 as uuidv4 } from 'uuid';
 import { useCreateDevice, useSetServicesForNewDevice } from '../lib/device';
@@ -41,6 +41,7 @@ import SelectOperatingSystem from '../ui/SelectOperatingSystem';
 import { getSemver } from '../ui/SemVerChip';
 import versions from '../versions';
 import environment from '../lib/reactAppEnv';
+import { DeviceStateText } from '../ui/DeviceStateText';
 import DeviceStructuredFilter from '../ui/DeviceStructuredFilter';
 import DeviceRelease from '../ui/DeviceRelease';
 import DeviceVersionField from '../ui/DeviceVersionField';
@@ -85,34 +86,23 @@ const ListUpdateProgress: React.FC<{ record: Record<string, any> }> = ({ record 
 export const OnlineField: React.FC<Omit<FunctionFieldProps<any>, 'render'> & { showUpdateProgress?: boolean }> = ({
   showUpdateProgress,
   ...props
-}) => {
-  const theme = useTheme();
-
-  return (
-    <FunctionField
-      {...props}
-      render={(record, source) => {
-        if (!source) {
-          return null;
-        }
-        const status = getDeviceOverallState(record);
-        const normalizedStatus = status.toLowerCase();
-        const statusColor =
-          normalizedStatus === 'operational'
-            ? theme.palette.success.light
-            : normalizedStatus === 'disconnected' || normalizedStatus === 'update failed'
-              ? theme.palette.error.light
-              : theme.palette.warning.main;
-        return (
-          <>
-            <strong style={{ color: statusColor }}>{status}</strong>
-            {showUpdateProgress && status === 'Updating' ? <ListUpdateProgress record={record} /> : null}
-          </>
-        );
-      }}
-    />
-  );
-};
+}) => (
+  <FunctionField
+    {...props}
+    render={(record, source) => {
+      if (!source) {
+        return null;
+      }
+      const status = getDeviceOverallState(record);
+      return (
+        <>
+          <DeviceStateText state={status} />
+          {showUpdateProgress && status === 'Updating' ? <ListUpdateProgress record={record} /> : null}
+        </>
+      );
+    }}
+  />
+);
 
 export const VpnLastConnectedField: React.FC<Omit<FunctionFieldProps<any>, 'render'>> = (props) => (
   <FunctionField
@@ -131,10 +121,16 @@ export const ReleaseField: React.FC<Omit<FunctionFieldProps<any>, 'render'>> = (
 );
 
 const CustomBulkActionButtons: React.FC<DeleteDeviceButtonProps> = (props) => {
-  const { selectedIds } = useListContext();
+  const { selectedIds = [], onUnselectItems } = useListContext();
 
   return (
-    <DeleteDeviceButton size='small' variant='outlined' selectedIds={selectedIds} {...props}>
+    <DeleteDeviceButton
+      size='small'
+      variant='outlined'
+      selectedIds={selectedIds}
+      onDeleted={() => onUnselectItems()}
+      {...props}
+    >
       Delete
     </DeleteDeviceButton>
   );
@@ -164,6 +160,7 @@ const deviceFilters = [
 
 // List actions (shown in the list's "Actions" menu; Save Filters is added by AppList)
 const DeviceListActions = () => {
+  const { filter } = useListContext();
   const createDevice = useCreateDevice();
   const setServicesForNewDevice = useSetServicesForNewDevice();
   return (
@@ -173,6 +170,8 @@ const DeviceListActions = () => {
         label='Register device'
         title='Register Device'
         form={<DeviceCreateForm />}
+        // the list of one fleet: registered there
+        record={filter?.[FLEET_FILTER] ? { 'belongs to-application': filter[FLEET_FILTER] } : undefined}
         transform={createDevice}
         onSaved={setServicesForNewDevice}
       />
@@ -181,11 +180,20 @@ const DeviceListActions = () => {
   );
 };
 
-export const DeviceList: React.FC<ListProps<any>> = (props) => {
+const isFleetFilter = (filter: React.ReactElement) => filter.key === 'fleet';
+
+/** All devices or, on the fleet page, those of one fleet (without the fleet's column and filter). */
+export const DeviceList: React.FC<ListProps<any> & { fleetId?: number }> = ({ fleetId, ...props }) => {
   return (
     <List
       {...props}
-      filters={deviceFilters}
+      {...(fleetId != null && {
+        ...embeddedListProps,
+        resource: 'device',
+        settingsKey: 'fleet devices',
+        filter: { [FLEET_FILTER]: fleetId },
+      })}
+      filters={fleetId == null ? deviceFilters : deviceFilters.filter((filter) => !isFleetFilter(filter))}
       // the device filter dialog covers the device-specific filters; this one any other field
       genericFilterLabel='Field filter'
       actions={<DeviceListActions />}
@@ -208,9 +216,11 @@ export const DeviceList: React.FC<ListProps<any>> = (props) => {
             <TextField source='device name' />
           </ReferenceField>
 
-          <ReferenceField label='Fleet' source='belongs to-application' reference='application'>
-            <TextField source='app name' />
-          </ReferenceField>
+          {fleetId == null ? (
+            <ReferenceField label='Fleet' source='belongs to-application' reference='application'>
+              <TextField source='app name' />
+            </ReferenceField>
+          ) : null}
 
           {/* connectivity as balenaCloud's device list shows it (VPN: as in the device details) */}
           <OnlineField label='Status' source={deviceOnlineStatusField} showUpdateProgress />

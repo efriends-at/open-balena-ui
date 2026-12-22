@@ -255,6 +255,7 @@ test('the dashboard fullscreen button follows the selected legacy integration, n
               REACT_APP_OPEN_BALENA_BUILT_IN_REMOTE_ENABLED: enabled,
             },
           },
+          '../../ui/DetailTabs': { DetailTabs: 'DetailTabs', TabCard: 'TabCard' },
           '../../ui/Panel': { Panel: 'Panel' },
           './variableTabs': { DeviceConfigVars: 'ConfigVars', DeviceEnvVars: 'EnvVars', DeviceTags: 'Tags' },
           '../../ui/DeviceLogSelection': { DeviceLogSelectionProvider: 'DeviceLogSelectionProvider' },

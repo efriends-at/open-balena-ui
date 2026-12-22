@@ -152,7 +152,7 @@ export const applyDeviceRowRefresh = (
 };
 
 const DeviceListRefresh: React.FC<React.PropsWithChildren> = ({ children }) => {
-  const { data = [], page, perPage, sort, filterValues } = useListContext<ResourceRecord>();
+  const { data = [], page, perPage, sort, filter, filterValues } = useListContext<ResourceRecord>();
   const provider = useDataProvider();
   const client = useQueryClient();
   const { actions, settle } = useDeviceRefreshActions();
@@ -238,7 +238,7 @@ const DeviceListRefresh: React.FC<React.PropsWithChildren> = ({ children }) => {
     {
       pagination: { page, perPage },
       sort,
-      filter: filterValues,
+      filter: { ...filterValues, ...filter },
     },
   ]);
   React.useEffect(() => {

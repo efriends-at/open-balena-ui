@@ -131,6 +131,17 @@ export interface AppListProps extends ListProps {
   settingsKey?: string;
 }
 
+/**
+ * Props of a list inside a page or dialog: that page's title and URL and the stored filters and columns
+ * of the resource's regular list stay untouched. Such a list needs its own `settingsKey`.
+ */
+export const embeddedListProps = {
+  title: false,
+  disableSyncWithLocation: true,
+  storeKey: false,
+  savedFilters: false,
+} as const;
+
 /** The list's own filters plus the generic field filter (always shown, after the others). */
 const withGenericFilter = (
   filters: ListProps['filters'],

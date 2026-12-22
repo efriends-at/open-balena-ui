@@ -24,20 +24,11 @@ import { useGetList } from 'react-admin';
 import { getSemver } from './SemVerChip';
 import versions from '../versions';
 import environment from '../lib/reactAppEnv';
+import { deviceOverallStatuses } from '../lib/deviceStatus';
 
 const applicationClass = versions.optionalField('applicationIsOfClass', environment.REACT_APP_OPEN_BALENA_API_VERSION);
 
 export type OnlineStatus = 'all' | 'online' | 'offline';
-
-// balenaCloud's device status values ("overall status"); openBalena never reports "inactive".
-export const deviceOverallStatuses = [
-  { value: 'operational', label: 'Operational' },
-  { value: 'updating', label: 'Updating' },
-  { value: 'configuring', label: 'Configuring' },
-  { value: 'post-provisioning', label: 'Post-provisioning' },
-  { value: 'reduced-functionality', label: 'Reduced functionality' },
-  { value: 'disconnected', label: 'Disconnected' },
-] as const;
 
 export const devicePendingKinds = [
   { value: 'release', label: 'Release' },
@@ -103,9 +94,21 @@ export interface DeviceFilterModalProps {
   onClose: () => void;
   onApply: (filters: DeviceFilterState) => void;
   currentFilters: DeviceFilterState;
+  /** the list shows only this fleet: it cannot be chosen */
+  listFleetId?: number | null;
 }
 
-export const DeviceFilterModal: React.FC<DeviceFilterModalProps> = ({ open, onClose, onApply, currentFilters }) => {
+export const DeviceFilterModal: React.FC<DeviceFilterModalProps> = ({
+  open,
+  onClose,
+  onApply,
+  currentFilters: givenFilters,
+  listFleetId = null,
+}) => {
+  const currentFilters = useMemo<DeviceFilterState>(
+    () => (listFleetId === null ? givenFilters : { ...givenFilters, fleetId: listFleetId }),
+    [givenFilters, listFleetId],
+  );
   // Local state for the modal form
   const [localFilters, setLocalFilters] = useState<DeviceFilterState>(currentFilters);
 
@@ -428,11 +431,11 @@ export const DeviceFilterModal: React.FC<DeviceFilterModalProps> = ({ open, onCl
     setLocalFilters((prev) => ({
       ...prev,
       deviceTypeId: nextDeviceTypeId,
-      fleetId: null, // Reset fleet when device type changes
+      fleetId: listFleetId, // Reset fleet when device type changes
       // Keep only releases that still match the new device type (via its fleets)
       releaseIds: getNonNullReleaseIds(prev.releaseIds).filter((id) => {
         const found = accumulatedReleases.find((r) => r.id === id);
-        return found ? releaseMatchesSelection(found, nextDeviceTypeId, null) : false;
+        return found ? releaseMatchesSelection(found, nextDeviceTypeId, listFleetId) : false;
       }),
     }));
   };
@@ -522,7 +525,7 @@ export const DeviceFilterModal: React.FC<DeviceFilterModalProps> = ({ open, onCl
   };
 
   const handleReset = () => {
-    setLocalFilters(defaultFilterState);
+    setLocalFilters({ ...defaultFilterState, fleetId: listFleetId });
     setOsVersionSearch('');
     setDebouncedOsVersionSearch('');
     setReleasesPage(1);
@@ -628,24 +631,26 @@ export const DeviceFilterModal: React.FC<DeviceFilterModalProps> = ({ open, onCl
                 </Select>
               </FormControl>
 
-              <FormControl fullWidth size='small'>
-                <InputLabel id='fleet-label'>Fleet</InputLabel>
-                <Select
-                  labelId='fleet-label'
-                  value={localFilters.fleetId ?? ''}
-                  label='Fleet'
-                  onChange={handleFleetChange}
-                >
-                  <MenuItem value=''>
-                    <em>All Fleets</em>
-                  </MenuItem>
-                  {fleets.map((fleet) => (
-                    <MenuItem key={fleet.id} value={fleet.id}>
-                      {fleet['app name']}
+              {listFleetId === null ? (
+                <FormControl fullWidth size='small'>
+                  <InputLabel id='fleet-label'>Fleet</InputLabel>
+                  <Select
+                    labelId='fleet-label'
+                    value={localFilters.fleetId ?? ''}
+                    label='Fleet'
+                    onChange={handleFleetChange}
+                  >
+                    <MenuItem value=''>
+                      <em>All Fleets</em>
                     </MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
+                    {fleets.map((fleet) => (
+                      <MenuItem key={fleet.id} value={fleet.id}>
+                        {fleet['app name']}
+                      </MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+              ) : null}
             </Box>
 
             {/* Current Release */}

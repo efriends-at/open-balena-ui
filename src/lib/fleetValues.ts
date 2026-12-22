@@ -4,6 +4,9 @@ import { getAll } from './clientSort';
 import { fleetResource, hasServiceColumn, refId, type FleetVarKind, type OverridesDataProvider } from './varOverrides';
 
 export interface NamedValue {
+  /** of the fleet record with this value */
+  id: number;
+  kind: FleetVarKind;
   name: string;
   value: string;
   /** undefined: for all services */
@@ -28,6 +31,8 @@ export const loadFleetValues = async (
     const { resource, nameField } = fleetResource(source);
     const records = await getAll(dp, resource, filter);
     return records.map((record) => ({
+      id: Number(record.id),
+      kind: source,
       name: String(record[nameField] ?? ''),
       value: record.value ?? '',
       ...(source === 'service' ? { serviceId: refId(record.service) } : {}),

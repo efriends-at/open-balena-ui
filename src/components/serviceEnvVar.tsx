@@ -14,6 +14,7 @@ import {
   TextInput,
   Toolbar,
   required,
+  type SimpleFormProps,
 } from 'react-admin';
 import { RowEditButton, RowDeleteButton } from '../ui/RowActions';
 import { Datagrid } from '../ui/emptyAwareList';
@@ -115,12 +116,17 @@ export const ServiceEnvVarCreate: React.FC<CreateProps> = (props) => {
   );
 };
 
+// Shared by the edit page and the fleet page's popup.
+export const ServiceEnvVarEditForm: React.FC<Omit<SimpleFormProps, 'children'>> = (props) => (
+  <SimpleForm {...props}>
+    <VarNameInput resource='service environment variable' validate={required()} />
+    <JsonValueInput label='Value' source='value' validate={required()} />
+  </SimpleForm>
+);
+
 export const ServiceEnvVarEdit: React.FC = () => (
   <Edit title='Edit Service Environment Var'>
-    <SimpleForm>
-      <VarNameInput resource='service environment variable' validate={required()} />
-      <JsonValueInput label='Value' source='value' validate={required()} />
-    </SimpleForm>
+    <ServiceEnvVarEditForm />
   </Edit>
 );
 

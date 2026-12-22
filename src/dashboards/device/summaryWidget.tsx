@@ -1,23 +1,24 @@
 import CopyChip from '../../ui/CopyChip';
 import { ReferenceField, TextField, Loading, useRecordContext } from 'react-admin';
-import { styled, Alert, Box, Tooltip } from '@mui/material';
+import { Alert, Box, Tooltip } from '@mui/material';
 import { NOT_REPORTED } from '../../lib/deviceVersionDisplay';
+import { DetailField, DetailGrid, DetailLabel } from '../../ui/DetailFields';
 import DeviceRelease from '../../ui/DeviceRelease';
 import DeviceVersion from '../../ui/DeviceVersion';
 import React from 'react';
 import versions from '../../versions';
 import environment from '../../lib/reactAppEnv';
 import { getDeviceOverallState } from '../../lib/deviceStatus';
+import { DeviceStateText } from '../../ui/DeviceStateText';
 import type { ResourceRecord } from '../../types/resource';
 import {
   DeviceFieldEditor,
-  loadFleetChoices,
   loadOperatingSystemChoices,
   loadSupervisorChoices,
   loadOlderSupervisorChoices,
-  loadTargetReleaseChoices,
   saveSupervisorTarget,
 } from '../../ui/DeviceFieldEditor';
+import { loadFleetChoices, loadReleaseChoices } from '../../ui/fieldChoices';
 import { queuedOsUpdateMode } from '../../lib/deviceServicePresentation';
 import ConnectionLastConnected, { formatElapsedDuration } from '../../ui/ConnectionLastConnected';
 import dateFormat from 'dateformat';
@@ -76,7 +77,7 @@ const DeviceState: React.FC = () => {
   const state = getDeviceOverallState(record, imageInstalls);
   return (
     <>
-      <span>{state}</span>
+      <DeviceStateText state={state} />
       {state === 'Updating' ? (
         <DeviceUpdateProgress
           activities={getDeviceUpdateActivities({
@@ -99,21 +100,10 @@ const SummaryWidget: React.FC = () => {
     return <Loading />;
   }
 
-  // balenaCloud's device details: one grid of fields, three per row, each a label over its value;
-  // values wrap instead of being cut off.
   return (
     <>
-      <Box
-        sx={{
-          display: 'grid',
-          gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', sm: 'repeat(3, minmax(0, 1fr))' },
-          columnGap: 3,
-          rowGap: 2.5,
-          fontSize: '14px',
-          overflowWrap: 'anywhere',
-        }}
-      >
-        <Field
+      <DetailGrid>
+        <DetailField
           label={
             <>
               Fleet
@@ -136,38 +126,40 @@ const SummaryWidget: React.FC = () => {
           <ReferenceField source='belongs to-application' reference='application'>
             <TextField source='app name' sx={{ fontSize: 'inherit' }} />
           </ReferenceField>
-        </Field>
+        </DetailField>
 
-        <Field label='UUID'>
+        <DetailField label='UUID'>
           <CopyChip title={record.uuid} label={record.uuid.substring(0, 7)} />
-        </Field>
+        </DetailField>
 
-        <Field label='Device Type'>
+        <DetailField label='Device Type'>
           <ReferenceField source='is of-device type' reference='device type' link={false}>
             <TextField source='slug' sx={{ fontSize: 'inherit' }} />
           </ReferenceField>
-        </Field>
+        </DetailField>
 
-        <Field label='Status'>
+        <DetailField label='Status'>
           <DeviceState />
-        </Field>
+        </DetailField>
 
         {/* the state as an icon in the label, since when below */}
-        <Field label={<StatusLabel icon={<HeartbeatStatusIcon record={record} size='small' />}>Heartbeat</StatusLabel>}>
+        <DetailField
+          label={<StatusLabel icon={<HeartbeatStatusIcon record={record} size='small' />}>Heartbeat</StatusLabel>}
+        >
           <StateSince
             state={record['api heartbeat state'] === 'online' ? 'Online' : 'Offline'}
             timestamp={record['changed api heartbeat state on-date']}
           />
-        </Field>
+        </DetailField>
 
-        <Field label={<StatusLabel icon={<VpnStatusIcon record={record} size='small' />}>VPN</StatusLabel>}>
+        <DetailField label={<StatusLabel icon={<VpnStatusIcon record={record} size='small' />}>VPN</StatusLabel>}>
           <ConnectionLastConnected
             connected={record['is connected to vpn'] === true}
             timestamp={record['last vpn event']}
           />
-        </Field>
+        </DetailField>
 
-        <Field
+        <DetailField
           label={
             <>
               Host OS
@@ -191,9 +183,9 @@ const SummaryWidget: React.FC = () => {
           <Box sx={{ flexBasis: '100%', color: 'text.secondary', fontSize: '13px' }}>
             Variant: {formatOsVariant(record['os variant'])}
           </Box>
-        </Field>
+        </DetailField>
 
-        <Field
+        <DetailField
           label={
             <>
               Supervisor
@@ -215,9 +207,9 @@ const SummaryWidget: React.FC = () => {
           }
         >
           <DeviceVersion device={record} kind='supervisor' />
-        </Field>
+        </DetailField>
 
-        <Field
+        <DetailField
           label={
             <>
               Release
@@ -226,33 +218,35 @@ const SummaryWidget: React.FC = () => {
                 title='Target release'
                 currentValue={record[isPinnedOnRelease] as number | null | undefined}
                 emptyLabel='Track fleet target'
-                loadChoices={loadTargetReleaseChoices}
+                loadChoices={(dataProvider, { 'belongs to-application': fleetId }) =>
+                  loadReleaseChoices(dataProvider, fleetId)
+                }
                 iconOnly
               />
             </>
           }
         >
           <DeviceRelease device={record} />
-        </Field>
+        </DetailField>
 
-        <Field label='MAC Addresses'>
+        <DetailField label='MAC Addresses'>
           <AddressChips value={record['mac address']} />
-        </Field>
+        </DetailField>
 
-        <Field label='Local IP Addresses'>
+        <DetailField label='Local IP Addresses'>
           <AddressChips value={record['ip address']} />
-        </Field>
+        </DetailField>
 
-        <Field label='Public IP Addresses'>
+        <DetailField label='Public IP Addresses'>
           {record['public address'] ? <AddressChips value={record['public address']} /> : 'Unavailable'}
-        </Field>
+        </DetailField>
 
         {/* the toggles last, in a row of their own */}
-        <DevicePublicUrl device={record} label={<Label>Public Device URL</Label>} />
+        <DevicePublicUrl device={record} label={<DetailLabel>Public Device URL</DetailLabel>} />
 
-        <DeviceLogControl device={record} label={<Label>Logs</Label>} />
+        <DeviceLogControl device={record} label={<DetailLabel>Logs</DetailLabel>} />
 
-        <Field
+        <DetailField
           wide
           label={
             <>
@@ -270,8 +264,8 @@ const SummaryWidget: React.FC = () => {
           <Box sx={{ whiteSpace: 'pre-wrap', borderLeft: 2, borderColor: 'divider', pl: 2, py: 0.5 }}>
             {record.note || 'No notes'}
           </Box>
-        </Field>
-      </Box>
+        </DetailField>
+      </DetailGrid>
       {downgradeTo && (
         <SupervisorResetDialog
           device={record as React.ComponentProps<typeof SupervisorResetDialog>['device']}
@@ -282,18 +276,6 @@ const SummaryWidget: React.FC = () => {
     </>
   );
 };
-
-// one detail: its label (with an edit pencil where it can be changed) over its value
-const Field: React.FC<React.PropsWithChildren<{ label: React.ReactNode; wide?: boolean }>> = ({
-  label,
-  wide,
-  children,
-}) => (
-  <Box sx={{ minWidth: 0, ...(wide ? { gridColumn: '1 / -1' } : {}) }}>
-    <Label>{label}</Label>
-    <Box sx={{ minHeight: 24, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 0.5 }}>{children}</Box>
-  </Box>
-);
 
 // a label with a state icon after its text
 const StatusLabel: React.FC<React.PropsWithChildren<{ icon: React.ReactNode }>> = ({ icon, children }) => (
@@ -333,20 +315,5 @@ const AddressChips: React.FC<{ value: unknown }> = ({ value }) =>
       ))}
     </>
   ) : null;
-
-const Label = styled('span')(({ theme }) => ({
-  'color': theme.palette.text.secondary,
-  'fontSize': '11px',
-  'fontWeight': 600,
-  'letterSpacing': '0.02em',
-  'display': 'flex',
-  'alignItems': 'center',
-  'height': '24px',
-  'textTransform': 'uppercase',
-  // the edit pencil fits the label's line: labels with and without one are equally high
-  '& .MuiIconButton-root, & .MuiButton-root': { height: 24, minHeight: 0, width: 24, minWidth: 0, padding: 2 },
-  '& svg': { fontSize: 16 },
-  'marginBottom': '2px',
-}));
 
 export default SummaryWidget;

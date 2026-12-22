@@ -9,7 +9,8 @@ import ControlsWidget from './controlsWidget';
 import UsageWidget from './usageWidget';
 import DeviceNetwork from '../../ui/DeviceNetwork';
 import { DeviceConfigVars, DeviceEnvVars, DeviceTags } from './variableTabs';
-import { Panel } from '../../ui/Panel';
+import { DetailTabs, TabCard } from '../../ui/DetailTabs';
+import { Panel, PanelColumn } from '../../ui/Panel';
 import DeviceConnectButton from '../../ui/DeviceConnectButton';
 import { OpenInFull } from '@mui/icons-material';
 import SummaryWidget from './summaryWidget';
@@ -17,11 +18,6 @@ import environment from '../../lib/reactAppEnv';
 import { DeviceLogSelectionProvider } from '../../ui/DeviceLogSelection';
 import { DeviceViewMaximizeProvider, useDeviceViewMaximizeState } from '../../ui/DeviceViewMaximize';
 import { useDocumentTitle } from '../../ui/DocumentTitle';
-
-// full-width card for the content of a non-summary tab
-const TabCard: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <Panel sx={{ margin: '7.5px' }}>{children}</Panel>
-);
 
 export const deviceName = (record?: RaRecord): string | undefined => record?.['device name'] || record?.uuid;
 
@@ -35,10 +31,6 @@ const DashboardLayout: React.FC = () => {
   // collapsed. A maximized panel fills the window; everything else is hidden, but stays mounted
   const columnSx = {
     'margin': '7.5px',
-    'minWidth': 0,
-    'display': 'flex',
-    'flexDirection': 'column',
-    'gap': '15px',
     '& > [data-panel-open="true"]:last-child': { flexGrow: 1 },
     ...(maximized && {
       '&&:not(:has(> [data-panel-maximized="true"])), && > :not([data-panel-maximized="true"])': { display: 'none' },
@@ -52,23 +44,7 @@ const DashboardLayout: React.FC = () => {
   return (
     <DeviceLogSelectionProvider key={record.id} deviceId={record.id}>
       <DeviceViewMaximizeProvider value={maximizeValue}>
-        {/* Tabs for the whole device view (routed like before: .../show, .../show/1, ...). Summary is
-          the full dashboard; the other tabs show only their list, full width. */}
-        <TabbedShowLayout
-          sx={{
-            'p': 0,
-            '& > .MuiTabs-root, & .RaTabbedShowLayout-tabs': {
-              mx: '7.5px',
-              px: '15px',
-              backgroundColor: 'background.paper',
-              borderRadius: '4px',
-              boxShadow: 1,
-            },
-            '& .RaTabbedShowLayout-content': { p: 0 },
-            // react-admin's empty label above a tab's content would move it down a little
-            '& .RaTab-row > .RaLabeled-label': { display: 'none' },
-          }}
-        >
+        <DetailTabs>
           <TabbedShowLayout.Tab label='Summary'>
             <Box
               ref={summaryRef}
@@ -78,14 +54,14 @@ const DashboardLayout: React.FC = () => {
                 flexWrap: 'wrap',
               }}
             >
-              <Box sx={{ ...columnSx, flex: '2 1 600px' }}>
+              <PanelColumn sx={{ ...columnSx, flex: '2 1 600px' }}>
                 <ControlsWidget>
                   <SummaryWidget />
                 </ControlsWidget>
                 <DeviceServices device={record} showLogSelection />
-              </Box>
+              </PanelColumn>
 
-              <Box sx={{ ...columnSx, flex: '3 1 550px' }}>
+              <PanelColumn sx={{ ...columnSx, flex: '3 1 550px' }}>
                 <Panel>
                   <UsageWidget />
                 </Panel>
@@ -134,7 +110,7 @@ const DashboardLayout: React.FC = () => {
                 ) : (
                   <DeviceConnect />
                 )}
-              </Box>
+              </PanelColumn>
             </Box>
           </TabbedShowLayout.Tab>
           <TabbedShowLayout.Tab label='Config Vars'>
@@ -152,7 +128,7 @@ const DashboardLayout: React.FC = () => {
               <DeviceTags />
             </TabCard>
           </TabbedShowLayout.Tab>
-        </TabbedShowLayout>
+        </DetailTabs>
       </DeviceViewMaximizeProvider>
     </DeviceLogSelectionProvider>
   );

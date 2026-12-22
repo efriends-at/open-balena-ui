@@ -40,7 +40,7 @@ export const DeleteFleetButton: React.FC<DeleteFleetButtonProps> = ({
         await deleteFleet(record);
       }
       notify('Fleet(s) successfully deleted', { type: 'success' });
-      redirect(redirectTo);
+      redirect(redirectTo, 'application');
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Unknown error';
       notify(`Failed to delete fleet(s): ${message}`, { type: 'error' });

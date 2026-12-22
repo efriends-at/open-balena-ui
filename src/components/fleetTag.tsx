@@ -70,7 +70,7 @@ export const FleetTagList: React.FC = () => {
 };
 
 // Shared by the create page and the create popup of the list.
-const FleetTagCreateForm: React.FC<Omit<SimpleFormProps, 'children'>> = (props) => {
+export const FleetTagCreateForm: React.FC<Omit<SimpleFormProps, 'children'>> = (props) => {
   const unique = useUnique();
   return (
     <SimpleForm {...props}>
@@ -117,7 +117,7 @@ export const FleetTagCreate: React.FC = () => (
 );
 
 // Shared by the edit page and the edit popup of the list.
-const FleetTagEditForm: React.FC<Omit<SimpleFormProps, 'children'>> = (props) => (
+export const FleetTagEditForm: React.FC<Omit<SimpleFormProps, 'children'>> = (props) => (
   <SimpleForm {...props}>
     <ReferenceInput
       source='application'

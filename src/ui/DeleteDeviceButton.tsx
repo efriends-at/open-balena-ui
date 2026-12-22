@@ -1,14 +1,16 @@
 import DeleteIcon from '@mui/icons-material/Delete';
 import { Button, ButtonProps, Tooltip } from '@mui/material';
 import React, { useState } from 'react';
-import { Identifier, useNotify, useRecordContext, useUnselectAll, useRefresh } from 'react-admin';
+import { Identifier, useNotify, useRecordContext, useRefresh } from 'react-admin';
 import { useDeleteDevice, useDeleteDeviceBulk } from '../lib/device';
 import { ConfirmationDialog } from './ConfirmationDialog';
 
 export interface DeleteDeviceButtonProps {
   /** disabled without a selection (list toolbars) */
   disabled?: boolean;
+  /** delete these devices; without it: the surrounding record */
   selectedIds?: Identifier[];
+  onDeleted?: () => void;
   variant?: ButtonProps['variant'];
   size?: ButtonProps['size'];
   sx?: ButtonProps['sx'];
@@ -19,6 +21,7 @@ export interface DeleteDeviceButtonProps {
 export const DeleteDeviceButton: React.FC<DeleteDeviceButtonProps> = ({
   disabled: disabledProp = false,
   selectedIds,
+  onDeleted,
   variant = 'contained',
   size,
   sx,
@@ -28,19 +31,16 @@ export const DeleteDeviceButton: React.FC<DeleteDeviceButtonProps> = ({
   const [open, setOpen] = useState(false);
   const notify = useNotify();
   const refresh = useRefresh();
-  const unselectAll = useUnselectAll('device');
   const deleteDevice = useDeleteDevice();
   const deleteDeviceBulk = useDeleteDeviceBulk();
   const record = useRecordContext<Record<string, unknown>>();
 
   const handleSubmit = async () => {
     try {
-      if (selectedIds?.length) {
-        await deleteDeviceBulk(selectedIds);
-        unselectAll();
-      } else {
-        await deleteDevice(record);
-      }
+      // never fall back to the record without a selection: around a list it can be another resource's
+      if (selectedIds) await deleteDeviceBulk(selectedIds);
+      else await deleteDevice(record);
+      onDeleted?.();
       notify('Device(s) successfully deleted', { type: 'success' });
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Unknown error';

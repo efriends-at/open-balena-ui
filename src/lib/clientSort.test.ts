@@ -93,3 +93,26 @@ test('listClientSorted sorts by a field of the referenced record, empty values l
     );
   }
 });
+
+test('listClientSorted sorts by the number of related records with a value', async () => {
+  const dp = provider({
+    application: [{ id: 1 }, { id: 2 }, { id: 3 }],
+    device: [
+      { id: 10, fleet: 1, state: 'offline' },
+      { id: 11, fleet: 1, state: 'offline' },
+      { id: 12, fleet: 1, state: 'online' },
+      { id: 13, fleet: 3, state: 'online' },
+      { id: 14, fleet: 3, state: 'online' },
+    ],
+  });
+  const field = countSort('device', 'fleet', { field: 'state', value: 'online' });
+  const { data } = await listClientSorted(dp, 'application', parseClientSort(field)!, {
+    pagination: { page: 1, perPage: 10 },
+    sort: { field, order: 'DESC' },
+    filter: {},
+  });
+  assert.deepEqual(
+    data.map((row) => row.id),
+    [3, 1, 2],
+  );
+});

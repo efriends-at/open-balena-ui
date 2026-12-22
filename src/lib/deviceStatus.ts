@@ -9,6 +9,33 @@ const normalizeStatus = (value: unknown): string =>
     .trim()
     .toLowerCase();
 
+/**
+ * balenaCloud's device status values ("overall status") with their colors; openBalena never reports
+ * "inactive". The only place for these colors: fixed values, readable as text on light and dark cards.
+ */
+export const deviceOverallStatuses = [
+  { value: 'operational', label: 'Operational', color: '#1E8E3E' },
+  { value: 'reduced-functionality', label: 'Reduced functionality', color: '#D9660A' },
+  { value: 'configuring', label: 'Configuring', color: '#00838F' },
+  { value: 'updating', label: 'Updating', color: '#1A73E8' },
+  { value: 'disconnected', label: 'Disconnected', color: '#D93025' },
+  { value: 'post-provisioning', label: 'Post-provisioning', color: '#8E5BD0' },
+] as const;
+
+const FAILED_COLOR = '#D93025';
+const UNKNOWN_COLOR = '#6B7785';
+
+export type DeviceOverallStatus = (typeof deviceOverallStatuses)[number];
+
+/** Color of a state as getDeviceOverallState names it, e.g. 'Reduced functionality', 'Update failed'. */
+export const deviceStateColor = (state: string): string => {
+  const value = normalizeStatus(state).replace(/ /g, '-');
+  return (
+    deviceOverallStatuses.find((status) => status.value === value)?.color ??
+    (value.endsWith('failed') ? FAILED_COLOR : UNKNOWN_COLOR)
+  );
+};
+
 export const deviceOnlineStatusField = versions.field(
   'deviceOnlineStatus',
   environment.REACT_APP_OPEN_BALENA_API_VERSION,

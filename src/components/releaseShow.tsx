@@ -467,7 +467,7 @@ const ReleaseDetails: React.FC = () => {
         <ChevronRightIcon fontSize='small' color='disabled' />
         {fleetId != null && (
           <>
-            <Link to={`/application/${fleetId}`}>{String(fleet?.['app name'] ?? fleetId)}</Link>
+            <Link to={`/application/${fleetId}/show`}>{String(fleet?.['app name'] ?? fleetId)}</Link>
             <ChevronRightIcon fontSize='small' color='disabled' />
           </>
         )}

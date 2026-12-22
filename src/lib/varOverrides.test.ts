@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { buildODataFilter } from '../dataProvider/odataDataProvider';
 import {
-  countOverrides,
   deleteOverrideMessage,
   deleteOverrides,
   deleteOverridesMessage,
@@ -10,6 +9,7 @@ import {
   fleetResource,
   hasServiceColumn,
   loadOverrides,
+  overrideCountsByName,
   overrideSources,
   type OverridesDataProvider,
 } from './varOverrides';
@@ -70,9 +70,9 @@ test('env overrides include device and device+service variables of the fleet', (
 });
 
 test('counts overrides across device and service variables', async () => {
-  assert.equal(await countOverrides(fakeProvider(), 'env', 19, 'SERIAL'), 3);
-  assert.equal(await countOverrides(fakeProvider(), 'env', 19, 'NOPE'), 0);
-  assert.equal(await countOverrides(fakeProvider(), 'config', 19, 'BALENA_HOST_CONFIG_gpu_mem'), 1);
+  assert.equal((await overrideCountsByName(fakeProvider(), 'env', 19)).get('SERIAL'), 3);
+  assert.equal((await overrideCountsByName(fakeProvider(), 'env', 19)).get('NOPE'), undefined);
+  assert.equal((await overrideCountsByName(fakeProvider(), 'config', 19)).get('BALENA_HOST_CONFIG_gpu_mem'), 1);
 });
 
 test('loads overrides with device and service names, sorted by device', async () => {
@@ -115,7 +115,7 @@ test('tag overrides are device tags with the fleet tag key', async () => {
     buildODataFilter(overrideSources('tag')[0].filter(19, 'public-url')),
     "(tag_key eq 'public-url' and device/any(x:x/belongs_to__application eq 19))",
   );
-  assert.equal(await countOverrides(fakeProvider(), 'tag', 19, 'public-url'), 1);
+  assert.equal((await overrideCountsByName(fakeProvider(), 'tag', 19)).get('public-url'), 1);
   const rows = await loadOverrides(fakeProvider(), 'tag', 19, 'public-url');
   assert.deepEqual(
     rows.map((r) => [r.deviceName, r.name, r.value, r.serviceName]),
@@ -138,7 +138,7 @@ test('service variable overrides: device variables (all services) and device ser
     buildODataFilter(sources[1].filter(19, 'SERIAL', 60)),
     "(name eq 'SERIAL' and service_install/any(x:x/installs__service eq 60))",
   );
-  assert.equal(await countOverrides(fakeProvider(), 'service', 19, 'SERIAL', 60), 3);
+  assert.equal((await overrideCountsByName(fakeProvider(), 'service', 19, 60)).get('SERIAL'), 3);
   const rows = await loadOverrides(fakeProvider(), 'service', 19, 'SERIAL', 60);
   assert.deepEqual(
     rows.map((r) => [r.deviceName, r.serviceName, r.value]),

@@ -9,7 +9,6 @@ import {
   useGetManyReference,
   useGetOne,
 } from 'react-admin';
-import { RowEditButton } from '../../ui/RowActions';
 import { List, PageEmpty, PageLoading } from '../../ui/emptyAwareList';
 import AddIcon from '@mui/icons-material/Add';
 import DevicesIcon from '@mui/icons-material/Devices';
@@ -198,8 +197,6 @@ export const FleetCards: React.FC = () => (
                         >
                           <AddIcon />
                         </Button>
-
-                        <RowEditButton record={record} style={{ minWidth: '0' }} />
 
                         <EnvVarButton
                           resource='application'

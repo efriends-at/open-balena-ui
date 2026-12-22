@@ -61,6 +61,18 @@ const headingSx = {
   boxSizing: 'border-box',
 } as const;
 
+/** Panels one below the other, with the app's space between them. */
+export const PanelColumn: React.FC<{ sx?: SxProps<Theme>; children?: React.ReactNode }> = ({ sx, children }) => (
+  <Box
+    sx={[
+      { display: 'flex', flexDirection: 'column', gap: '15px', minWidth: 0 },
+      ...(Array.isArray(sx) ? sx : sx ? [sx] : []),
+    ]}
+  >
+    {children}
+  </Box>
+);
+
 /** The app's panel: a card with an optional header (icon, title, actions, collapse, maximize). */
 export const Panel: React.FC<PanelProps> = ({
   title,
