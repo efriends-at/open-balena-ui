@@ -11,6 +11,7 @@ import {
   useRefresh,
   useResourceContext,
 } from 'react-admin';
+import { useWatch } from 'react-hook-form';
 import { Button } from '@mui/material';
 import { Dialog, DialogTitle } from './AppDialog';
 import AddIcon from '@mui/icons-material/Add';
@@ -23,12 +24,25 @@ import EditIcon from '@mui/icons-material/Edit';
 
 type Transform = (data: any) => any | Promise<any>;
 
-const DialogToolbar: React.FC<{ onClose: () => void }> = ({ onClose }) => (
+type ResourceOf = (data: Record<string, unknown>) => string;
+
+/** Reports the resource that the form's current values belong to. */
+const WatchResource: React.FC<{ resourceOf: ResourceOf; onChange: (resource: string) => void }> = ({
+  resourceOf,
+  onChange,
+}) => {
+  const resource = resourceOf(useWatch());
+  React.useEffect(() => onChange(resource), [resource, onChange]);
+  return null;
+};
+
+const DialogToolbar: React.FC<React.PropsWithChildren<{ onClose: () => void }>> = ({ onClose, children }) => (
   <Toolbar sx={{ justifyContent: 'flex-end', gap: 1, background: 'none' }}>
     <Button variant='outlined' onClick={onClose}>
       Close
     </Button>
     <SaveButton />
+    {children}
   </Toolbar>
 );
 
@@ -51,8 +65,10 @@ const FormDialog: React.FC<{
   </Dialog>
 );
 
-const withDialogToolbar = (form: React.ReactElement, onClose: () => void) =>
-  React.cloneElement(form as React.ReactElement<any>, { toolbar: <DialogToolbar onClose={onClose} /> });
+const withDialogToolbar = (form: React.ReactElement, onClose: () => void, children?: React.ReactNode) =>
+  React.cloneElement(form as React.ReactElement<any>, {
+    toolbar: <DialogToolbar onClose={onClose}>{children}</DialogToolbar>,
+  });
 
 const useAfterSave = (close: () => void, message: string, onSaved?: (data: any) => unknown) => {
   const notify = useNotify();
@@ -66,8 +82,11 @@ const useAfterSave = (close: () => void, message: string, onSaved?: (data: any) 
 };
 
 export const CreateDialogButton: React.FC<{
-  /** defaults to the surrounding resource (e.g. the embedded list's resource) */
-  resource?: string;
+  /**
+   * defaults to the surrounding resource (e.g. the embedded list's resource); a function if it depends
+   * on what is entered in the form
+   */
+  resource?: string | ResourceOf;
   /** prefilled values, e.g. { device: 3 } */
   record?: Record<string, unknown>;
   title: string;
@@ -81,9 +100,11 @@ export const CreateDialogButton: React.FC<{
   variant?: 'text' | 'outlined' | 'contained';
 }> = ({ resource, record, title, form, transform, onSaved, label = 'Create', icon, variant = 'text' }) => {
   const contextResource = useResourceContext();
+  const [enteredResource, setEnteredResource] = React.useState<string>();
   const [open, setOpen] = React.useState(false);
   const close = () => setOpen(false);
   const onSuccess = useAfterSave(close, 'Element created', onSaved);
+  const resourceOf = typeof resource === 'function' ? resource : undefined;
   return (
     <>
       <Button
@@ -100,13 +121,21 @@ export const CreateDialogButton: React.FC<{
       <FormDialog open={open} onClose={close} title={title}>
         {open ? (
           <CreateBase
-            resource={resource ?? contextResource}
+            resource={
+              typeof resource === 'function'
+                ? (enteredResource ?? resource(record ?? {}))
+                : (resource ?? contextResource)
+            }
             record={record}
             redirect={false}
             transform={transform}
             mutationOptions={{ onSuccess }}
           >
-            {withDialogToolbar(form, close)}
+            {withDialogToolbar(
+              form,
+              close,
+              resourceOf && <WatchResource resourceOf={resourceOf} onChange={setEnteredResource} />,
+            )}
           </CreateBase>
         ) : null}
       </FormDialog>

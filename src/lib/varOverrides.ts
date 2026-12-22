@@ -24,6 +24,9 @@ export const fleetResource = (kind: FleetVarKind): { resource: string; nameField
 /** Whether overrides of this kind can be limited to one service (the dialog shows a service column). */
 export const hasServiceColumn = (kind: FleetVarKind) => kind === 'env' || kind === 'service';
 
+/** Shown for variables that are not limited to one service. */
+export const ALL_SERVICES = 'All services';
+
 export interface VarOverride {
   /** `${resource}:${id}` - unique across the merged resources */
   key: string;
@@ -34,6 +37,7 @@ export interface VarOverride {
   deviceUuid: string;
   /** null = all services (device-wide override) */
   serviceName: string | null;
+  serviceId?: number;
   name: string;
   value: string;
 }
@@ -162,6 +166,7 @@ export const loadOverrides = async (
     if (!rows.length) continue;
 
     let deviceOf: (row: any) => number | undefined = (row) => refId(row.device);
+    let serviceIdOf: (row: any) => number | undefined = () => undefined;
     let serviceOf: (row: any) => string | null = () => null;
     if (source.perService) {
       const installs = await getManyById(
@@ -175,10 +180,8 @@ export const loadOverrides = async (
         [...installs.values()].map((si) => refId(si['installs-service'])).filter((id): id is number => id != null),
       );
       deviceOf = (row) => refId(installs.get(refId(row['service install']) ?? -1)?.device);
-      serviceOf = (row) => {
-        const si = installs.get(refId(row['service install']) ?? -1);
-        return services.get(refId(si?.['installs-service']) ?? -1)?.['service name'] ?? null;
-      };
+      serviceIdOf = (row) => refId(installs.get(refId(row['service install']) ?? -1)?.['installs-service']);
+      serviceOf = (row) => services.get(serviceIdOf(row) ?? -1)?.['service name'] ?? null;
     }
 
     const devices = await getManyById(
@@ -197,6 +200,7 @@ export const loadOverrides = async (
         deviceName: device?.['device name'] ?? '',
         deviceUuid: device?.uuid ?? '',
         serviceName: serviceOf(row),
+        serviceId: serviceIdOf(row),
         name: row[source.nameField],
         value: row.value ?? '',
       });
@@ -248,7 +252,10 @@ export const deleteOverridesMessage = (count: number, kind: FleetVarKind): strin
   `Delete the ${count} selected device ${kind === 'tag' ? 'tag' : 'value'}${count === 1 ? '' : 's'}? ${afterDelete(kind, count)}`;
 
 /** Text of the delete confirmation for one override. */
-export const deleteOverrideMessage = (override: VarOverride, kind: FleetVarKind): string => {
+export const deleteOverrideMessage = (
+  override: Pick<VarOverride, 'name' | 'value' | 'deviceId' | 'deviceName' | 'serviceName'>,
+  kind: FleetVarKind,
+): string => {
   const what = kind === 'tag' ? 'tag' : 'variable';
   const device = override.deviceName || `#${override.deviceId}`;
   const scope = hasServiceColumn(kind)
@@ -258,40 +265,6 @@ export const deleteOverrideMessage = (override: VarOverride, kind: FleetVarKind)
     : '';
   return `Delete the ${what} ${override.name} = "${override.value}" on device ${device}${scope}? ${afterDelete(kind, 1)}`;
 };
-
-export interface OverrideScope {
-  kind: FleetVarKind;
-  fleetId: number;
-  /** undefined: of every variable */
-  name?: string;
-  serviceId?: number;
-}
-
-/** An override as a list row; the field names are what the list shows, filters and exports. */
-export interface OverrideRow {
-  /** the override's key */
-  'id': string;
-  'device name': string;
-  'device uuid': string;
-  'service name': string;
-  'name': string;
-  'value': string;
-  'override': VarOverride;
-}
-
-export const loadOverrideRows = async (
-  dp: OverridesDataProvider,
-  { kind, fleetId, name, serviceId }: OverrideScope,
-): Promise<OverrideRow[]> =>
-  (await loadOverrides(dp, kind, fleetId, name, serviceId)).map((override) => ({
-    'id': override.key,
-    'device name': override.deviceName || `#${override.deviceId}`,
-    'device uuid': override.deviceUuid,
-    'service name': override.serviceName ?? 'All services',
-    'name': override.name,
-    'value': override.value,
-    override,
-  }));
 
 /** Number of device overrides per variable name in fleet `fleetId` (and service `serviceId`), in one pass. */
 export const overrideCountsByName = async (

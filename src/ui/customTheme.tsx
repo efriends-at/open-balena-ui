@@ -326,7 +326,7 @@ const createCustomTheme = (mode: PaletteMode) => {
 
             .MuiToolbar-root {
               align-items: center !important;
-              padding: 0 4px !important;
+              padding: 0 0 0 4px !important;
               min-height: 0 !important;
               gap: 8px;
             }
@@ -613,6 +613,8 @@ const createCustomTheme = (mode: PaletteMode) => {
         },
       },
 
+      // the placeholder of an input that is loading: the margin of react-admin's inputs, so nothing moves
+      RaLoadingInput: { defaultProps: { margin: 'dense' } },
       MuiTextField: {
         defaultProps: {
           color: 'primary',

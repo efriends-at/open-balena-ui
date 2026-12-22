@@ -3,7 +3,6 @@ import {
   AutocompleteInput,
   Create,
   Edit,
-  FunctionField,
   ReferenceField,
   ReferenceInput,
   SearchInput,
@@ -18,11 +17,10 @@ import { Datagrid } from '../ui/emptyAwareList';
 import List from '../ui/AppList';
 import type { SimpleFormProps } from 'react-admin';
 import type { ListProps } from 'react-admin';
-import CopyChip from '../ui/CopyChip';
+import { deviceValueColumns } from '../ui/DeviceValueColumns';
 import Row from '../ui/Row';
 import { useReturnTo } from '../ui/returnTo';
 import { DialogListActions, EditDialogButton } from '../ui/FormDialog';
-import DeviceVarsWithFleet from '../ui/DeviceVarsWithFleet';
 
 const searchFilters = [<SearchInput key='search' source='#tag key,value,device/device name@ilike' alwaysOn />];
 
@@ -42,16 +40,7 @@ export const DeviceTagList = () => {
           <TextField source='device name' />
         </ReferenceField>
 
-        <FunctionField
-          label='Value'
-          source='value'
-          render={(record: { value?: string }) => {
-            const value = record.value ?? '';
-            const truncated = value.length > 40 ? `${value.slice(0, 40)}...` : value;
-
-            return <CopyChip title={value} label={truncated} />;
-          }}
-        />
+        {deviceValueColumns('tag')}
 
         <Toolbar>
           <EditDialogButton title='Edit Device Tag' form={<DeviceTagForm />} />
@@ -61,16 +50,6 @@ export const DeviceTagList = () => {
     </List>
   );
 };
-
-/** Tab of the device page: the device's own records plus the fleet's, with "Override". */
-export const DeviceTagsOfDevice: React.FC = () => (
-  <DeviceVarsWithFleet
-    kind='tag'
-    form={<DeviceTagForm />}
-    createTitle='Create Device Tag'
-    editTitle='Edit Device Tag'
-  />
-);
 
 // Shared by the create/edit pages and the popups on the device page.
 export const DeviceTagForm: React.FC<Omit<SimpleFormProps, 'children'>> = (props) => (

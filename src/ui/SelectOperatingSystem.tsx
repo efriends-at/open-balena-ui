@@ -83,11 +83,8 @@ export const SelectOperatingSystem: React.FC<SelectOperatingSystemProps> = (prop
     void fetchOperatingSystems();
   }, [dataProvider, record]);
 
-  if (isLoading) {
-    return null;
-  }
-
-  return <SelectInput choices={availableOperatingSystems} {...props} />;
+  // while loading: a disabled field in the same place
+  return <SelectInput choices={availableOperatingSystems} isPending={isLoading} {...props} />;
 };
 
 export default SelectOperatingSystem;

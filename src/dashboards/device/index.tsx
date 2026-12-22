@@ -1,12 +1,15 @@
 import * as React from 'react';
-import { Loading, Show, useGetList, useGetOne } from 'react-admin';
+import { Loading, Show, useGetList, useGetOne, useRecordContext } from 'react-admin';
 import { Navigate, useParams } from 'react-router-dom';
-import DashboardLayout from './dashboardLayout';
+import DashboardLayout, { deviceName } from './dashboardLayout';
 import { DeviceRefreshProvider } from '../../ui/DeviceRefreshContext';
 
 // Canonical device URL, the balena convention (`balena devices`): /devices/<uuid>/summary[/<tab>].
 export const deviceUrl = (uuid: string, tab?: string): string =>
   `/devices/${encodeURIComponent(uuid)}/summary${tab ? `/${tab}` : ''}`;
+
+// top bar title on every tab
+const DeviceTitle: React.FC = () => <>{['Device', deviceName(useRecordContext())].filter(Boolean).join(' ')}</>;
 
 const DeviceView: React.FC<{ id: string | number }> = ({ id }) => (
   <DeviceRefreshProvider key={id} deviceId={String(id)}>
@@ -14,7 +17,7 @@ const DeviceView: React.FC<{ id: string | number }> = ({ id }) => (
       resource='device'
       id={id}
       component='div'
-      title='Device Dashboard'
+      title={<DeviceTitle />}
       actions={false}
       queryOptions={{ refetchInterval: false, refetchOnMount: false }}
     >

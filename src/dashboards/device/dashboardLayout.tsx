@@ -1,17 +1,14 @@
 import { Box, useTheme } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import React from 'react';
-import { TabbedShowLayout, Title, useRecordContext } from 'react-admin';
+import { TabbedShowLayout, useRecordContext, type RaRecord } from 'react-admin';
 import DeviceConnect from '../../ui/DeviceConnect';
 import DeviceLogs from '../../ui/DeviceLogs';
 import DeviceServices from '../../ui/DeviceServices';
 import ControlsWidget from './controlsWidget';
 import UsageWidget from './usageWidget';
 import DeviceNetwork from '../../ui/DeviceNetwork';
-import { DeviceConfigVarsOfDevice } from '../../components/deviceConfigVar';
-import { DeviceEnvVarsOfDevice } from '../../components/deviceEnvVar';
-import { DeviceServiceVarsOfDevice } from '../../components/deviceServiceVar';
-import { DeviceTagsOfDevice } from '../../components/deviceTag';
+import { DeviceConfigVars, DeviceEnvVars, DeviceTags } from './variableTabs';
 import { Panel } from '../../ui/Panel';
 import DeviceConnectButton from '../../ui/DeviceConnectButton';
 import { OpenInFull } from '@mui/icons-material';
@@ -26,12 +23,14 @@ const TabCard: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <Panel sx={{ margin: '7.5px' }}>{children}</Panel>
 );
 
+export const deviceName = (record?: RaRecord): string | undefined => record?.['device name'] || record?.uuid;
+
 const DashboardLayout: React.FC = () => {
   const record = useRecordContext();
   const theme = useTheme();
   const summaryRef = React.useRef<HTMLDivElement>(null);
   const { value: maximizeValue, maximized } = useDeviceViewMaximizeState(summaryRef);
-  useDocumentTitle((record?.['device name'] as string | undefined) || (record?.uuid as string | undefined));
+  useDocumentTitle(deviceName(record));
   // the two summary columns end flush at the bottom: their last panel takes up the remaining height, unless it is
   // collapsed. A maximized panel fills the window; everything else is hidden, but stays mounted
   const columnSx = {
@@ -53,7 +52,6 @@ const DashboardLayout: React.FC = () => {
   return (
     <DeviceLogSelectionProvider key={record.id} deviceId={record.id}>
       <DeviceViewMaximizeProvider value={maximizeValue}>
-        <Title title='/' />
         {/* Tabs for the whole device view (routed like before: .../show, .../show/1, ...). Summary is
           the full dashboard; the other tabs show only their list, full width. */}
         <TabbedShowLayout
@@ -67,6 +65,8 @@ const DashboardLayout: React.FC = () => {
               boxShadow: 1,
             },
             '& .RaTabbedShowLayout-content': { p: 0 },
+            // react-admin's empty label above a tab's content would move it down a little
+            '& .RaTab-row > .RaLabeled-label': { display: 'none' },
           }}
         >
           <TabbedShowLayout.Tab label='Summary'>
@@ -79,14 +79,10 @@ const DashboardLayout: React.FC = () => {
               }}
             >
               <Box sx={{ ...columnSx, flex: '2 1 600px' }}>
-                <Panel>
-                  <ControlsWidget />
+                <ControlsWidget>
                   <SummaryWidget />
-                </Panel>
-
-                <Panel>
-                  <DeviceServices device={record} showLogSelection />
-                </Panel>
+                </ControlsWidget>
+                <DeviceServices device={record} showLogSelection />
               </Box>
 
               <Box sx={{ ...columnSx, flex: '3 1 550px' }}>
@@ -143,22 +139,17 @@ const DashboardLayout: React.FC = () => {
           </TabbedShowLayout.Tab>
           <TabbedShowLayout.Tab label='Config Vars'>
             <TabCard>
-              <DeviceConfigVarsOfDevice />
+              <DeviceConfigVars />
             </TabCard>
           </TabbedShowLayout.Tab>
           <TabbedShowLayout.Tab label='Env Vars'>
             <TabCard>
-              <DeviceEnvVarsOfDevice />
-            </TabCard>
-          </TabbedShowLayout.Tab>
-          <TabbedShowLayout.Tab label='Service Vars'>
-            <TabCard>
-              <DeviceServiceVarsOfDevice />
+              <DeviceEnvVars />
             </TabCard>
           </TabbedShowLayout.Tab>
           <TabbedShowLayout.Tab label='Tags'>
             <TabCard>
-              <DeviceTagsOfDevice />
+              <DeviceTags />
             </TabCard>
           </TabbedShowLayout.Tab>
         </TabbedShowLayout>

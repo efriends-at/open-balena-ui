@@ -1,5 +1,5 @@
 import CopyChip from '../../ui/CopyChip';
-import { ReferenceField, TextField, Title, Loading, useRecordContext } from 'react-admin';
+import { ReferenceField, TextField, Loading, useRecordContext } from 'react-admin';
 import { styled, Alert, Box, Tooltip } from '@mui/material';
 import { NOT_REPORTED } from '../../lib/deviceVersionDisplay';
 import DeviceRelease from '../../ui/DeviceRelease';
@@ -103,7 +103,6 @@ const SummaryWidget: React.FC = () => {
   // values wrap instead of being cut off.
   return (
     <>
-      <Title title='Summary' />
       <Box
         sx={{
           display: 'grid',

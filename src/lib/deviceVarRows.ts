@@ -1,110 +1,60 @@
 // Rows of a device's variables / tags view: the device's own records plus the fleet records it
 // inherits (like balenaCloud's device variables page). A device record overrides the fleet record
-// with the same name (tags: same tag key; service variables: same name and service), so inherited
-// rows are only fleet records without a device value, and device rows carry the fleet value they
-// replace.
+// with the same name (tags: same tag key), so inherited rows are only fleet records without a device
+// value, and device rows also carry the fleet value they replace.
+//
+// Environment variables apply to all services or to one: both are in one list, matched by service
+// and name (a variable of one service also overrides the fleet's variable for all services).
 
 import { getAll } from './clientSort';
+import { fleetValueLookup } from './fleetValues';
 import { listPath } from './deviceListLink';
 import { GENERIC_FILTER, type Condition } from './genericFilter';
-import { fleetResource, getManyById, refId, type FleetVarKind, type OverridesDataProvider } from './varOverrides';
+import {
+  ALL_SERVICES,
+  fleetResource,
+  getManyById,
+  refId,
+  type FleetVarKind,
+  type OverridesDataProvider,
+} from './varOverrides';
+
+/** The lists of the device page; 'env' includes the variables of single services. */
+export type DeviceVarKind = Exclude<FleetVarKind, 'service'>;
+
+/** What the row's buttons and links act on (an object: neither shown, filtered nor exported). */
+interface RowRef {
+  /** 'service': a variable of one service */
+  kind: FleetVarKind;
+  /** the row's own record; for inherited rows the fleet's */
+  resource: string;
+  id: number;
+  /** the device's install of the row's service */
+  serviceInstallId?: number;
+  /** kind of the fleet record this device value overrides */
+  overrides?: FleetVarKind;
+}
 
 /**
  * The field names are what the list shows, filters and exports ("Service name", "Fleet value", ...),
  * so they are written like the API's fields.
  */
 export interface DeviceVarRow {
-  /** own records keep their id, so that edit, delete and selection act on them; inherited: 'fleet:<id>' */
-  'id': number | string;
+  /** `<resource>:<id>` of the record: unique across the merged resources */
+  'id': string;
   'name': string;
-  'value': string;
+  /** undefined: inherited from the fleet */
+  'device value'?: string;
+  /** undefined: the fleet has no such variable */
+  'fleet value'?: string;
   /** 'device' = own value (editable), 'fleet' = inherited from the fleet (can be overridden) */
   'source': 'device' | 'fleet';
-  /** device rows only: the fleet value this device value overrides (undefined = no fleet value) */
-  'fleet value'?: string;
-  /** service variables only */
+  /** environment variables only */
   'service name'?: string;
-  /** service variables only: the service and the device's install of it */
-  'ref'?: { serviceId?: number; serviceInstallId?: number };
+  'ref': RowRef;
 }
 
 type VarRecord = Record<string, any>;
-
-interface Item extends Pick<DeviceVarRow, 'name' | 'value' | 'service name' | 'ref'> {
-  key: string;
-  id: number;
-}
-
-const mergeItems = (deviceItems: Item[], fleetItems: Item[]): DeviceVarRow[] => {
-  const fleetByKey = new Map(fleetItems.map((item) => [item.key, item]));
-  const own = new Set(deviceItems.map((item) => item.key));
-  const rows: DeviceVarRow[] = [
-    ...deviceItems.map(({ key, ...item }) => {
-      const fleet = fleetByKey.get(key);
-      return { ...item, source: 'device' as const, ...(fleet ? { 'fleet value': fleet.value } : {}) };
-    }),
-    ...fleetItems
-      .filter((item) => !own.has(item.key))
-      .map(({ key, ...item }) => ({ ...item, id: `fleet:${item.id}`, source: 'fleet' as const })),
-  ];
-  return rows.sort(
-    (a, b) => (a['service name'] ?? '').localeCompare(b['service name'] ?? '') || a.name.localeCompare(b.name),
-  );
-};
-
-/** Env / config variables (nameField 'name') and tags (nameField 'tag key'). */
-export const mergeDeviceAndFleetVars = (
-  deviceVars: VarRecord[],
-  fleetVars: VarRecord[],
-  nameField = 'name',
-): DeviceVarRow[] => {
-  const toItem = (v: VarRecord): Item => ({
-    key: String(v[nameField]),
-    id: Number(v.id),
-    name: String(v[nameField] ?? ''),
-    value: v.value ?? '',
-  });
-  return mergeItems(deviceVars.map(toItem), fleetVars.map(toItem));
-};
-
-/**
- * Service variables of one device: its device service environment variables plus the fleet's
- * service environment variables of the services installed on the device. Matched by service and
- * name. `serviceInstalls` are the device's service installs, `services` their services.
- */
-export const mergeDeviceAndServiceVars = (
-  deviceServiceVars: VarRecord[],
-  serviceVars: VarRecord[],
-  serviceInstalls: VarRecord[],
-  services: VarRecord[],
-): DeviceVarRow[] => {
-  const serviceName = new Map(services.map((s) => [Number(s.id), String(s['service name'] ?? '')]));
-  const serviceOfInstall = new Map<number, number>();
-  const installOfService = new Map<number, number>();
-  for (const si of serviceInstalls) {
-    const serviceId = refId(si['installs-service']);
-    if (serviceId == null) continue;
-    serviceOfInstall.set(Number(si.id), serviceId);
-    installOfService.set(serviceId, Number(si.id));
-  }
-  const item = (v: VarRecord, serviceId: number | undefined, installId: number | undefined): Item => ({
-    'key': `${serviceId ?? '?'}:${v.name}`,
-    'id': Number(v.id),
-    'name': String(v.name ?? ''),
-    'value': v.value ?? '',
-    'service name': serviceId != null ? (serviceName.get(serviceId) ?? `#${serviceId}`) : '',
-    'ref': { serviceId, serviceInstallId: installId },
-  });
-  const deviceItems = deviceServiceVars.map((v) => {
-    const installId = refId(v['service install']);
-    return item(v, installId != null ? serviceOfInstall.get(installId) : undefined, installId);
-  });
-  const fleetItems = serviceVars
-    .map((v) => ({ v, serviceId: refId(v.service) }))
-    .filter(({ serviceId }) => serviceId != null && installOfService.has(serviceId))
-    .map(({ v, serviceId }) => item(v, serviceId, installOfService.get(serviceId as number)));
-  return mergeItems(deviceItems, fleetItems);
-};
 
 /** Device-level resource of each kind (its name field is the fleet resource's). */
 export const deviceResource = (kind: FleetVarKind): string =>
@@ -115,38 +65,132 @@ export const deviceResource = (kind: FleetVarKind): string =>
     service: 'device service environment variable',
   })[kind];
 
+interface Item extends Pick<DeviceVarRow, 'name' | 'service name' | 'ref'> {
+  value: string;
+  /** undefined: for all services */
+  serviceId?: number;
+}
+
+const toItem = (
+  kind: FleetVarKind,
+  resource: string,
+  record: VarRecord,
+  service?: Pick<Item, 'service name' | 'serviceId'> & { serviceInstallId?: number },
+): Item => ({
+  name: String(record[fleetResource(kind).nameField] ?? ''),
+  value: record.value ?? '',
+  ...(service
+    ? { 'service name': service['service name'], 'serviceId': service.serviceId }
+    : kind === 'env'
+      ? { 'service name': ALL_SERVICES }
+      : {}),
+  ref: { kind, resource, id: Number(record.id), serviceInstallId: service?.serviceInstallId },
+});
+
+const mergeItems = (deviceItems: Item[], fleetItems: Item[]): DeviceVarRow[] => {
+  const keyOf = (name: string, serviceId?: number) => `${serviceId ?? '*'}:${name}`;
+  const fleetItemOf = fleetValueLookup(fleetItems);
+  const own = new Set(deviceItems.map((item) => keyOf(item.name, item.serviceId)));
+  const toRow = ({ serviceId, value, ...item }: Item, source: DeviceVarRow['source']): DeviceVarRow => ({
+    ...item,
+    id: `${item.ref.resource}:${item.ref.id}`,
+    source,
+    [`${source} value`]: value,
+  });
+  const rows = [
+    ...deviceItems.map((item) => {
+      const fleet = fleetItemOf(item.name, item.serviceId);
+      const row = toRow(item, 'device');
+      return fleet ? { ...row, 'fleet value': fleet.value, 'ref': { ...row.ref, overrides: fleet.ref.kind } } : row;
+    }),
+    ...fleetItems.filter((item) => !own.has(keyOf(item.name, item.serviceId))).map((item) => toRow(item, 'fleet')),
+  ];
+  return rows.sort(
+    (a, b) => a.name.localeCompare(b.name) || (a['service name'] ?? '').localeCompare(b['service name'] ?? ''),
+  );
+};
+
 export interface DeviceVarScope {
-  kind: FleetVarKind;
+  kind: DeviceVarKind;
   deviceId: number;
   fleetId: number;
 }
 
-/** One device's own and inherited variables. */
-export const loadDeviceVarRows = async (dp: OverridesDataProvider, { kind, deviceId, fleetId }: DeviceVarScope) => {
-  const { resource, nameField } = fleetResource(kind);
-  if (kind !== 'service') {
-    const [own, inherited] = await Promise.all([
-      getAll(dp, deviceResource(kind), { device: deviceId }),
-      getAll(dp, resource, { application: fleetId }),
-    ]);
-    return mergeDeviceAndFleetVars(own, inherited, nameField);
-  }
-  // by the device's service installs and their services
-  const installs = await getAll(dp, 'service install', { device: deviceId });
-  if (!installs.length) return [];
-  const serviceIds = [
-    ...new Set(installs.map((si) => refId(si['installs-service'])).filter((id): id is number => id != null)),
-  ];
-  const [own, inherited, services] = await Promise.all([
-    getAll(dp, deviceResource(kind), { 'service install@in': installs.map((si) => Number(si.id)) }),
-    serviceIds.length ? getAll(dp, resource, { 'service@in': serviceIds }) : [],
-    getManyById(dp, 'service', serviceIds),
+type Items = { own: Item[]; inherited: Item[] };
+
+/** Records of the device and its fleet (for environment variables: those for all services). */
+const loadDeviceItems = async (
+  dp: OverridesDataProvider,
+  { kind, deviceId, fleetId }: DeviceVarScope,
+): Promise<Items> => {
+  const [resource, fleet] = [deviceResource(kind), fleetResource(kind).resource];
+  const [own, inherited] = await Promise.all([
+    getAll(dp, resource, { device: deviceId }),
+    getAll(dp, fleet, { application: fleetId }),
   ]);
-  return mergeDeviceAndServiceVars(own, inherited, installs, [...services.values()]);
+  return {
+    own: own.map((record) => toItem(kind, resource, record)),
+    inherited: inherited.map((record) => toItem(kind, fleet, record)),
+  };
 };
 
-/** The fleet's list of this kind, filtered by the fleet (for service variables also the service) and the name. */
-export const fleetVarPath = (kind: FleetVarKind, fleetId: number, row: DeviceVarRow): string => {
+/** Variables of the single services installed on the device: the device's and the fleet's. */
+const loadServiceItems = async (dp: OverridesDataProvider, deviceId: number): Promise<Items> => {
+  const [resource, fleet] = [deviceResource('service'), fleetResource('service').resource];
+  const installs = await getAll(dp, 'service install', { device: deviceId });
+  if (!installs.length) return { own: [], inherited: [] };
+  const serviceOfInstall = new Map<number, number>();
+  const installOfService = new Map<number, number>();
+  for (const install of installs) {
+    const serviceId = refId(install['installs-service']);
+    if (serviceId == null) continue;
+    serviceOfInstall.set(Number(install.id), serviceId);
+    installOfService.set(serviceId, Number(install.id));
+  }
+  const serviceIds = [...installOfService.keys()];
+  const [own, inherited, services] = await Promise.all([
+    getAll(dp, resource, { 'service install@in': installs.map((install) => Number(install.id)) }),
+    serviceIds.length ? getAll(dp, fleet, { 'service@in': serviceIds }) : [],
+    getManyById(dp, 'service', serviceIds),
+  ]);
+  const serviceName = (serviceId = -1) => String(services.get(serviceId)?.['service name'] ?? `#${serviceId}`);
+  return {
+    own: own.map((record) => {
+      const serviceInstallId = refId(record['service install']);
+      // -1: the service is unknown, which is not "all services"
+      const serviceId = serviceOfInstall.get(serviceInstallId ?? -1) ?? -1;
+      return toItem('service', resource, record, {
+        'service name': serviceName(serviceId),
+        serviceId,
+        serviceInstallId,
+      });
+    }),
+    inherited: inherited.map((record) => {
+      const serviceId = refId(record.service) as number;
+      return toItem('service', fleet, record, {
+        'service name': serviceName(serviceId),
+        serviceId,
+        'serviceInstallId': installOfService.get(serviceId),
+      });
+    }),
+  };
+};
+
+/** One device's own and inherited variables (or tags). */
+export const loadDeviceVarRows = async (dp: OverridesDataProvider, scope: DeviceVarScope): Promise<DeviceVarRow[]> => {
+  const parts = await Promise.all([
+    loadDeviceItems(dp, scope),
+    ...(scope.kind === 'env' ? [loadServiceItems(dp, scope.deviceId)] : []),
+  ]);
+  return mergeItems(
+    parts.flatMap(({ own }) => own),
+    parts.flatMap(({ inherited }) => inherited),
+  );
+};
+
+/** The fleet's list with the value a device row overrides: filtered by the fleet, the name and its service. */
+export const fleetVarPath = (fleetId: number, row: DeviceVarRow): string => {
+  const kind = row.ref.overrides ?? row.ref.kind;
   const { resource, nameField } = fleetResource(kind);
   const conditions: Condition[] = [{ field: nameField, operator: 'eq', value: row.name }];
   if (kind === 'service') {
@@ -156,4 +200,21 @@ export const fleetVarPath = (kind: FleetVarKind, fleetId: number, row: DeviceVar
     [kind === 'service' ? 'service/application@eq' : 'application']: fleetId,
     [GENERIC_FILTER]: conditions,
   });
+};
+
+/** Value of the create form's service choice for a variable of all services. */
+export const ALL_SERVICES_CHOICE = 'all';
+
+const serviceInstallOf = (data: Record<string, unknown>): number | undefined =>
+  data['service install'] === ALL_SERVICES_CHOICE ? undefined : refId(data['service install']);
+
+/** The resource a new environment variable belongs to: the chosen service's or the device's. */
+export const newEnvVarResource = (data: Record<string, unknown>): string =>
+  deviceResource(serviceInstallOf(data) == null ? 'env' : 'service');
+
+/** The record of a new environment variable, with only the fields of its resource. */
+export const newEnvVarData = ({ device, ...data }: Record<string, unknown>): Record<string, unknown> => {
+  const serviceInstallId = serviceInstallOf(data);
+  delete data['service install'];
+  return serviceInstallId == null ? { ...data, device } : { ...data, 'service install': serviceInstallId };
 };

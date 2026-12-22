@@ -2,6 +2,9 @@ import PlayArrowIcon from '@mui/icons-material/PlayArrow';
 import RestartAltIcon from '@mui/icons-material/RestartAlt';
 import StopIcon from '@mui/icons-material/Stop';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
+import AppsIcon from '@mui/icons-material/Apps';
+import SettingsSuggestIcon from '@mui/icons-material/SettingsSuggest';
+import ViewInArIcon from '@mui/icons-material/ViewInAr';
 import AddIcon from '@mui/icons-material/Add';
 import CircleIcon from '@mui/icons-material/Circle';
 import RadioButtonUncheckedIcon from '@mui/icons-material/RadioButtonUnchecked';
@@ -49,7 +52,7 @@ import { useDeviceLogSelection } from './DeviceLogSelection';
 import { refreshDeviceStateQueries, useDeviceRefreshActions } from './useDeviceRefreshActions';
 import { useContainerControl, useDeviceContainers } from './useDeviceContainers';
 import { ConfirmationDialog } from './ConfirmationDialog';
-import { Panel } from './Panel';
+import { Panel, usePanelOpen } from './Panel';
 import { DebugContainerDialog } from './DebugContainerDialog';
 import { useQueryClient } from '@tanstack/react-query';
 
@@ -302,22 +305,26 @@ const StateLegend: React.FC = () => (
 
 const ContainerTable: React.FC<{
   title: string;
+  icon: React.ReactElement;
   action?: React.ReactNode;
   rows: ContainerRow[];
   isPending: boolean;
   busy: boolean;
   showLogSelection: boolean;
   error?: string;
-}> = ({ title, action, rows, isPending, busy, showLogSelection, error }) => {
+  /** below the table */
+  footer?: React.ReactNode;
+}> = ({ title, icon, footer, action, rows, isPending, busy, showLogSelection, error }) => {
   const now = useNow();
+  const collapsible = usePanelOpen(`device.${title.toLowerCase()}`);
   const list = useList({ data: rows, isPending, perPage: 1000 });
   return (
     <Panel
-      embedded
+      icon={icon}
       title={title}
+      collapsible={collapsible}
       actions={action}
       sx={{
-        '& + &': { mt: 2 },
         // the same grid in every panel: fixed widths for name, state, controls and logs; the version takes the rest
         // (more specific than react-admin's own table-layout: auto)
         '& table.MuiTable-root': { tableLayout: 'fixed', width: '100%' },
@@ -353,6 +360,7 @@ const ContainerTable: React.FC<{
           ) : null}
         </Datagrid>
       </ListContextProvider>
+      {footer}
     </Panel>
   );
 };
@@ -592,10 +600,14 @@ export const DeviceServices: React.FC<DeviceServicesProps> = ({ device, showLogS
     ),
   );
 
+  // also without any supervisor yet; hidden only for supervisors that have no service table
+  const showSupervisor = presentation.showSupervisorServices || !device['supervisor version'];
+
   return (
     <>
       <ContainerTable
         title='App'
+        icon={<AppsIcon />}
         rows={appRows}
         isPending={presentation.isPending}
         busy={services.busy}
@@ -603,6 +615,7 @@ export const DeviceServices: React.FC<DeviceServicesProps> = ({ device, showLogS
       />
       <ContainerTable
         title='Containers'
+        icon={<ViewInArIcon />}
         action={
           <Tooltip title={online ? '' : 'The device is offline'}>
             <span>
@@ -623,18 +636,19 @@ export const DeviceServices: React.FC<DeviceServicesProps> = ({ device, showLogS
         busy={containerControl.busy}
         showLogSelection={showLogSelection}
         error={engine.error ? `Could not read the containers: ${engine.error.message}` : undefined}
+        footer={showSupervisor ? undefined : <StateLegend />}
       />
-      {/* also without any supervisor yet; hidden only for supervisors that have no service table */}
-      {presentation.showSupervisorServices || !device['supervisor version'] ? (
+      {showSupervisor ? (
         <ContainerTable
           title='Supervisor'
+          icon={<SettingsSuggestIcon />}
           rows={supervisorRows}
           isPending={presentation.isPending}
           busy={containerControl.busy}
           showLogSelection={showLogSelection}
+          footer={<StateLegend />}
         />
       ) : null}
-      <StateLegend />
 
       {starting ? (
         <DebugContainerDialog

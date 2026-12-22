@@ -96,7 +96,7 @@ export const BuiltInDeviceConnect: React.FC<BuiltInDeviceConnectProps> = ({ reco
   return (
     <Panel
       icon={<TerminalIcon />}
-      title={`Terminal · ${String(record['device name'] ?? 'Unnamed device')}`}
+      title='Terminal'
       collapsible={inPage && collapsible}
       embedded={!inPage}
       disablePadding

@@ -217,10 +217,6 @@ test('the dashboard fullscreen button follows the selected legacy integration, n
         'ControlsWidget',
         'UsageWidget',
         'DeviceNetwork',
-        'DeviceConfigVarsOfDevice',
-        'DeviceEnvVarsOfDevice',
-        'DeviceServiceVarsOfDevice',
-        'DeviceTagsOfDevice',
         'DeviceConnectButton',
         'SummaryWidget',
       ];
@@ -231,10 +227,6 @@ test('the dashboard fullscreen button follows the selected legacy integration, n
         './controlsWidget',
         './usageWidget',
         '../../ui/DeviceNetwork',
-        '../../components/deviceConfigVar',
-        '../../components/deviceEnvVar',
-        '../../components/deviceServiceVar',
-        '../../components/deviceTag',
         '../../ui/DeviceConnectButton',
         './summaryWidget',
       ];
@@ -253,7 +245,6 @@ test('the dashboard fullscreen button follows the selected legacy integration, n
           '@mui/material/styles': { alpha: (color: string) => color },
           'react-admin': {
             useRecordContext: () => ({ id: 1 }),
-            Title: 'Title',
             TabbedShowLayout: { Tab: 'Tab' },
           },
           '@mui/icons-material': { OpenInFull: 'OpenInFull' },
@@ -265,6 +256,7 @@ test('the dashboard fullscreen button follows the selected legacy integration, n
             },
           },
           '../../ui/Panel': { Panel: 'Panel' },
+          './variableTabs': { DeviceConfigVars: 'ConfigVars', DeviceEnvVars: 'EnvVars', DeviceTags: 'Tags' },
           '../../ui/DeviceLogSelection': { DeviceLogSelectionProvider: 'DeviceLogSelectionProvider' },
           '../../ui/DeviceViewMaximize': {
             DeviceViewMaximizeProvider: 'DeviceViewMaximizeProvider',

@@ -126,7 +126,17 @@ const datagridColumns = (path: string, text: string): string[][] => {
 };
 
 test('lists start with the name, then fleet, device, service, release and value', () => {
-  const order = ['Name', 'Fleet', 'Device', 'Service', 'Release Rev.', 'Value', 'Overrides'];
+  const order = [
+    'Name',
+    'Fleet',
+    'Device',
+    'Service',
+    'Release Rev.',
+    'Value',
+    'Fleet Value',
+    'Device Value',
+    'Overrides',
+  ];
   const wrong = files.flatMap(({ path, text }) =>
     datagridColumns(path, text)
       .filter((labels) => {

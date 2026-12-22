@@ -5,7 +5,8 @@
 import { sortedPage, type ListParams } from './clientSort';
 import { loadDeviceVarRows, type DeviceVarScope } from './deviceVarRows';
 import { matchesListFilter } from './genericFilter';
-import { loadOverrideRows, type OverrideScope, type OverridesDataProvider } from './varOverrides';
+import { loadOverrideRows, type OverrideScope } from './overrideRows';
+import type { OverridesDataProvider } from './varOverrides';
 
 export type MergedListMeta = { deviceVars: DeviceVarScope } | { overrides: OverrideScope };
 

@@ -34,6 +34,11 @@ interface PanelProps {
   keepMounted?: boolean;
   /** content up to the card's edges, e.g. code, logs, tables */
   disablePadding?: boolean;
+  /**
+   * a header as high as a list's toolbar in a card: its buttons are in the same place as the list's, e.g. when
+   * switching between the tabs of a page
+   */
+  tallHeader?: boolean;
   /** a section inside another card or a dialog: the same header without a card of its own */
   embedded?: boolean;
   sx?: SxProps<Theme>;
@@ -66,6 +71,7 @@ export const Panel: React.FC<PanelProps> = ({
   maximize,
   keepMounted = false,
   disablePadding = false,
+  tallHeader = false,
   embedded = false,
   sx,
   children,
@@ -110,6 +116,8 @@ export const Panel: React.FC<PanelProps> = ({
             flexWrap: 'wrap',
             flexShrink: 0,
             ...(embedded && !maximized ? {} : { px: 2, borderBottom: open ? 1 : 0, borderColor: 'divider' }),
+            // 16px above and below a 32px button, and the border
+            ...(tallHeader ? { minHeight: 65 } : {}),
           }}
         >
           {collapsible ? (

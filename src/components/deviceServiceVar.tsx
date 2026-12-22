@@ -3,7 +3,6 @@ import {
   Create,
   Edit,
   FormDataConsumer,
-  FunctionField,
   ReferenceField,
   SearchInput,
   SimpleForm,
@@ -17,13 +16,12 @@ import { Datagrid } from '../ui/emptyAwareList';
 import List from '../ui/AppList';
 import type { SimpleFormProps } from 'react-admin';
 import { useCreateDeviceServiceVar, useModifyDeviceServiceVar } from '../lib/deviceServiceVar';
-import CopyChip from '../ui/CopyChip';
+import { deviceValueColumns } from '../ui/DeviceValueColumns';
 import JsonValueInput from '../ui/JsonValueInput';
 import Row from '../ui/Row';
 import { useReturnTo } from '../ui/returnTo';
 import { DialogListActions, EditDialogButton } from '../ui/FormDialog';
 import VarNameInput from '../ui/VarNameInput';
-import DeviceVarsWithFleet from '../ui/DeviceVarsWithFleet';
 import SelectDevice from '../ui/SelectDevice';
 import SelectDeviceService from '../ui/SelectDeviceService';
 
@@ -69,16 +67,7 @@ export const DeviceServiceVarList: React.FC = () => {
           </ReferenceField>
         </ReferenceField>
 
-        <FunctionField
-          label='Value'
-          source='value'
-          render={(record) => (
-            <CopyChip
-              title={record.value}
-              label={record.value?.slice(0, 40) + (record.value?.length > 40 ? '...' : '')}
-            />
-          )}
-        />
+        {deviceValueColumns('service')}
 
         <Toolbar>
           <EditDialogButton
@@ -90,24 +79,6 @@ export const DeviceServiceVarList: React.FC = () => {
         </Toolbar>
       </Datagrid>
     </List>
-  );
-};
-
-// Device page: own service variables plus the fleet's service variables of the installed services,
-// with "Override" / "Overrides fleet" like the other device variable views.
-export const DeviceServiceVarsOfDevice: React.FC = () => {
-  const createDeviceServiceVar = useCreateDeviceServiceVar();
-  const modifyDeviceServiceVar = useModifyDeviceServiceVar();
-  return (
-    <DeviceVarsWithFleet
-      kind='service'
-      form={<DeviceServiceVarEditForm />}
-      createForm={<DeviceServiceVarCreateForm />}
-      createTitle='Create Device Service Var'
-      editTitle='Edit Device Service Var'
-      createTransform={createDeviceServiceVar}
-      editTransform={modifyDeviceServiceVar}
-    />
   );
 };
 
@@ -159,7 +130,7 @@ export const DeviceServiceVarEditForm: React.FC<Omit<SimpleFormProps, 'children'
               <SelectDeviceService
                 label='Service'
                 source='service install'
-                device={formData.device || -1}
+                device={formData.device}
                 validate={required()}
               />
             )

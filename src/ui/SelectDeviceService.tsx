@@ -1,10 +1,14 @@
 import React from 'react';
 import { SelectInput, useDataProvider } from 'react-admin';
 import type { DataProvider, Identifier, SelectInputProps } from 'react-admin';
-import type { ResourceRecord } from '../types/resource';
+import { useQuery } from '@tanstack/react-query';
+import { getAll } from '../lib/clientSort';
+import { getManyById, refId } from '../lib/varOverrides';
 
 interface SelectDeviceServiceProps extends SelectInputProps {
   device?: Identifier;
+  /** a first choice for all services: its value and label */
+  allServices?: ServiceOption;
 }
 
 interface ServiceOption {
@@ -13,76 +17,34 @@ interface ServiceOption {
   disabled?: boolean;
 }
 
-export const SelectDeviceService: React.FC<SelectDeviceServiceProps> = ({ device, ...rest }) => {
-  const [isLoading, setIsLoading] = React.useState(true);
-  const [availableServices, setAvailableServices] = React.useState<ServiceOption[]>([]);
+/** The services installed on the device, as choices named "<fleet>: <service>". */
+const loadServiceOptions = async (dataProvider: DataProvider, device: Identifier): Promise<ServiceOption[]> => {
+  const installs = await getAll(dataProvider, 'service install', { device });
+  const idsOf = (records: Iterable<any>, field: string) =>
+    [...records].map((record) => refId(record[field])).filter((id): id is number => id != null);
+  const services = await getManyById(dataProvider, 'service', idsOf(installs, 'installs-service'));
+  const fleets = await getManyById(dataProvider, 'application', idsOf(services.values(), 'application'));
+  return installs.flatMap((install) => {
+    const service = services.get(refId(install['installs-service']) ?? -1);
+    if (!service) return [];
+    const fleet = fleets.get(refId(service.application) ?? -1);
+    return [{ id: install.id, name: `${fleet?.['app name'] ?? 'Unknown'}: ${service['service name'] ?? 'Unknown'}` }];
+  });
+};
+
+export const SelectDeviceService: React.FC<SelectDeviceServiceProps> = ({ device, allServices, ...rest }) => {
   const dataProvider = useDataProvider<DataProvider>();
+  const { data: availableServices = [], isLoading } = useQuery({
+    queryKey: ['service install', 'deviceServiceOptions', device],
+    queryFn: () => loadServiceOptions(dataProvider, device!),
+    enabled: Boolean(device),
+  });
 
-  React.useEffect(() => {
-    if (!device) {
-      setAvailableServices([]);
-      setIsLoading(false);
-      return;
-    }
+  const services = allServices ? [allServices, ...availableServices] : availableServices;
+  const choices = services.length ? services : [{ id: 0, name: '(No services installed)', disabled: true }];
 
-    setIsLoading(true);
-
-    const fetchServices = async () => {
-      try {
-        const serviceInstalls = await dataProvider.getList<ResourceRecord>('service install', {
-          pagination: { page: 1, perPage: 1000 },
-          sort: { field: 'id', order: 'ASC' },
-          filter: { device },
-        });
-
-        const serviceOptions: ServiceOption[] = [];
-
-        for (const serviceInstall of serviceInstalls.data) {
-          const services = await dataProvider.getList<ResourceRecord>('service', {
-            pagination: { page: 1, perPage: 1000 },
-            sort: { field: 'id', order: 'ASC' },
-            filter: { id: serviceInstall['installs-service'] },
-          });
-
-          const serviceRecord = services.data[0];
-          if (!serviceRecord) {
-            continue;
-          }
-
-          const applications = await dataProvider.getList<ResourceRecord>('application', {
-            pagination: { page: 1, perPage: 1000 },
-            sort: { field: 'id', order: 'ASC' },
-            filter: { id: serviceRecord.application },
-          });
-
-          const applicationRecord = applications.data[0];
-          const serviceName = serviceRecord['service name'];
-          const appName = applicationRecord?.['app name'];
-
-          serviceOptions.push({
-            id: serviceInstall.id,
-            name: `${appName ?? 'Unknown'}: ${serviceName ?? 'Unknown'}`,
-          });
-        }
-
-        setAvailableServices(serviceOptions);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    void fetchServices();
-  }, [dataProvider, device]);
-
-  if (isLoading) {
-    return null;
-  }
-
-  const choices = availableServices.length
-    ? availableServices
-    : [{ id: 0, name: '(No services installed)', disabled: true }];
-
-  return <SelectInput choices={choices} {...rest} />;
+  // until the device and its services are known: a disabled field in the same place
+  return <SelectInput choices={choices} isPending={!device || isLoading} {...rest} />;
 };
 
 export default SelectDeviceService;

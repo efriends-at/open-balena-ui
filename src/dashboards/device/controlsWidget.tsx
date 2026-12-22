@@ -1,5 +1,6 @@
 import { remoteJson } from '../../lib/remoteRequest';
 import React from 'react';
+import DevicesIcon from '@mui/icons-material/Devices';
 import LightModeIcon from '@mui/icons-material/LightMode';
 import PowerSettingsNewIcon from '@mui/icons-material/PowerSettingsNew';
 import RestartAltIcon from '@mui/icons-material/RestartAlt';
@@ -8,7 +9,7 @@ import DeleteSweepIcon from '@mui/icons-material/DeleteSweep';
 import StorageIcon from '@mui/icons-material/Storage';
 import WifiOffIcon from '@mui/icons-material/WifiOff';
 import RestoreIcon from '@mui/icons-material/Restore';
-import { Box, Tooltip, Typography } from '@mui/material';
+import { Box, Tooltip } from '@mui/material';
 import { useAuthProvider, useNotify, useRecordContext } from 'react-admin';
 import environment from '../../lib/reactAppEnv';
 import utf8decode from '../../lib/utf8decode';
@@ -16,6 +17,7 @@ import { ConfirmationDialog, type ConfirmationDialogProps } from '../../ui/Confi
 import type { RaRecord } from 'react-admin';
 import { ActionMenu, ActionMenuItem } from '../../ui/ActionMenu';
 import { DeviceFieldEditor } from '../../ui/DeviceFieldEditor';
+import { Panel } from '../../ui/Panel';
 import { DiskCheckDialog } from '../../ui/DiskCheckDialog';
 import { WifiDeleteDialog } from '../../ui/WifiDeleteDialog';
 import { SupervisorResetDialog } from '../../ui/SupervisorResetDialog';
@@ -32,7 +34,7 @@ type DeviceRecord = RaRecord & {
   'os version'?: string | null;
 };
 
-// The device's supervisor actions, in one "Actions" dropdown at the right of the name row. Disabled
+// The device's supervisor actions, in one "Actions" dropdown at the right of the panel's header. Disabled
 // while the device is not connected (the supervisor is reached through the VPN).
 const DeviceActionsMenu: React.FC<{
   record: DeviceRecord;
@@ -114,7 +116,7 @@ const DeviceActionsMenu: React.FC<{
   ];
   return (
     <Tooltip title={offline ? 'The device is not connected' : ''}>
-      <Box component='span' sx={{ mt: 0.5, flex: 'none' }}>
+      <Box component='span'>
         <ActionMenu disabled={offline}>
           {items.map((item) => (
             <ActionMenuItem key={item.label} {...item} />
@@ -125,7 +127,8 @@ const DeviceActionsMenu: React.FC<{
   );
 };
 
-const ControlsWidget: React.FC = () => {
+/** The device's main panel: its name (editable) and actions in the header, `children` below. */
+const ControlsWidget: React.FC<React.PropsWithChildren> = ({ children }) => {
   const authProvider = useAuthProvider();
   const notify = useNotify();
   const record = useRecordContext<DeviceRecord>();
@@ -201,9 +204,11 @@ const ControlsWidget: React.FC = () => {
 
   return (
     <>
-      <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 2, mb: 2.5 }}>
-        <Typography variant='h4' component='h2' sx={{ flex: 1, minWidth: 0 }}>
-          {record['device name']}
+      <Panel
+        icon={<DevicesIcon />}
+        title={record['device name'] || record.uuid}
+        tallHeader
+        status={
           <DeviceFieldEditor
             source='device name'
             title='Device name'
@@ -211,16 +216,20 @@ const ControlsWidget: React.FC = () => {
             required
             iconOnly
           />
-        </Typography>
-        <DeviceActionsMenu
-          record={record as DeviceRecord}
-          invokeSupervisor={invokeSupervisor}
-          confirm={setConfirmationDialog}
-          checkDisks={() => setDiskCheckOpen(true)}
-          deleteWifi={() => setWifiDeleteOpen(true)}
-          resetSupervisor={() => setSupervisorResetOpen(true)}
-        />
-      </Box>
+        }
+        actions={
+          <DeviceActionsMenu
+            record={record as DeviceRecord}
+            invokeSupervisor={invokeSupervisor}
+            confirm={setConfirmationDialog}
+            checkDisks={() => setDiskCheckOpen(true)}
+            deleteWifi={() => setWifiDeleteOpen(true)}
+            resetSupervisor={() => setSupervisorResetOpen(true)}
+          />
+        }
+      >
+        {children}
+      </Panel>
 
       {!!confirmationDialog && (
         <ConfirmationDialog {...confirmationDialog} onClose={() => setConfirmationDialog(null)} />

@@ -1,94 +1,81 @@
 import * as React from 'react';
-import { FunctionField, Link, SearchInput, TextField, Toolbar, useRecordContext, useTranslate } from 'react-admin';
-import { Box, Chip, Tooltip } from '@mui/material';
-import { RowDeleteButton } from './RowActions';
+import { FunctionField, Link, SearchInput, TextField, useRecordContext, useTranslate } from 'react-admin';
+import { Box, Chip } from '@mui/material';
 import { Datagrid } from './emptyAwareList';
 import MergedList from './MergedList';
-import CopyChip from './CopyChip';
-import { CreateDialogButton, DialogListActions, EditDialogButton } from './FormDialog';
-import { deviceResource, fleetVarPath, type DeviceVarRow } from '../lib/deviceVarRows';
-import { fleetResource, refId, type FleetVarKind } from '../lib/varOverrides';
+import { ValueChip } from './ValueChip';
+import { CreateDialogButton, DialogListActions } from './FormDialog';
+import { DeleteSelectedRecords, RecordRowActions } from './MergedRowActions';
+import { deviceResource, fleetVarPath, type DeviceVarKind, type DeviceVarRow } from '../lib/deviceVarRows';
+import {
+  deleteOverrideMessage,
+  deleteOverridesMessage,
+  fleetResource,
+  hasServiceColumn,
+  refId,
+} from '../lib/varOverrides';
 
-// Device page "Config / Env / Service Vars" and "Tags": the regular list (search, filter, columns,
+// Device page "Config Vars", "Env Vars" and "Tags": the regular list (search, filter, columns,
 // selection, bulk delete, export) over the device's own records plus the inherited fleet records
 // (like balenaCloud; merged by the data provider, see lib/deviceVarRows). Inherited rows cannot be
-// selected; they show an "Override" button that opens the create popup prefilled with the device and
-// the name. Own rows that replace a fleet value show an "Overrides fleet" chip linking to it.
+// selected; they show an "Override" button that opens the create popup prefilled with the device,
+// the name and the service. The fleet's and the device's value are two columns; own rows that replace
+// a fleet value show an "Overrides fleet" chip linking to it.
 
-type Transform = (data: any) => any;
-
-const truncate = (value: string, max = 40) => value.slice(0, max) + (value.length > max ? '...' : '');
+/** The popup for a new record (what the create button and "Override" have in common). */
+type CreateProps = Pick<React.ComponentProps<typeof CreateDialogButton>, 'title' | 'form' | 'resource' | 'transform'>;
 
 const isOwnRow = (row: unknown) => (row as DeviceVarRow).source === 'device';
 
-const ValueCell: React.FC<{
-  row: DeviceVarRow;
-  kind: FleetVarKind;
-  deviceId: number;
-  fleetId: number;
-  createTitle: string;
-  form: React.ReactElement;
-  createTransform?: Transform;
-}> = ({ row, kind, deviceId, fleetId, createTitle, form, createTransform }) => {
+const DeviceValueCell: React.FC<{ row: DeviceVarRow; deviceId: number; fleetId: number; create: CreateProps }> = ({
+  row,
+  deviceId,
+  fleetId,
+  create,
+}) => {
   const translate = useTranslate();
-  const fleetLabel = translate('obui.message.fleet_value', { _: 'Fleet value' });
   if (isOwnRow(row)) {
     return (
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-        <CopyChip title={row.value} label={truncate(row.value)} />
+        <ValueChip value={row['device value']} />
         {row['fleet value'] !== undefined ? (
-          <Tooltip title={`${fleetLabel}: ${row['fleet value']}`}>
-            <Chip
-              label='Overrides fleet'
-              size='small'
-              color='primary'
-              variant='outlined'
-              clickable
-              component={Link}
-              to={fleetVarPath(kind, fleetId, row)}
-            />
-          </Tooltip>
+          <Chip
+            label='Overrides fleet'
+            size='small'
+            color='primary'
+            variant='outlined'
+            clickable
+            component={Link}
+            to={fleetVarPath(fleetId, row)}
+          />
         ) : null}
       </Box>
     );
   }
-  const record: Record<string, unknown> = { device: deviceId, [fleetResource(kind).nameField]: row.name };
-  if (kind === 'service') record['service install'] = row.ref?.serviceInstallId;
+  const { kind, serviceInstallId } = row.ref;
+  const record: Record<string, unknown> = {
+    device: deviceId,
+    [fleetResource(kind).nameField]: row.name,
+    ...(serviceInstallId != null ? { 'service install': serviceInstallId } : {}),
+  };
   return (
-    <Tooltip title={`${fleetLabel}: ${row.value}`}>
-      <span>
-        <CreateDialogButton
-          title={createTitle}
-          form={form}
-          record={record}
-          transform={createTransform}
-          label={translate('obui.action.override', { _: 'Override' })}
-          icon={null}
-          variant='outlined'
-        />
-      </span>
-    </Tooltip>
+    <CreateDialogButton
+      {...create}
+      record={record}
+      label={translate('obui.action.override', { _: 'Override' })}
+      icon={null}
+      variant='outlined'
+    />
   );
 };
 
-const OwnRowActions: React.FC<React.PropsWithChildren> = ({ children }) =>
-  isOwnRow(useRecordContext() ?? {}) ? <Toolbar>{children}</Toolbar> : null;
-
-export const DeviceVarsWithFleet: React.FC<{
-  kind: FleetVarKind;
-  form: React.ReactElement;
-  /** create form, if it differs from the edit form (service variables) */
-  createForm?: React.ReactElement;
-  createTitle: string;
-  editTitle: string;
-  createTransform?: Transform;
-  editTransform?: Transform;
-}> = ({ kind, form, createForm = form, createTitle, editTitle, createTransform, editTransform }) => {
+export const DeviceVarsWithFleet: React.FC<{ kind: DeviceVarKind; create: CreateProps }> = ({ kind, create }) => {
   const device = useRecordContext<Record<string, any>>();
   if (!device) return null;
   const deviceId = Number(device.id);
   const fleetId = Number(refId(device['belongs to-application']));
-  const isService = kind === 'service';
+  const withServices = hasServiceColumn(kind);
+  const noun = kind === 'tag' ? 'tag' : 'variable';
 
   return (
     <MergedList
@@ -97,38 +84,47 @@ export const DeviceVarsWithFleet: React.FC<{
       meta={{ deviceVars: { kind, deviceId, fleetId } }}
       sort={{ field: 'name', order: 'ASC' }}
       perPage={25}
-      filters={[<SearchInput key='search' source={`#name,value${isService ? ',service name' : ''}@ilike`} alwaysOn />]}
-      actions={
-        <DialogListActions
-          title={createTitle}
-          form={createForm}
-          record={{ device: deviceId }}
-          transform={createTransform}
-        />
-      }
+      filters={[
+        <SearchInput
+          key='search'
+          source={`#name,device value,fleet value${withServices ? ',service name' : ''}@ilike`}
+          alwaysOn
+        />,
+      ]}
+      actions={<DialogListActions {...create} record={{ device: deviceId }} />}
+      bulkActions={<DeleteSelectedRecords noun={noun} content={(count) => deleteOverridesMessage(count, kind)} />}
     >
       <Datagrid size='medium' rowClick={false} isRowSelectable={isOwnRow}>
         <TextField label='Name' source='name' />
-        {isService ? <TextField label='Service' source='service name' /> : null}
+        {withServices ? <TextField label='Service' source='service name' /> : null}
         <FunctionField
-          label='Value'
-          source='value'
+          label='Fleet Value'
+          source='fleet value'
+          render={(row: DeviceVarRow) => <ValueChip value={row['fleet value']} />}
+        />
+        <FunctionField
+          label='Device Value'
+          source='device value'
           render={(row: DeviceVarRow) => (
-            <ValueCell
-              row={row}
-              kind={kind}
-              deviceId={deviceId}
-              fleetId={fleetId}
-              createTitle={createTitle}
-              form={createForm}
-              createTransform={createTransform}
-            />
+            <DeviceValueCell row={row} deviceId={deviceId} fleetId={fleetId} create={create} />
           )}
         />
-        <OwnRowActions>
-          <EditDialogButton title={editTitle} form={form} transform={editTransform} />
-          <RowDeleteButton redirect={false} />
-        </OwnRowActions>
+        <RecordRowActions<DeviceVarRow>
+          recordOf={(row) => (isOwnRow(row) ? row.ref : undefined)}
+          noun={noun}
+          content={(row) =>
+            deleteOverrideMessage(
+              {
+                name: row.name,
+                value: row['device value'] ?? '',
+                deviceId,
+                deviceName: device['device name'] ?? '',
+                serviceName: row.ref.kind === 'service' ? (row['service name'] ?? null) : null,
+              },
+              kind,
+            )
+          }
+        />
       </Datagrid>
     </MergedList>
   );

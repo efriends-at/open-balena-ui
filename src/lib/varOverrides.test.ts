@@ -9,11 +9,11 @@ import {
   deviceOnlyVariables,
   fleetResource,
   hasServiceColumn,
-  loadOverrideRows,
   loadOverrides,
   overrideSources,
   type OverridesDataProvider,
 } from './varOverrides';
+import { loadOverrideRows } from './overrideRows';
 
 const db: Record<string, any[]> = {
   'device environment variable': [
@@ -26,6 +26,8 @@ const db: Record<string, any[]> = {
   'device tag': [{ 'id': 4, 'device': 11, 'tag key': 'public-url', 'value': 'true' }],
   'service install': [{ 'id': 50, 'device': 11, 'installs-service': 60 }],
   'service': [{ 'id': 60, 'service name': 'main' }],
+  'application environment variable': [{ id: 1, application: 19, name: 'SERIAL', value: 'fleet' }],
+  'service environment variable': [{ id: 1, service: 60, name: 'SERIAL', value: 'service' }],
   'device': [
     { 'id': 10, 'device name': 'cube-a', 'uuid': 'aaaa' },
     { 'id': 11, 'device name': 'cube-b', 'uuid': 'bbbb' },
@@ -165,6 +167,23 @@ test('deleting overrides deletes the device-level records, one request per resou
     ['device environment variable', ids('device environment variable')],
     ['device service environment variable', [7]],
   ]);
+});
+
+test('override rows show the fleet value next to the device value; the one of the service wins', async () => {
+  const values = async (scope: Parameters<typeof loadOverrideRows>[1]) =>
+    (await loadOverrideRows(fakeProvider(), scope)).map((row) => [row['fleet value'], row['device value']]);
+  assert.deepEqual(await values({ kind: 'env', fleetId: 19, name: 'SERIAL' }), [
+    ['fleet', 'A'],
+    ['fleet', 'B'],
+    ['service', 'C'],
+  ]);
+  // the overrides of a service's variable: its value, also for the devices' values for all services
+  assert.deepEqual(await values({ kind: 'service', fleetId: 19, name: 'SERIAL', serviceId: 60 }), [
+    ['service', 'A'],
+    ['service', 'B'],
+    ['service', 'C'],
+  ]);
+  assert.deepEqual(await values({ kind: 'config', fleetId: 19 }), [[undefined, '16']]);
 });
 
 test('delete confirmation names variable, value, device and service scope', async () => {

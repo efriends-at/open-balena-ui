@@ -3,7 +3,6 @@ import {
   AutocompleteInput,
   Create,
   Edit,
-  FunctionField,
   ReferenceField,
   ReferenceInput,
   SearchInput,
@@ -17,11 +16,10 @@ import { RowDeleteButton } from '../ui/RowActions';
 import { Datagrid } from '../ui/emptyAwareList';
 import List from '../ui/AppList';
 import type { SimpleFormProps } from 'react-admin';
-import CopyChip from '../ui/CopyChip';
+import { deviceValueColumns } from '../ui/DeviceValueColumns';
 import JsonValueInput from '../ui/JsonValueInput';
 import { useReturnTo } from '../ui/returnTo';
 import { DialogListActions, EditDialogButton } from '../ui/FormDialog';
-import DeviceVarsWithFleet from '../ui/DeviceVarsWithFleet';
 import VarNameInput from '../ui/VarNameInput';
 import FleetFilterInput from '../ui/FleetFilterInput';
 
@@ -44,16 +42,7 @@ export const DeviceEnvVarList: React.FC = () => {
           <TextField source='device name' />
         </ReferenceField>
 
-        <FunctionField
-          label='Value'
-          source='value'
-          render={(record) => (
-            <CopyChip
-              title={record.value}
-              label={record.value.slice(0, 40) + (record.value.length > 40 ? '...' : '')}
-            />
-          )}
-        />
+        {deviceValueColumns('env')}
 
         <Toolbar>
           <EditDialogButton title='Edit Device Environment Var' form={<DeviceEnvVarForm />} />
@@ -63,16 +52,6 @@ export const DeviceEnvVarList: React.FC = () => {
     </List>
   );
 };
-
-/** Tab of the device page: the device's own records plus the fleet's, with "Override". */
-export const DeviceEnvVarsOfDevice: React.FC = () => (
-  <DeviceVarsWithFleet
-    kind='env'
-    form={<DeviceEnvVarForm />}
-    createTitle='Create Device Environment Var'
-    editTitle='Edit Device Environment Var'
-  />
-);
 
 // Shared by the create/edit pages and the popups on the device page.
 export const DeviceEnvVarForm: React.FC<Omit<SimpleFormProps, 'children'>> = (props) => (
