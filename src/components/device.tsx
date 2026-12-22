@@ -45,7 +45,7 @@ import { DeviceStateText } from '../ui/DeviceStateText';
 import DeviceStructuredFilter from '../ui/DeviceStructuredFilter';
 import DeviceRelease from '../ui/DeviceRelease';
 import DeviceVersionField from '../ui/DeviceVersionField';
-import { deviceOnlineStatusField, getDeviceOverallState } from '../lib/deviceStatus';
+import { getDeviceOverallState } from '../lib/deviceStatus';
 import ConnectionLastConnected from '../ui/ConnectionLastConnected';
 import DeviceListRefresh, { useDeviceListImageInstalls, VisibleDeviceDatagridRow } from '../ui/DeviceListRefresh';
 import { steadyDeviceRefreshMs } from '../lib/deviceRefresh';
@@ -223,7 +223,7 @@ export const DeviceList: React.FC<ListProps<any> & { fleetId?: number }> = ({ fl
           ) : null}
 
           {/* connectivity as balenaCloud's device list shows it (VPN: as in the device details) */}
-          <OnlineField label='Status' source={deviceOnlineStatusField} showUpdateProgress />
+          <OnlineField label='Status' source='overall status' showUpdateProgress />
           <FunctionField
             label='Heartbeat'
             source='api heartbeat state'

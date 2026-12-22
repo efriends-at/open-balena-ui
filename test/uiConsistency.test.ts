@@ -100,24 +100,42 @@ test('panels are drawn by Panel, not as cards of their own', () => {
   );
 });
 
-/** Labels of the columns of every Datagrid in a file, in order (also those inside conditions). */
-const datagridColumns = (path: string, text: string): string[][] => {
+interface GridColumn {
+  label?: string;
+  /** what a click on the header sorts by, as written in the code */
+  sort?: string;
+}
+
+/** The columns of every Datagrid in a file, in order (also those inside conditions). */
+const datagridColumns = (path: string, text: string): GridColumn[][] => {
   const file = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-  const grids: string[][] = [];
-  const collect = (node: ts.Node, labels: string[]): void => {
-    if (!ts.isJsxElement(node) && !ts.isJsxSelfClosingElement(node)) {
-      return ts.forEachChild(node, (child) => collect(child, labels));
-    }
-    const { attributes } = ts.isJsxElement(node) ? node.openingElement : node;
-    const label = attributes.properties.find((a) => ts.isJsxAttribute(a) && a.name.getText() === 'label');
-    const value = label && ts.isJsxAttribute(label) ? label.initializer : undefined;
-    if (value && ts.isStringLiteral(value)) labels.push(value.text);
+  const grids: GridColumn[][] = [];
+  const isJsx = (node: ts.Node) => ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node);
+  const opening = (node: ts.Node) => (ts.isJsxElement(node) ? node.openingElement : (node as ts.JsxSelfClosingElement));
+  const attribute = (node: ts.Node, name: string): string | undefined => {
+    const found = opening(node).attributes.properties.find((a) => ts.isJsxAttribute(a) && a.name.getText() === name);
+    const value = found && ts.isJsxAttribute(found) ? found.initializer : undefined;
+    return value && ts.isStringLiteral(value) ? value.text : value?.getText();
+  };
+  // a reference column sorts by the field it shows, through its references (referenceSortPath in ui/ListColumns)
+  const sortOf = (node: ts.Node): string | undefined => {
+    const [sortBy, source] = [attribute(node, 'sortBy'), attribute(node, 'source')];
+    const shown = ts.isJsxElement(node) ? node.children.find(isJsx) : undefined;
+    if (sortBy || !shown || opening(node).tagName.getText() !== 'ReferenceField') return sortBy ?? source;
+    return [source, sortOf(shown)].filter(Boolean).join('/');
+  };
+  const collect = (node: ts.Node, columns: GridColumn[]): void => {
+    if (!isJsx(node)) return ts.forEachChild(node, (child) => collect(child, columns));
+    columns.push({
+      label: attribute(node, 'label'),
+      sort: attribute(node, 'sortable') === '{false}' ? undefined : sortOf(node),
+    });
   };
   const visit = (node: ts.Node): void => {
     if (ts.isJsxElement(node) && node.openingElement.tagName.getText() === 'Datagrid') {
-      const labels: string[] = [];
-      node.children.forEach((child) => collect(child, labels));
-      grids.push(labels);
+      const columns: GridColumn[] = [];
+      node.children.forEach((child) => collect(child, columns));
+      grids.push(columns);
     }
     ts.forEachChild(node, visit);
   };
@@ -139,6 +157,7 @@ test('lists start with the name, then fleet, device, service, release and value'
   ];
   const wrong = files.flatMap(({ path, text }) =>
     datagridColumns(path, text)
+      .map((columns) => columns.flatMap(({ label }) => label ?? []))
       .filter((labels) => {
         const known = labels.filter((label) => order.includes(label));
         const sorted = [...known].sort((a, b) => order.indexOf(a) - order.indexOf(b));
@@ -147,4 +166,23 @@ test('lists start with the name, then fleet, device, service, release and value'
       .map((labels) => `${path}: ${labels.join(', ')}`),
   );
   assert.deepEqual(wrong, []);
+});
+
+test('no two columns of a list sort by the same field (both headers would show the arrow)', () => {
+  const wrong = files.flatMap(({ path, text }) =>
+    datagridColumns(path, text).flatMap((columns) => {
+      const sorts = columns.flatMap(({ sort }) => sort ?? []);
+      return sorts.filter((sort, index) => sorts.indexOf(sort) !== index).map((sort) => `${path}: ${sort}`);
+    }),
+  );
+  assert.deepEqual(wrong, []);
+});
+
+test("the device list's Status column is about the shown status, not about the VPN connection", () => {
+  const device = files.find(({ path }) => path === join('components', 'device.tsx'))!;
+  const sorts = datagridColumns(device.path, device.text)
+    .flat()
+    .filter(({ label }) => label === 'Status')
+    .map(({ sort }) => sort);
+  assert.deepEqual(sorts, ['overall status']);
 });
