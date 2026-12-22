@@ -5,11 +5,12 @@ import type { AddressInfo } from 'node:net';
 import test, { type TestContext } from 'node:test';
 import { checkService, createServiceStatusReader, parseServiceChecks, serviceChecks } from './serviceStatus';
 
-const listen = async (t: TestContext, status: number) => {
+/** Answers with the statuses in turn, and with the last one from then on. */
+const listen = async (t: TestContext, ...statuses: number[]) => {
   const authorizations: Array<string | undefined> = [];
   const server = createServer((req, res) => {
     authorizations.push(req.headers.authorization);
-    res.writeHead(status).end('answer');
+    res.writeHead(statuses[Math.min(authorizations.length, statuses.length) - 1]).end('answer');
   }).listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => server.close());
@@ -48,6 +49,16 @@ test('a refused request is an answer, a server error or a closed port is not', a
   assert.equal(await check(`http://127.0.0.1:${failing.port}/`), false);
   assert.equal(await check('tcp://127.0.0.1:1'), false);
   assert.equal(await check(`http://127.0.0.1:${closed.port}/`), true);
+});
+
+test('a server error is checked once more, so a service that just reconnects counts as up', async (t) => {
+  const reconnecting = await listen(t, 503, 200);
+  const failing = await listen(t, 503, 503, 200);
+  const check = async (port: number) =>
+    (await checkService({ name: 'x', url: new URL(`http://127.0.0.1:${port}/`) }, 'Bearer a')).ok;
+  assert.deepEqual(await Promise.all([check(reconnecting.port), check(failing.port)]), [true, false]);
+  assert.deepEqual(reconnecting.authorizations, ['Bearer a', 'Bearer a']);
+  assert.equal(failing.authorizations.length, 2);
 });
 
 test('only the database gets the login, and the result is shared for a while', async (t) => {

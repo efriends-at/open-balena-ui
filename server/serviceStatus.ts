@@ -2,6 +2,7 @@
 // reaches them inside the cluster; the browser gets their names and states, never their addresses.
 
 import { connect } from 'node:net';
+import { setTimeout as sleep } from 'node:timers/promises';
 import type { ServiceStatus } from '../src/types/serviceStatus';
 
 export interface ServiceCheck {
@@ -11,6 +12,7 @@ export interface ServiceCheck {
 
 const TIMEOUT_MS = 5000;
 const CACHE_MS = 10_000;
+const RETRY_AFTER_MS = 500;
 
 /** `OPEN_BALENA_SERVICE_CHECKS`: more services, as "Name=url,Name=url" with http(s):// or tcp:// URLs. */
 export const parseServiceChecks = (value: string | undefined): ServiceCheck[] =>
@@ -60,8 +62,8 @@ const connects = ({ hostname, port }: URL): Promise<boolean> =>
     socket.once('error', () => done(false));
   });
 
-/** Any answer but a server error counts: the registry and S3 refuse requests without a login. */
-const answers = async (url: URL, authorization?: string): Promise<boolean> => {
+/** The status of the answer, or undefined without one. */
+const answerStatus = async (url: URL, authorization?: string): Promise<number | undefined> => {
   try {
     const response = await fetch(url, {
       redirect: 'manual',
@@ -69,16 +71,26 @@ const answers = async (url: URL, authorization?: string): Promise<boolean> => {
       headers: authorization ? { Authorization: authorization } : {},
     });
     await response.body?.cancel();
-    return response.status < 500;
+    return response.status;
   } catch {
-    return false;
+    return undefined;
   }
 };
 
 export const checkService = async ({ name, url }: ServiceCheck, authorization?: string): Promise<ServiceStatus> => {
-  const start = performance.now();
-  const ok = await (url.protocol === 'tcp:' ? connects(url) : answers(url, authorization));
-  return { name, ok, ms: Math.round(performance.now() - start) };
+  let start = performance.now();
+  const result = (ok: boolean): ServiceStatus => ({ name, ok, ms: Math.round(performance.now() - start) });
+  if (url.protocol === 'tcp:') return result(await connects(url));
+
+  let status = await answerStatus(url, authorization);
+  if (status !== undefined && status >= 500) {
+    // PostgREST answers the first request after a long pause with 503 and then connects to the database again
+    await sleep(RETRY_AFTER_MS);
+    start = performance.now();
+    status = await answerStatus(url, authorization);
+  }
+  // any answer but a server error counts: the registry and S3 refuse requests without a login
+  return result(status !== undefined && status < 500);
 };
 
 /** All checks at once; the result is kept shortly, so that many open dashboards do not add up. */
