@@ -1,5 +1,4 @@
 import React from 'react';
-import { TableRow, type TableRowProps } from '@mui/material';
 import { useQuery, useQueryClient, type QueryClient, type QueryKey } from '@tanstack/react-query';
 import {
   DatagridRow,
@@ -92,11 +91,6 @@ const useVisibleRow = (id?: Identifier) => {
 export const VisibleDeviceDatagridRow = (props: DatagridRowProps) => {
   const ref = useVisibleRow(props.id);
   return <DatagridRow {...props} ref={ref} />;
-};
-
-export const VisibleDeviceTableRow = ({ deviceId, ...props }: TableRowProps & { deviceId: Identifier }) => {
-  const ref = useVisibleRow(deviceId);
-  return <TableRow {...props} ref={ref} />;
 };
 
 // Never add, remove, or reorder records: the next list request owns filter membership.

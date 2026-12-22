@@ -12,15 +12,8 @@ export interface DeviceStatusCounts {
 
 export const noDevices: DeviceStatusCounts = { total: 0, byStatus: {} };
 
-/** Counts by fleet id, of all fleets or of one; fleets without devices are missing. */
-export const loadDeviceStatusCounts = async (
-  dataProvider: Pick<ClientSortDataProvider, 'getList'>,
-  fleetId?: number,
-): Promise<Map<number, DeviceStatusCounts>> => {
-  const devices = await getAll(dataProvider, 'device', {
-    'select@': 'id,belongs to-application,overall status',
-    ...(fleetId == null ? {} : { 'belongs to-application': fleetId }),
-  });
+/** Counts by fleet id; fleets without devices are missing. */
+export const countDeviceStatuses = (devices: Array<Record<string, unknown>>): Map<number, DeviceStatusCounts> => {
   const counts = new Map<number, DeviceStatusCounts>();
   for (const device of devices) {
     const fleet = refId(device['belongs to-application']);
@@ -33,3 +26,15 @@ export const loadDeviceStatusCounts = async (
   }
   return counts;
 };
+
+/** Counts by fleet id, of all fleets or of one. */
+export const loadDeviceStatusCounts = async (
+  dataProvider: Pick<ClientSortDataProvider, 'getList'>,
+  fleetId?: number,
+): Promise<Map<number, DeviceStatusCounts>> =>
+  countDeviceStatuses(
+    await getAll(dataProvider, 'device', {
+      'select@': 'id,belongs to-application,overall status',
+      ...(fleetId == null ? {} : { 'belongs to-application': fleetId }),
+    }),
+  );

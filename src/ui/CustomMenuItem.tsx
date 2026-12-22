@@ -58,6 +58,7 @@ const CustomMenuItem: React.FC<{
   name: string;
   icon: React.ReactElement;
   handleToggle: React.MouseEventHandler<HTMLLIElement> | undefined;
+  /** page the entry leads to ('' = the start page); without it, a click only opens the group */
   to?: string;
   onMenuClick?: (event?: unknown) => void;
   sidebarIsOpen?: boolean;
@@ -66,36 +67,37 @@ const CustomMenuItem: React.FC<{
 }> = ({ handleToggle, to, onMenuClick, sidebarIsOpen, isOpen, name, icon, children, dense, setMenuColors }) => {
   const translate = useTranslate();
 
-  const header = to ? (
-    <MenuItemLink
-      key={name}
-      className='menu-parent'
-      to={`/${encodeURIComponent(to)}`}
-      primaryText={translate(name)}
-      leftIcon={icon}
-      onClick={onMenuClick}
-      dense={dense}
-      sidebarIsOpen={sidebarIsOpen}
-    />
-  ) : (
-    <MenuItem
-      key={name}
-      dense={dense}
-      onClick={handleToggle}
-      className={classnames(classes.menuItem, {
-        [classes.openMenuItem]: isOpen,
-      })}
-    >
-      <ListItemIcon className={classes.icon}>{icon}</ListItemIcon>
-      <Typography
-        variant='inherit'
-        color={setMenuColors ? 'primary.main' : ''}
-        className={classnames(classes.menuItemName, 'menuItemName')}
+  const header =
+    to !== undefined ? (
+      <MenuItemLink
+        key={name}
+        className='menu-parent'
+        to={`/${encodeURIComponent(to)}`}
+        primaryText={translate(name)}
+        leftIcon={icon}
+        onClick={onMenuClick}
+        dense={dense}
+        sidebarIsOpen={sidebarIsOpen}
+      />
+    ) : (
+      <MenuItem
+        key={name}
+        dense={dense}
+        onClick={handleToggle}
+        className={classnames(classes.menuItem, {
+          [classes.openMenuItem]: isOpen,
+        })}
       >
-        {translate(name)}
-      </Typography>
-    </MenuItem>
-  );
+        <ListItemIcon className={classes.icon}>{icon}</ListItemIcon>
+        <Typography
+          variant='inherit'
+          color={setMenuColors ? 'primary.main' : ''}
+          className={classnames(classes.menuItemName, 'menuItemName')}
+        >
+          {translate(name)}
+        </Typography>
+      </MenuItem>
+    );
 
   return (
     <StyledCustomMenuItem className={classnames('menu-group', { 'menu-group-open': isOpen })}>

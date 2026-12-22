@@ -3,6 +3,7 @@ import { Box, Toolbar, Typography } from '@mui/material';
 import React from 'react';
 import ThemePreferenceToggle from './ThemePreferenceToggle';
 import QuietLoadingIndicator from './QuietLoadingIndicator';
+import { APP_BAR_HEIGHT } from './appBarHeight';
 
 const AppHeader: React.FC<AppBarProps> = ({ userMenu, ...rest }) => {
   const resolvedUserMenu = userMenu === false ? null : React.isValidElement(userMenu) ? userMenu : <UserMenu />;
@@ -13,7 +14,7 @@ const AppHeader: React.FC<AppBarProps> = ({ userMenu, ...rest }) => {
         variant='dense'
         disableGutters
         sx={{
-          minHeight: 60,
+          minHeight: APP_BAR_HEIGHT,
           gap: 1,
           px: 0,
           display: 'flex',

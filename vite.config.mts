@@ -4,7 +4,6 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const clientEnvironmentVariables = [
-  'REACT_APP_BANNER_IMAGE',
   'REACT_APP_OPEN_BALENA_API_URL',
   'REACT_APP_OPEN_BALENA_API_VERSION',
   'REACT_APP_OPEN_BALENA_ODATA_VERSION',
@@ -51,6 +50,7 @@ export default defineConfig(({ mode }) => {
         '/balena-os': 'http://127.0.0.1:3001',
         '/fleet-config': 'http://127.0.0.1:3001',
         '/fleet-image': 'http://127.0.0.1:3001',
+        '/service-status': 'http://127.0.0.1:3001',
         '/remote': {
           target: 'http://127.0.0.1:3001',
           ws: true,

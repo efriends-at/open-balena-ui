@@ -92,8 +92,8 @@ test('"current → target" versions are drawn by VersionTransition', () => {
 });
 
 test('panels are drawn by Panel, not as cards of their own', () => {
-  // no panels: the CLI login, the welcome banner and the fleet tiles
-  const others = ['dashboards/cliLogin/index.tsx', 'dashboards/main/banner.tsx', 'dashboards/main/fleets.tsx'];
+  // no panel: the CLI login
+  const others = ['dashboards/cliLogin/index.tsx'];
   assert.deepEqual(
     offenders(['ui/Panel.tsx', ...others], (text) => /<Card\b|CloseFullscreenIcon/.test(text)),
     [],

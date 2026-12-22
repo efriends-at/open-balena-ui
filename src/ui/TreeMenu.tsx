@@ -11,8 +11,9 @@ import classnames from 'classnames';
 import React, { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import type { HTMLAttributes, ReactNode } from 'react';
-import { DashboardMenuItem, MenuItemLink, useResourceDefinitions, useSidebarState, useTranslate } from 'react-admin';
+import { MenuItemLink, useResourceDefinitions, useSidebarState, useTranslate } from 'react-admin';
 import CustomMenuItem from './CustomMenuItem';
+import { APP_BAR_HEIGHT } from './appBarHeight';
 import logo from '../logo.svg';
 import packageMetadata from '../../package.json';
 import environment from '../lib/reactAppEnv';
@@ -46,6 +47,14 @@ const StyledMenu = styled('div')(({ theme }) => {
     'bottom': 0,
     'width': 230,
     'zIndex': 1101,
+
+    '& .menu-logo': {
+      display: 'flex',
+      alignItems: 'center',
+      flexShrink: 0,
+      height: APP_BAR_HEIGHT,
+      padding: '0 12px',
+    },
 
     'li, a': {
       'color': primaryText,
@@ -109,7 +118,6 @@ interface TreeMenuProps extends HTMLAttributes<HTMLDivElement> {
   hasDashboard?: boolean;
   onMenuClick?: (event?: unknown) => void;
   logout?: ReactNode;
-  dashboardlabel?: string;
   setMenuColors?: boolean;
 }
 
@@ -120,7 +128,6 @@ const TreeMenu: React.FC<TreeMenuProps> = (props) => {
     hasDashboard,
     onMenuClick = () => null,
     logout,
-    dashboardlabel = 'Dashboard',
     setMenuColors = true,
     // Filter out react-admin props that shouldn't be passed to DOM
     // @ts-expect-error - appBarAlwaysOn is passed by react-admin but not in our interface
@@ -192,10 +199,13 @@ const TreeMenu: React.FC<TreeMenuProps> = (props) => {
     return resourcename;
   };
 
-  const MenuItem = (resource) => (
+  /** The menu entry of the start page, which is no resource, in the group that starts with it. */
+  const startPageOf = (parentResource) => parentResource.options?.startPage;
+
+  const MenuItem = (resource, to = `/${resource.name}`) => (
     <MenuItemLink
       key={resource.name}
-      to={`/${resource.name}`}
+      to={to}
       primaryText={getPrimaryTextForResource(resource)}
       leftIcon={resource.icon ? <resource.icon /> : <DefaultIcon />}
       onClick={onMenuClick}
@@ -218,6 +228,7 @@ const TreeMenu: React.FC<TreeMenuProps> = (props) => {
         dense={dense}
         setMenuColors={false}
       >
+        {startPageOf(parentResource) && MenuItem(startPageOf(parentResource), '/')}
         {
           // eslint-disable-next-line
           resources
@@ -235,7 +246,7 @@ const TreeMenu: React.FC<TreeMenuProps> = (props) => {
 
   const mapIndependent = (independentResource) => hasList(independentResource) && MenuItem(independentResource);
 
-  let parentActiveResName: string | null = null;
+  let parentActiveResName: string | null = pathname === '/' ? (resources.find(startPageOf)?.name ?? null) : null;
 
   resources?.forEach((resource) => {
     if (
@@ -262,7 +273,9 @@ const TreeMenu: React.FC<TreeMenuProps> = (props) => {
 
   return (
     <StyledMenu>
-      <img src={logo} className='logo' style={{ margin: '10px 12px 6px' }} alt='Open Balena' />
+      <div className='menu-logo'>
+        <img src={logo} alt='Open Balena' />
+      </div>
 
       <div
         className={classnames(classes.main, className, {
@@ -271,7 +284,6 @@ const TreeMenu: React.FC<TreeMenuProps> = (props) => {
         })}
         {...rest}
       >
-        <DashboardMenuItem onClick={onMenuClick} dense={dense} sidebarIsOpen={open} primaryText={dashboardlabel} />
         {resRenderGroup}
       </div>
       <div className='menu-environment' aria-label='System version information'>

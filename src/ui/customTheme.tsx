@@ -8,6 +8,7 @@ import {
   css,
   responsiveFontSizes,
 } from '@mui/material';
+import { APP_BAR_HEIGHT } from './appBarHeight';
 
 // Every control (button, text input, select, autocomplete, toggle) is CONTROL_HEIGHT high, whatever
 // size a page asks for, so controls placed next to each other line up everywhere.
@@ -205,8 +206,8 @@ const createCustomTheme = (mode: PaletteMode) => {
           }
 
           .RaLayout-appFrame {
-            margin-top: 60px !important;
-            height: calc(100vh - 60px);
+            margin-top: ${APP_BAR_HEIGHT}px !important;
+            height: calc(100vh - ${APP_BAR_HEIGHT}px);
           }
 
           .RaLayout-contentWithSidebar {
@@ -499,7 +500,7 @@ const createCustomTheme = (mode: PaletteMode) => {
             'border': 'none',
             'borderRadius': '0',
             'boxShadow': 'none',
-            'height': '60px',
+            'height': APP_BAR_HEIGHT,
             'justifyContent': 'flex-start',
             'padding': 0,
             'marginLeft': '0 !important',

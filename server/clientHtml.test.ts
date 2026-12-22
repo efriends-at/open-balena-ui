@@ -187,7 +187,7 @@ test('runtime environment injection preserves the allowlist, escaping and actual
     env: {
       REACT_APP_OPEN_BALENA_API_URL: 'https://api.example.test',
       REACT_APP_OPEN_BALENA_BUILT_IN_REMOTE_ENABLED: 'false',
-      REACT_APP_BANNER_IMAGE: banner,
+      REACT_APP_DEVICE_PUBLIC_URL_TAG: banner,
       OPEN_BALENA_S3_SECRET_KEY: 'must-not-be-exposed',
     },
   });
@@ -201,7 +201,7 @@ test('runtime environment injection preserves the allowlist, escaping and actual
   assert.deepEqual(JSON.parse(serialized), {
     REACT_APP_OPEN_BALENA_BUILT_IN_REMOTE_ENABLED: 'true',
     REACT_APP_OPEN_BALENA_API_URL: 'https://api.example.test',
-    REACT_APP_BANNER_IMAGE: banner,
+    REACT_APP_DEVICE_PUBLIC_URL_TAG: banner,
   });
 });
 

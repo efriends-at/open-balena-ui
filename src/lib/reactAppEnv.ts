@@ -55,9 +55,6 @@ const env = {
   get REACT_APP_OPEN_BALENA_ODATA_VERSION() {
     return readEnv('REACT_APP_OPEN_BALENA_ODATA_VERSION');
   },
-  get REACT_APP_BANNER_IMAGE() {
-    return readEnv('REACT_APP_BANNER_IMAGE');
-  },
   get REACT_APP_OPEN_BALENA_UI_URL() {
     return readEnv('REACT_APP_OPEN_BALENA_UI_URL');
   },

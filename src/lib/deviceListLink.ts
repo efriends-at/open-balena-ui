@@ -12,3 +12,7 @@ export const deviceListPath = (filter: Record<string, unknown>): string => listP
 
 export const deviceListPathForFleet = (fleetId: number | string, status?: string): string =>
   deviceListPath({ [FLEET_FILTER]: Number(fleetId), ...(status ? { [OVERALL_STATUS_FILTER]: [status] } : {}) });
+
+/** The page of a record, e.g. of a release. */
+export const showPath = (resource: string, id: number | string): string =>
+  `/${encodeURIComponent(resource)}/${encodeURIComponent(id)}/show`;

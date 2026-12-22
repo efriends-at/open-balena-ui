@@ -9,6 +9,7 @@ import { expandFleetTypeFilter } from '../lib/fleetType';
 import { OVERRIDES_SORT, listSortedByOverrides, overridesKindOf } from '../lib/varOverrides';
 import { listClientSorted, parseClientSort } from '../lib/clientSort';
 import { getMergedList, isMergedList } from '../lib/mergedLists';
+import type { ServiceStatus } from '../types/serviceStatus';
 
 export type BalenaOsSyncMode = 'all' | 'latest-and-in-use' | 'newer-and-in-use' | 'in-use' | 'single';
 
@@ -105,6 +106,7 @@ export type OpenBalenaDataProvider = DataProvider & {
   getAdminAccessContext(params?: { signal?: AbortSignal; includeApiKeys?: boolean }): Promise<AdminAccessContext>;
   /** Same data for many devices, one filtered PATCH per 100 devices. */
   updateDevices(params: { ids: Identifier[]; data: Record<string, unknown> }): Promise<{ data: Identifier[] }>;
+  getServiceStatus(params: { signal?: AbortSignal }): Promise<ServiceStatus[]>;
   getFleetOsVersions(params: {
     applicationId: number;
     signal?: AbortSignal;
@@ -291,6 +293,10 @@ export const openBalenaDataProvider = (
     },
     updateDevices: async ({ ids, data }) =>
       apiProvider.updateManyByFilter('device', { ids, data: sanitizeUpdateData('device', data) }),
+    getServiceStatus: async ({ signal }) => {
+      const { json } = await httpClient('/service-status', { signal });
+      return (json as { services: ServiceStatus[] }).services;
+    },
     getFleetOsVersions: async ({ applicationId, signal }) => {
       const { json } = await httpClient(`/fleet-image/os-versions?applicationId=${applicationId}`, { signal });
       return json as { deviceType: string; versions: string[] };

@@ -7,6 +7,7 @@ import AppsIcon from '@mui/icons-material/Apps';
 import BusinessIcon from '@mui/icons-material/Business';
 import CategoryIcon from '@mui/icons-material/Category';
 import DeveloperBoardIcon from '@mui/icons-material/DeveloperBoard';
+import DashboardIcon from '@mui/icons-material/Dashboard';
 import DevicesIcon from '@mui/icons-material/Devices';
 import FactoryIcon from '@mui/icons-material/Factory';
 import ImageIcon from '@mui/icons-material/Image';
@@ -17,10 +18,10 @@ import LocalOfferIcon from '@mui/icons-material/LocalOffer';
 import LockIcon from '@mui/icons-material/Lock';
 import MemoryIcon from '@mui/icons-material/Memory';
 import MiscellaneousServicesIcon from '@mui/icons-material/MiscellaneousServices';
+import MonitorHeartIcon from '@mui/icons-material/MonitorHeart';
 import PeopleIcon from '@mui/icons-material/People';
 import PublicIcon from '@mui/icons-material/Public';
 import SettingsIcon from '@mui/icons-material/Settings';
-import SecurityIcon from '@mui/icons-material/Security';
 import StorageIcon from '@mui/icons-material/Storage';
 import TuneIcon from '@mui/icons-material/Tune';
 import VpnKeyIcon from '@mui/icons-material/VpnKey';
@@ -154,29 +155,39 @@ const OpenBalenaAdmin: React.FC = () => {
     >
       <CustomRoutes noLayout>{customRoutesWithoutLayout}</CustomRoutes>
       <CustomRoutes>{customRoutes}</CustomRoutes>
-      <Resource name='menu-access' icon={SecurityIcon} options={{ label: 'Access', isMenuParent: true }} />
+      {/* the group of the start page, which is its first entry */}
+      <Resource
+        name='menu-system'
+        icon={DashboardIcon}
+        options={{
+          label: 'System',
+          isMenuParent: true,
+          menuRoute: '',
+          startPage: { name: 'status', icon: MonitorHeartIcon, options: { label: 'Status' } },
+        }}
+      />
       <Resource
         name='organization'
         icon={BusinessIcon}
-        options={{ label: 'Orgs', menuParent: 'menu-access' }}
+        options={{ label: 'Orgs', menuParent: 'menu-system' }}
         {...withRouteDialogs(organization)}
       />
       <Resource
         name='user'
         icon={PeopleIcon}
-        options={{ label: 'Users', menuParent: 'menu-access' }}
+        options={{ label: 'Users', menuParent: 'menu-system' }}
         {...withRouteDialogs(user)}
       />
       <Resource
         name='api key'
         icon={VpnKeyIcon}
-        options={{ label: 'API Keys', menuParent: 'menu-access' }}
+        options={{ label: 'API Keys', menuParent: 'menu-system' }}
         {...withRouteDialogs(apiKey)}
       />
       <Resource
         name='user-has-public key'
         icon={KeyIcon}
-        options={{ label: 'SSH Keys', menuParent: 'menu-access' }}
+        options={{ label: 'SSH Keys', menuParent: 'menu-system' }}
         {...withRouteDialogs(userKey)}
       />
 

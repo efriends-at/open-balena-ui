@@ -35,18 +35,18 @@ test('empty overrides only apply to the remote URL and other settings retain bui
     REACT_APP_OPEN_BALENA_REMOTE_URL: 'https://legacy.example.test',
     REACT_APP_OPEN_BALENA_API_URL: 'https://api.example.test',
     REACT_APP_OPEN_BALENA_BUILT_IN_REMOTE_ENABLED: 'true',
-    REACT_APP_BANNER_IMAGE: 'banner.png',
+    REACT_APP_OPEN_BALENA_UI_URL: 'https://ui.example.test',
   };
   const env = loadEnvironment(build, {
     REACT_APP_OPEN_BALENA_REMOTE_URL: '',
     REACT_APP_OPEN_BALENA_API_URL: '',
     REACT_APP_OPEN_BALENA_BUILT_IN_REMOTE_ENABLED: '',
-    REACT_APP_BANNER_IMAGE: '',
+    REACT_APP_OPEN_BALENA_UI_URL: '',
   });
   assert.equal(env.REACT_APP_OPEN_BALENA_REMOTE_URL, '');
   assert.equal(env.REACT_APP_OPEN_BALENA_API_URL, build.REACT_APP_OPEN_BALENA_API_URL);
   assert.equal(env.REACT_APP_OPEN_BALENA_BUILT_IN_REMOTE_ENABLED, true);
-  assert.equal(env.REACT_APP_BANNER_IMAGE, build.REACT_APP_BANNER_IMAGE);
+  assert.equal(env.REACT_APP_OPEN_BALENA_UI_URL, build.REACT_APP_OPEN_BALENA_UI_URL);
   assert.equal(
     loadEnvironment(build, { REACT_APP_OPEN_BALENA_BUILT_IN_REMOTE_ENABLED: 'false' })
       .REACT_APP_OPEN_BALENA_BUILT_IN_REMOTE_ENABLED,

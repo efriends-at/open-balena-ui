@@ -44,7 +44,7 @@ test('records are named by the field people know them by', () => {
 test('window titles end in the app name', () => {
   assert.equal(formatDocumentTitle('P01_3001453'), 'P01_3001453 - openBalena');
   assert.equal(formatDocumentTitle(undefined, ''), 'openBalena');
-  assert.equal(routeTitle({ kind: 'dashboard' }, undefined, undefined), 'Dashboard - openBalena');
+  assert.equal(routeTitle({ kind: 'dashboard' }, undefined, undefined), 'System › Status - openBalena');
   assert.equal(
     routeTitle({ kind: 'resource', resource: 'device', view: 'list' }, 'Devices', undefined),
     'Devices - openBalena',

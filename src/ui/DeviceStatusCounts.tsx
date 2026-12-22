@@ -24,8 +24,8 @@ const useDeviceStatusCounts = (fleetId?: number) => {
   });
 };
 
-const StatusDot: React.FC<{ status: DeviceOverallStatus }> = ({ status }) => (
-  <Box component='span' sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: status.color, flexShrink: 0 }} />
+export const StatusDot: React.FC<{ color: string }> = ({ color }) => (
+  <Box component='span' sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: color, flexShrink: 0 }} />
 );
 
 const labelledSx = { display: 'inline-flex', alignItems: 'center', gap: 1 } as const;
@@ -39,7 +39,7 @@ const DeviceStatusCountField: React.FC<{ status: DeviceOverallStatus; label: str
   const count = data && (data.get(Number(fleet.id)) ?? noDevices).byStatus[status.value];
   return (
     <Box component='span' sx={labelledSx}>
-      <StatusDot status={status} />
+      <StatusDot color={status.color} />
       {!data ? (
         isError ? (
           '—'
@@ -65,23 +65,28 @@ export const deviceStatusColumns = deviceOverallStatuses.map((status) => (
   />
 ));
 
-const StatusBar: React.FC<{ fleetId: number; counts: DeviceStatusCounts }> = ({ fleetId, counts }) => {
+/** Devices by status: a bar with a legend. */
+export const StatusBar: React.FC<{ fleetId: number; counts: DeviceStatusCounts; height?: number }> = ({
+  fleetId,
+  counts,
+  height = 24,
+}) => {
   const present = deviceOverallStatuses
     .map((status) => ({ status, count: counts.byStatus[status.value] ?? 0 }))
     .filter(({ count }) => count > 0);
   return (
     <>
-      <Box sx={{ display: 'flex', gap: '2px', height: 24, borderRadius: '4px', overflow: 'hidden' }}>
+      <Box sx={{ display: 'flex', gap: '2px', height, borderRadius: '4px', overflow: 'hidden' }}>
         {present.map(({ status, count }) => (
           <Tooltip key={status.value} title={`${status.label}: ${count}`} placement='top' arrow>
             <Box sx={{ flex: `${count} 1 0`, minWidth: 4, bgcolor: status.color }} />
           </Tooltip>
         ))}
       </Box>
-      <Box sx={{ display: 'flex', flexWrap: 'wrap', columnGap: 3, rowGap: 1, mt: 1.5, fontSize: 14 }}>
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', columnGap: 3, rowGap: 1, mt: `${height / 2}px`, fontSize: 14 }}>
         {present.map(({ status, count }) => (
           <Box key={status.value} component='span' sx={labelledSx}>
-            <StatusDot status={status} />
+            <StatusDot color={status.color} />
             {status.label}
             <Link to={deviceListPathForFleet(fleetId, status.value)}>{count}</Link>
           </Box>
@@ -98,7 +103,7 @@ export const FleetDeviceTotal: React.FC<{ fleetId: number }> = ({ fleetId }) => 
   return <Link to={deviceListPathForFleet(fleetId)}>{(data.get(fleetId) ?? noDevices).total}</Link>;
 };
 
-/** A fleet's devices by status: a bar with a legend. */
+/** A fleet's devices by status. */
 export const FleetDeviceStatus: React.FC<{ fleetId: number }> = ({ fleetId }) => {
   const { data, error } = useDeviceStatusCounts(fleetId);
   if (!data) {

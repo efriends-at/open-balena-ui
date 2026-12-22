@@ -64,7 +64,7 @@ export const routeTitle = (
   label: string | undefined,
   record: Record<string, unknown> | null | undefined,
 ): string => {
-  if (route.kind === 'dashboard') return formatDocumentTitle('Dashboard');
+  if (route.kind === 'dashboard') return formatDocumentTitle('System › Status');
   if (route.kind === 'other' || !label) return formatDocumentTitle();
   if (route.view === 'list') return formatDocumentTitle(label);
   if (route.view === 'create') return formatDocumentTitle(`${label} › Create`);
