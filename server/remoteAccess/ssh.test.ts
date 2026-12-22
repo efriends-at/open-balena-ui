@@ -8,9 +8,9 @@ import { loadRemoteAccessConfig } from './config';
 import { generateEd25519SshKey, UserSshKeyManager } from './keys';
 import { connectSsh, containerSelectionCommand, containerShellCommand, OperationQuota } from './ssh';
 
-const cancellationConfig = () =>
+const cancellationConfig = (tunnelUrl = 'http://127.0.0.1:1') =>
   loadRemoteAccessConfig({
-    OPEN_BALENA_TUNNEL_URL: 'http://127.0.0.1:1',
+    OPEN_BALENA_TUNNEL_URL: tunnelUrl,
     OPEN_BALENA_POSTGREST_URL: 'http://postgrest.example.test',
     REACT_APP_OPEN_BALENA_API_URL: 'https://api.example.test',
     OPEN_BALENA_SSH_ALLOW_UNVERIFIED_HOST_KEYS: 'true',
@@ -230,6 +230,36 @@ test('SSH keepalives preserve an idle CONNECT tunnel and retain the key until cl
   closing = true;
   lease.close();
   await close;
+  assert.equal(releases, 1);
+  quota.acquire(1)();
+});
+
+test('a tunnel reset before the SSH handshake only fails that connection', async (t) => {
+  // ssh2 reports it twice (the reset, then "Connection lost before handshake"); the second error
+  // must not go unhandled, which would end the whole server
+  const proxy = createServer((socket) => {
+    socket.on('error', () => undefined);
+    socket.once('data', () => {
+      socket.write('HTTP/1.1 200 Connection Established\r\n\r\n');
+      setTimeout(() => socket.resetAndDestroy(), 30);
+    });
+  });
+  proxy.listen(0, '127.0.0.1');
+  await once(proxy, 'listening');
+  t.after(() => proxy.close());
+
+  const config = cancellationConfig(`http://127.0.0.1:${(proxy.address() as AddressInfo).port}`);
+  const keys = new UserSshKeyManager(config.postgrestUrl, config.keyIdleTtlMs);
+  let releases = 0;
+  t.mock.method(keys, 'acquire', async () => ({
+    privateKey: generateEd25519SshKey().privateKey,
+    release: () => releases++,
+  }));
+  const quota = new OperationQuota(1);
+  await assert.rejects(
+    connectSsh(config, keys, quota, { userId: 1, username: 'alice', token: 'test' }, 'a'.repeat(32)),
+  );
+  await delay(50);
   assert.equal(releases, 1);
   quota.acquire(1)();
 });

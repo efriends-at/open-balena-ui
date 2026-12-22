@@ -49,7 +49,7 @@ export const useListSelection = (rowRule?: RowRule) => {
   const resource = useResourceContext();
   const dataProvider = useDataProvider();
   const notify = useNotify();
-  const { data, total, filter, filterValues, sort, selectedIds = [], onSelect, onUnselectItems } = useListContext();
+  const { data, total, filter, filterValues, getData, selectedIds = [], onSelect, onUnselectItems } = useListContext();
   const [loading, setLoading] = React.useState(false);
   const isRowSelectable = rowRule ?? state?.current.isRowSelectable;
 
@@ -64,16 +64,20 @@ export const useListSelection = (rowRule?: RowRule) => {
   const selectPage = () => onSelect([...selectedIds, ...pageIds.filter((id) => !selected.has(String(id)))]);
 
   const selectAll = async () => {
-    if (!resource || total == null) return;
+    if (!resource || total == null || !getData) return;
     setLoading(true);
     try {
-      // the API's resources can return just the ids; a sort the API does itself
+      // the API's resources can return just the ids
       const projected = !isRowSelectable && !DIRECT_DB_RESOURCES.has(resource) && resource in ODATA_RESOURCES;
-      const { data: rows } = await dataProvider.getList(resource, {
-        pagination: { page: 1, perPage: Math.max(total, 1) },
-        sort: projected ? { field: 'id', order: 'ASC' } : sort,
-        filter: { ...filter, ...filterValues, ...(projected ? { 'select@': 'id' } : {}) },
-      });
+      const rows = projected
+        ? (
+            await dataProvider.getList(resource, {
+              pagination: { page: 1, perPage: Math.max(total, 1) },
+              sort: { field: 'id', order: 'ASC' },
+              filter: { ...filter, ...filterValues, 'select@': 'id' },
+            })
+          ).data
+        : await getData();
       const ids = rows.filter((record) => !isRowSelectable || isRowSelectable(record)).map((r) => r.id);
       if (state) state.current.allIds = ids;
       onSelect(ids);

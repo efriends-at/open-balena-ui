@@ -1,49 +1,29 @@
 import * as React from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useDataProvider, useGetOne, useListContext, useNotify, useRecordContext } from 'react-admin';
+import { useQuery } from '@tanstack/react-query';
+import { useDataProvider, useGetOne, useListContext, useRecordContext } from 'react-admin';
 import {
   Alert,
   Box,
   Button,
   Chip,
   CircularProgress,
-  DialogContent,
-  IconButton,
-  InputAdornment,
   Table,
   TableBody,
   TableCell,
-  TableContainer,
-  TableHead,
-  TablePagination,
   TableRow,
-  TableSortLabel,
-  TextField,
   Tooltip,
   Typography,
 } from '@mui/material';
-import { Dialog, DialogTitle } from './AppDialog';
-import { ConfirmationDialog } from './ConfirmationDialog';
-import { TableStatusRow } from './emptyAwareList';
-import DeleteIcon from '@mui/icons-material/DeleteOutline';
 import DevicesIcon from '@mui/icons-material/Devices';
-import SearchIcon from '@mui/icons-material/Search';
-import CopyChip from './CopyChip';
+import { OverridesDialog } from './OverridesDialog';
 import {
   countOverrides,
-  deleteOverride,
-  deleteOverrideMessage,
   deviceOnlyVariables,
   fleetResource,
-  hasServiceColumn,
   loadOverrides,
-  overrideQueryKeysToInvalidate,
   refId,
-  sortOverrides,
-  type OverrideSortField,
   type FleetVarKind,
   type OverridesDataProvider,
-  type VarOverride,
 } from '../lib/varOverrides';
 
 const useOverridesProvider = () => useDataProvider() as unknown as OverridesDataProvider;
@@ -104,210 +84,6 @@ export const OverridesField: React.FC<{ kind: FleetVarKind; label?: string; sort
         onClose={() => setOpen(false)}
       />
     </>
-  );
-};
-
-/** Delete button of one override row: confirmation, delete, then refresh dialog, badges and lists. */
-const DeleteOverrideButton: React.FC<{ kind: FleetVarKind; override: VarOverride }> = ({ kind, override }) => {
-  const dp = useOverridesProvider();
-  const notify = useNotify();
-  const queryClient = useQueryClient();
-  const [confirming, setConfirming] = React.useState(false);
-  const [deleting, setDeleting] = React.useState(false);
-  const what = kind === 'tag' ? 'device tag' : 'device value';
-
-  const onConfirm = async () => {
-    setDeleting(true);
-    try {
-      await deleteOverride(dp, override);
-      notify(`Deleted the ${what} on ${override.deviceName || `#${override.deviceId}`}`, { type: 'success' });
-      await Promise.all(
-        overrideQueryKeysToInvalidate(override).map((queryKey) => queryClient.invalidateQueries({ queryKey })),
-      );
-    } catch (error) {
-      notify(`Could not delete: ${(error as Error)?.message ?? error}`, { type: 'error' });
-    } finally {
-      setDeleting(false);
-      setConfirming(false);
-    }
-  };
-
-  return (
-    <>
-      <Tooltip title={`Delete this ${what}`}>
-        <span>
-          <IconButton
-            size='small'
-            aria-label={`delete ${what}`}
-            disabled={deleting}
-            onClick={(event) => {
-              event.stopPropagation();
-              setConfirming(true);
-            }}
-          >
-            <DeleteIcon fontSize='small' />
-          </IconButton>
-        </span>
-      </Tooltip>
-      <ConfirmationDialog
-        open={confirming}
-        title={`Delete ${what}?`}
-        content={deleteOverrideMessage(override, kind)}
-        confirmButtonText='Delete'
-        onConfirm={onConfirm}
-        onClose={() => setConfirming(false)}
-      />
-    </>
-  );
-};
-
-const shortUuid = (uuid: string) => uuid.slice(0, 7);
-
-/** balenaCloud-style "Overrides of NAME": every device (and device+service) override in the fleet. */
-export const OverridesDialog: React.FC<{
-  kind: FleetVarKind;
-  fleetId: number;
-  /** kind 'service': the fleet service whose variable is overridden */
-  serviceId?: number;
-  name?: string;
-  open: boolean;
-  onClose: () => void;
-}> = ({ kind, fleetId, serviceId, name, open, onClose }) => {
-  const dp = useOverridesProvider();
-  const withServices = hasServiceColumn(kind);
-  const [search, setSearch] = React.useState('');
-  const [page, setPage] = React.useState(0);
-  const [rowsPerPage, setRowsPerPage] = React.useState(100);
-  const { data, isPending, error } = useQuery({
-    queryKey: ['var-overrides', kind, fleetId, name, serviceId],
-    queryFn: () => loadOverrides(dp, kind, fleetId, name, serviceId),
-    enabled: open,
-    staleTime: 30_000,
-  });
-
-  const [sort, setSort] = React.useState<{ field: OverrideSortField; order: 'asc' | 'desc' } | null>(null);
-  const rows = React.useMemo(() => {
-    const words = search.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    const filtered = !words.length
-      ? (data ?? [])
-      : (data ?? []).filter((row) => {
-          const text = `${row.deviceName} ${row.deviceUuid} ${row.serviceName ?? 'all services'} ${row.name} ${row.value}`;
-          return words.every((word) => text.toLowerCase().includes(word));
-        });
-    return sort ? sortOverrides(filtered, sort.field, sort.order) : filtered;
-  }, [data, search, sort]);
-  React.useEffect(() => setPage(0), [search, name, sort]);
-
-  const header = (field: OverrideSortField, label: string) => (
-    <TableCell sortDirection={sort?.field === field ? sort.order : false}>
-      <TableSortLabel
-        active={sort?.field === field}
-        direction={sort?.field === field ? sort.order : 'asc'}
-        onClick={() =>
-          setSort((current) =>
-            current?.field === field
-              ? { field, order: current.order === 'asc' ? 'desc' : 'asc' }
-              : { field, order: 'asc' },
-          )
-        }
-      >
-        {label}
-      </TableSortLabel>
-    </TableCell>
-  );
-
-  return (
-    <Dialog open={open} onClose={onClose} maxWidth='lg' fullWidth onClick={(event) => event.stopPropagation()}>
-      <DialogTitle>
-        Overrides of{' '}
-        {name ? (
-          <Chip label={name} size='small' sx={{ fontFamily: 'monospace', fontSize: 16 }} />
-        ) : kind === 'tag' ? (
-          'fleet tags'
-        ) : (
-          'fleet variables'
-        )}
-      </DialogTitle>
-      <DialogContent>
-        <TextField
-          size='small'
-          placeholder='Search'
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          sx={{ mb: 2, minWidth: 320 }}
-          InputProps={{
-            endAdornment: (
-              <InputAdornment position='end'>
-                <SearchIcon color='disabled' />
-              </InputAdornment>
-            ),
-          }}
-        />
-        {error ? <Alert severity='error'>Could not load overrides: {String((error as Error).message)}</Alert> : null}
-        <>
-          <TableContainer sx={{ maxHeight: '60vh' }}>
-            <Table stickyHeader size='small'>
-              <TableHead>
-                <TableRow>
-                  {header('deviceName', 'Device name')}
-                  {header('deviceUuid', 'Device UUID')}
-                  {withServices ? header('serviceName', 'Service name') : null}
-                  {header('name', kind === 'tag' ? 'Tag key' : 'Name')}
-                  {header('value', 'Value')}
-                  <TableCell padding='checkbox' />
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {rows.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage).map((row: VarOverride) => (
-                  <TableRow key={row.key} hover>
-                    <TableCell>
-                      <Link to={`/device/${row.deviceId}/show`} onClick={onClose}>
-                        {row.deviceName || `#${row.deviceId}`}
-                      </Link>
-                    </TableCell>
-                    <TableCell>
-                      <CopyChip title={row.deviceUuid} label={shortUuid(row.deviceUuid)} />
-                    </TableCell>
-                    {withServices ? (
-                      <TableCell>
-                        {row.serviceName ? (
-                          <Chip label={row.serviceName} size='small' />
-                        ) : (
-                          <Chip label='All services' size='small' color='warning' />
-                        )}
-                      </TableCell>
-                    ) : null}
-                    <TableCell>{row.name}</TableCell>
-                    <TableCell>
-                      <CopyChip
-                        title={row.value}
-                        label={row.value.slice(0, 40) + (row.value.length > 40 ? '...' : '')}
-                      />
-                    </TableCell>
-                    <TableCell padding='checkbox'>
-                      <DeleteOverrideButton kind={kind} override={row} />
-                    </TableCell>
-                  </TableRow>
-                ))}
-                {!rows.length ? <TableStatusRow colSpan={withServices ? 6 : 5} loading={isPending} /> : null}
-              </TableBody>
-            </Table>
-          </TableContainer>
-          <TablePagination
-            component='div'
-            count={rows.length}
-            page={page}
-            onPageChange={(_, next) => setPage(next)}
-            rowsPerPage={rowsPerPage}
-            onRowsPerPageChange={(event) => {
-              setRowsPerPage(Number(event.target.value));
-              setPage(0);
-            }}
-            rowsPerPageOptions={[25, 100, 250]}
-          />
-        </>
-      </DialogContent>
-    </Dialog>
   );
 };
 

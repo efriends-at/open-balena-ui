@@ -14,6 +14,7 @@ import { List, PageEmpty, PageLoading } from '../../ui/emptyAwareList';
 import AddIcon from '@mui/icons-material/Add';
 import DevicesIcon from '@mui/icons-material/Devices';
 import {
+  Box,
   Button,
   Card,
   CardActions,
@@ -28,6 +29,7 @@ import {
 } from '@mui/material';
 import { tableCellClasses } from '@mui/material/TableCell';
 import EnvVarButton from '../../ui/EnvVarButton';
+import { Panel } from '../../ui/Panel';
 import { getSemver } from '../../ui/SemVerChip';
 import { resolveFleetTargetRelease } from '../../lib/targetRelease';
 import { deviceOnlineStatusField, getDeviceOnlineFilterValue } from '../../lib/deviceStatus';
@@ -109,9 +111,8 @@ export const FleetCards: React.FC = () => (
     >
       <WithListContext
         render={({ data, isPending }) => (
-          <Card sx={{ flex: '1', display: 'flex', flexDirection: 'column' }}>
-            <CardHeader title='Fleets' />
-            <CardContent sx={{ minHeight: 225, overflow: 'auto', flex: '1', display: 'flex', flexDirection: 'column' }}>
+          <Panel title='Fleets' sx={{ flex: 1 }}>
+            <Box sx={{ minHeight: 225, flex: 1, display: 'flex', flexDirection: 'column' }}>
               {isPending ? <PageLoading /> : !data?.length ? <PageEmpty /> : null}
               <Grid container spacing={3} sx={{ flex: '1' }}>
                 {data?.map((record, index) => (
@@ -213,8 +214,8 @@ export const FleetCards: React.FC = () => (
                   </Grid>
                 ))}
               </Grid>
-            </CardContent>
-          </Card>
+            </Box>
+          </Panel>
         )}
       />
     </List>

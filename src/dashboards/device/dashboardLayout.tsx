@@ -1,4 +1,4 @@
-import { Box, Card, useTheme } from '@mui/material';
+import { Box, useTheme } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import React from 'react';
 import { TabbedShowLayout, Title, useRecordContext } from 'react-admin';
@@ -8,10 +8,11 @@ import DeviceServices from '../../ui/DeviceServices';
 import ControlsWidget from './controlsWidget';
 import UsageWidget from './usageWidget';
 import DeviceNetwork from '../../ui/DeviceNetwork';
-import ConfigVarsWidget from './configVarsWidget';
-import EnvVarsWidget from './envVarsWidget';
-import ServiceVarsWidget from './serviceVarsWidget';
-import TagsWidget from './tagsWidget';
+import { DeviceConfigVarsOfDevice } from '../../components/deviceConfigVar';
+import { DeviceEnvVarsOfDevice } from '../../components/deviceEnvVar';
+import { DeviceServiceVarsOfDevice } from '../../components/deviceServiceVar';
+import { DeviceTagsOfDevice } from '../../components/deviceTag';
+import { Panel } from '../../ui/Panel';
 import DeviceConnectButton from '../../ui/DeviceConnectButton';
 import { OpenInFull } from '@mui/icons-material';
 import SummaryWidget from './summaryWidget';
@@ -22,25 +23,28 @@ import { useDocumentTitle } from '../../ui/DocumentTitle';
 
 // full-width card for the content of a non-summary tab
 const TabCard: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <Card sx={{ padding: '15px', margin: '7.5px' }}>{children}</Card>
+  <Panel sx={{ margin: '7.5px' }}>{children}</Panel>
 );
 
 const DashboardLayout: React.FC = () => {
   const record = useRecordContext();
   const theme = useTheme();
   const summaryRef = React.useRef<HTMLDivElement>(null);
-  const { value: maximizeValue, maximized, height } = useDeviceViewMaximizeState(summaryRef);
+  const { value: maximizeValue, maximized } = useDeviceViewMaximizeState(summaryRef);
   useDocumentTitle((record?.['device name'] as string | undefined) || (record?.uuid as string | undefined));
-  // maximized panel: hide everything else of the summary (kept mounted), the panel fills the window
-  const hidden = { display: 'none' };
-  // the two summary columns end flush at the bottom: their last card takes up the remaining height
-  const column = { margin: '7.5px', minWidth: 0, display: 'flex', flexDirection: 'column' as const };
-  const panelSx = (panel: 'logs' | 'terminal') =>
-    maximized == null
-      ? {}
-      : maximized === panel
-        ? { marginTop: 0, height, display: 'flex', flexDirection: 'column' as const, overflow: 'hidden' }
-        : hidden;
+  // the two summary columns end flush at the bottom: their last panel takes up the remaining height, unless it is
+  // collapsed. A maximized panel fills the window; everything else is hidden, but stays mounted
+  const columnSx = {
+    'margin': '7.5px',
+    'minWidth': 0,
+    'display': 'flex',
+    'flexDirection': 'column',
+    'gap': '15px',
+    '& > [data-panel-open="true"]:last-child': { flexGrow: 1 },
+    ...(maximized && {
+      '&&:not(:has(> [data-panel-maximized="true"])), && > :not([data-panel-maximized="true"])': { display: 'none' },
+    }),
+  } as const;
 
   if (!record) {
     return null;
@@ -74,32 +78,25 @@ const DashboardLayout: React.FC = () => {
                 flexWrap: 'wrap',
               }}
             >
-              <div style={{ ...column, flex: '2 1 600px', ...(maximized ? hidden : {}) }}>
-                <Card sx={{ padding: '15px 20px 20px' }}>
+              <Box sx={{ ...columnSx, flex: '2 1 600px' }}>
+                <Panel>
                   <ControlsWidget />
                   <SummaryWidget />
-                </Card>
+                </Panel>
 
-                <Card sx={{ padding: '15px', marginTop: '15px', flexGrow: 1 }}>
+                <Panel>
                   <DeviceServices device={record} showLogSelection />
-                </Card>
-              </div>
+                </Panel>
+              </Box>
 
-              <div style={{ ...column, flex: '3 1 550px' }}>
-                <Card sx={{ padding: '15px', ...(maximized ? hidden : {}) }}>
+              <Box sx={{ ...columnSx, flex: '3 1 550px' }}>
+                <Panel>
                   <UsageWidget />
-                </Card>
-
-                <Card sx={{ padding: 0, marginTop: '15px', ...(maximized ? hidden : {}) }}>
-                  <DeviceNetwork />
-                </Card>
-
-                <Card sx={{ padding: 0, marginTop: '15px', ...panelSx('logs') }}>
-                  <DeviceLogs />
-                </Card>
-
-                <Card sx={{ padding: 0, marginTop: '15px', position: 'relative', flexGrow: 1, ...panelSx('terminal') }}>
-                  {!!environment.REACT_APP_OPEN_BALENA_REMOTE_URL && (
+                </Panel>
+                <DeviceNetwork />
+                <DeviceLogs />
+                {environment.REACT_APP_OPEN_BALENA_REMOTE_URL ? (
+                  <Panel disablePadding sx={{ position: 'relative' }}>
                     <DeviceConnectButton
                       size='small'
                       sx={{
@@ -132,37 +129,36 @@ const DashboardLayout: React.FC = () => {
                               : alpha(theme.palette.background.paper, 0.9),
                           boxShadow: 'none',
                         },
-                        '& .MuiButton-startIcon': {
-                          margin: 0,
-                        },
                       }}
                       connectIcon={<OpenInFull fontSize='small' />}
                       connectIconTooltip='Open Fullscreen View'
                     />
-                  )}
+                    <DeviceConnect />
+                  </Panel>
+                ) : (
                   <DeviceConnect />
-                </Card>
-              </div>
+                )}
+              </Box>
             </Box>
           </TabbedShowLayout.Tab>
           <TabbedShowLayout.Tab label='Config Vars'>
             <TabCard>
-              <ConfigVarsWidget />
+              <DeviceConfigVarsOfDevice />
             </TabCard>
           </TabbedShowLayout.Tab>
           <TabbedShowLayout.Tab label='Env Vars'>
             <TabCard>
-              <EnvVarsWidget />
+              <DeviceEnvVarsOfDevice />
             </TabCard>
           </TabbedShowLayout.Tab>
           <TabbedShowLayout.Tab label='Service Vars'>
             <TabCard>
-              <ServiceVarsWidget />
+              <DeviceServiceVarsOfDevice />
             </TabCard>
           </TabbedShowLayout.Tab>
           <TabbedShowLayout.Tab label='Tags'>
             <TabCard>
-              <TagsWidget />
+              <DeviceTagsOfDevice />
             </TabCard>
           </TabbedShowLayout.Tab>
         </TabbedShowLayout>

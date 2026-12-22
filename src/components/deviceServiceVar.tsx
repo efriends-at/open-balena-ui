@@ -1,4 +1,3 @@
-import { Box } from '@mui/material';
 import * as React from 'react';
 import {
   Create,
@@ -36,71 +35,9 @@ const searchFilters = [
   />,
 ];
 
-const DeviceServiceVarDatagrid: React.FC<{ embedded?: boolean }> = ({ embedded = false }) => {
-  const modifyDeviceServiceVar = useModifyDeviceServiceVar();
-  return (
-    <Datagrid
-      size='medium'
-      rowClick={false}
-      sx={{
-        '& .RaDatagrid-tableWrapper': { overflowX: 'auto' },
-        '& .MuiTable-root': { minWidth: embedded ? 500 : 760, tableLayout: 'fixed' },
-        '& .MuiTableCell-root': { px: embedded ? 1 : 2 },
-        '& .column-name': { overflowWrap: 'anywhere' },
-        '& .column-value': { width: embedded ? '34%' : '30%' },
-        '& .MuiTableCell-root:last-child': { width: embedded ? 116 : 132 },
-      }}
-    >
-      {!embedded && (
-        <ReferenceField label='Device' source='service install' reference='service install'>
-          <ReferenceField source='device' reference='device'>
-            <TextField source='device name' />
-          </ReferenceField>
-        </ReferenceField>
-      )}
-
-      <ReferenceField label='Service' source='service install' reference='service install' link={false}>
-        <ReferenceField
-          source='installs-service'
-          reference='service'
-          link={(record, reference) => `/${reference}/${record['installs-service']}`}
-        >
-          <TextField source='service name' />
-        </ReferenceField>
-      </ReferenceField>
-
-      <TextField label='Name' source='name' />
-
-      <FunctionField
-        label='Value'
-        source='value'
-        render={(record) => {
-          const value = String(record.value ?? '');
-          const maxLength = embedded ? 24 : 40;
-          const label = value.slice(0, maxLength) + (value.length > maxLength ? '...' : '');
-
-          return (
-            <Box sx={{ maxWidth: '100%', overflow: 'hidden' }}>
-              <CopyChip title={value} label={label} style={{ maxWidth: '100%', whiteSpace: 'nowrap' }} />
-            </Box>
-          );
-        }}
-      />
-
-      <Toolbar sx={{ background: 'none', p: 0, whiteSpace: 'nowrap' }}>
-        <EditDialogButton
-          title='Edit Device Service Var'
-          form={<DeviceServiceVarEditForm />}
-          transform={modifyDeviceServiceVar}
-        />
-        <RowDeleteButton redirect={false} />
-      </Toolbar>
-    </Datagrid>
-  );
-};
-
 export const DeviceServiceVarList: React.FC = () => {
   const createDeviceServiceVar = useCreateDeviceServiceVar();
+  const modifyDeviceServiceVar = useModifyDeviceServiceVar();
   return (
     <List
       title='Device Service Vars'
@@ -113,14 +50,52 @@ export const DeviceServiceVarList: React.FC = () => {
         />
       }
     >
-      <DeviceServiceVarDatagrid />
+      <Datagrid size='medium' rowClick={false}>
+        <TextField label='Name' source='name' />
+
+        <ReferenceField label='Device' source='service install' reference='service install'>
+          <ReferenceField source='device' reference='device'>
+            <TextField source='device name' />
+          </ReferenceField>
+        </ReferenceField>
+
+        <ReferenceField label='Service' source='service install' reference='service install' link={false}>
+          <ReferenceField
+            source='installs-service'
+            reference='service'
+            link={(record, reference) => `/${reference}/${record['installs-service']}`}
+          >
+            <TextField source='service name' />
+          </ReferenceField>
+        </ReferenceField>
+
+        <FunctionField
+          label='Value'
+          source='value'
+          render={(record) => (
+            <CopyChip
+              title={record.value}
+              label={record.value?.slice(0, 40) + (record.value?.length > 40 ? '...' : '')}
+            />
+          )}
+        />
+
+        <Toolbar>
+          <EditDialogButton
+            title='Edit Device Service Var'
+            form={<DeviceServiceVarEditForm />}
+            transform={modifyDeviceServiceVar}
+          />
+          <RowDeleteButton redirect={false} />
+        </Toolbar>
+      </Datagrid>
     </List>
   );
 };
 
 // Device page: own service variables plus the fleet's service variables of the installed services,
 // with "Override" / "Overrides fleet" like the other device variable views.
-export const DeviceServiceVarListForDevice: React.FC<{ deviceId?: string | number }> = () => {
+export const DeviceServiceVarsOfDevice: React.FC = () => {
   const createDeviceServiceVar = useCreateDeviceServiceVar();
   const modifyDeviceServiceVar = useModifyDeviceServiceVar();
   return (
@@ -172,7 +147,7 @@ export const DeviceServiceVarCreate: React.FC = (props) => {
   );
 };
 
-const DeviceServiceVarEditForm: React.FC<Omit<SimpleFormProps, 'children'>> = (props) => (
+export const DeviceServiceVarEditForm: React.FC<Omit<SimpleFormProps, 'children'>> = (props) => (
   <SimpleForm {...props}>
     <Row>
       <SelectDevice label='Device' source='device' validate={required()} />

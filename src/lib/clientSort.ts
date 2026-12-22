@@ -23,9 +23,9 @@ export const parseClientSort = (field: unknown): ClientSort | undefined => {
   return undefined;
 };
 
-interface ListParams {
+export interface ListParams {
   pagination: { page: number; perPage: number };
-  sort: { field: string; order: 'ASC' | 'DESC' | string };
+  sort: { field: string; order: 'ASC' | 'DESC' };
   filter: Record<string, unknown>;
 }
 
@@ -37,7 +37,12 @@ export interface ClientSortDataProvider {
 const PAGE = 1000;
 const ID_CHUNK = 200;
 
-const getAll = async (dp: ClientSortDataProvider, resource: string, filter: Record<string, unknown>) => {
+/** All rows matching `filter`, ordered by id. */
+export const getAll = async (
+  dp: Pick<ClientSortDataProvider, 'getList'>,
+  resource: string,
+  filter: Record<string, unknown>,
+) => {
   const rows: any[] = [];
   for (let page = 1; ; page++) {
     const { data } = await dp.getList(resource, {
@@ -53,11 +58,26 @@ const getAll = async (dp: ClientSortDataProvider, resource: string, filter: Reco
 const idOf = (value: unknown): unknown =>
   value && typeof value === 'object' && 'id' in (value as any) ? (value as any).id : value;
 
-const compare = (a: unknown, b: unknown): number => {
+export const compareValues = (a: unknown, b: unknown): number => {
   if (a == null || a === '') return b == null || b === '' ? 0 : 1; // empty values last
   if (b == null || b === '') return -1;
   if (typeof a === 'number' && typeof b === 'number') return a - b;
   return String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: 'base' });
+};
+
+/** One page of `rows`, sorted by `keyOf`; ties keep their order, empty values stay last in both directions. */
+export const sortedPage = <T>(
+  rows: T[],
+  keyOf: (row: T) => unknown,
+  { sort, pagination: { page, perPage } }: Pick<ListParams, 'sort' | 'pagination'>,
+): { data: T[]; total: number } => {
+  const direction = String(sort.order).toUpperCase() === 'DESC' ? -1 : 1;
+  const empty = (key: unknown) => key == null || key === '';
+  const sorted = [...rows].sort((a, b) => {
+    const [ka, kb] = [keyOf(a), keyOf(b)];
+    return empty(ka) || empty(kb) ? compareValues(ka, kb) : compareValues(ka, kb) * direction;
+  });
+  return { data: sorted.slice((page - 1) * perPage, page * perPage), total: sorted.length };
 };
 
 /** One page of `resource`, sorted by `sort` in the browser. */
@@ -87,15 +107,5 @@ export const listClientSorted = async (
     }
     for (const row of rows) keys.set(row.id, labels.get(idOf(row[sort.field])));
   }
-  const direction = String(params.sort.order).toUpperCase() === 'DESC' ? -1 : 1;
-  const sorted = [...rows].sort((a, b) => {
-    const ka = keys.get(a.id);
-    const kb = keys.get(b.id);
-    // empty values stay last in both directions
-    const empty = (k: unknown) => k == null || k === '';
-    if (empty(ka) || empty(kb)) return compare(ka, kb) || compare(a.id, b.id);
-    return compare(ka, kb) * direction || compare(a.id, b.id);
-  });
-  const { page, perPage } = params.pagination;
-  return { data: sorted.slice((page - 1) * perPage, page * perPage), total: sorted.length };
+  return sortedPage(rows, (row) => keys.get(row.id), params);
 };

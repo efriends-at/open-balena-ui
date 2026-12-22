@@ -217,10 +217,10 @@ test('the dashboard fullscreen button follows the selected legacy integration, n
         'ControlsWidget',
         'UsageWidget',
         'DeviceNetwork',
-        'ConfigVarsWidget',
-        'EnvVarsWidget',
-        'ServiceVarsWidget',
-        'TagsWidget',
+        'DeviceConfigVarsOfDevice',
+        'DeviceEnvVarsOfDevice',
+        'DeviceServiceVarsOfDevice',
+        'DeviceTagsOfDevice',
         'DeviceConnectButton',
         'SummaryWidget',
       ];
@@ -231,15 +231,15 @@ test('the dashboard fullscreen button follows the selected legacy integration, n
         './controlsWidget',
         './usageWidget',
         '../../ui/DeviceNetwork',
-        './configVarsWidget',
-        './envVarsWidget',
-        './serviceVarsWidget',
-        './tagsWidget',
+        '../../components/deviceConfigVar',
+        '../../components/deviceEnvVar',
+        '../../components/deviceServiceVar',
+        '../../components/deviceTag',
         '../../ui/DeviceConnectButton',
         './summaryWidget',
       ];
       const modules = Object.fromEntries(
-        paths.map((name, index) => [name, { default: names[index], __esModule: true }]),
+        paths.map((name, index) => [name, { default: names[index], [names[index]]: names[index], __esModule: true }]),
       );
       const { default: DashboardLayout } = loadComponent(
         path.join('..', 'dashboards', 'device', 'dashboardLayout.tsx'),
@@ -248,7 +248,6 @@ test('the dashboard fullscreen button follows the selected legacy integration, n
           'react': { useRef: () => ({ current: null }) },
           '@mui/material': {
             Box: 'Box',
-            Card: 'Card',
             useTheme: () => ({ palette: { mode: 'dark', common: { white: '#fff' } } }),
           },
           '@mui/material/styles': { alpha: (color: string) => color },
@@ -265,10 +264,11 @@ test('the dashboard fullscreen button follows the selected legacy integration, n
               REACT_APP_OPEN_BALENA_BUILT_IN_REMOTE_ENABLED: enabled,
             },
           },
+          '../../ui/Panel': { Panel: 'Panel' },
           '../../ui/DeviceLogSelection': { DeviceLogSelectionProvider: 'DeviceLogSelectionProvider' },
           '../../ui/DeviceViewMaximize': {
             DeviceViewMaximizeProvider: 'DeviceViewMaximizeProvider',
-            useDeviceViewMaximizeState: () => ({ value: {}, maximized: null, height: undefined }),
+            useDeviceViewMaximizeState: () => ({ value: {}, maximized: null }),
           },
           '../../ui/DocumentTitle': { useDocumentTitle: () => undefined },
         },

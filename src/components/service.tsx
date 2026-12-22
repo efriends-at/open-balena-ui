@@ -9,11 +9,11 @@ export const ServiceList: React.FC = () => {
   return (
     <List filters={searchFilters}>
       <Datagrid size='medium' bulkActionButtons={false} rowClick={false}>
-        <TextField source='id' />
         <TextField label='Name' source='service name' />
         <ReferenceField label='Fleet' source='application' reference='application'>
           <TextField source='app name' />
         </ReferenceField>
+        <TextField source='id' />
       </Datagrid>
     </List>
   );

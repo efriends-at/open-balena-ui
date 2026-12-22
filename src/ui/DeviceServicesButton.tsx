@@ -15,9 +15,8 @@ export const DeviceServicesButton: React.FC<ButtonProps & { label?: string; devi
   return (
     <>
       <Tooltip title='Device Services'>
-        <Button aria-label='services' onClick={() => setOpen(true)} {...props}>
-          <ListIcon fontSize='small' />
-          {label ? <span style={{ paddingLeft: '4px' }}>{label}</span> : ''}
+        <Button aria-label='services' onClick={() => setOpen(true)} startIcon={<ListIcon />} {...props}>
+          {label}
         </Button>
       </Tooltip>
       <Dialog open={open} onClose={() => setOpen(false)} aria-labelledby='form-dialog-title'>

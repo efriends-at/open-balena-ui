@@ -1,3 +1,5 @@
+import AccessTimeIcon from '@mui/icons-material/AccessTime';
+import ArticleOutlinedIcon from '@mui/icons-material/ArticleOutlined';
 import DownloadIcon from '@mui/icons-material/Download';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
@@ -16,8 +18,9 @@ import {
   useTheme,
 } from '@mui/material';
 import React from 'react';
-import { HttpError, useAuthProvider, useRecordContext } from 'react-admin';
-import { MaximizeButton, useDeviceViewMaximize } from './DeviceViewMaximize';
+import { HttpError, useAuthProvider, useRecordContext, useStore } from 'react-admin';
+import { Panel, usePanelOpen } from './Panel';
+import { usePanelMaximize } from './DeviceViewMaximize';
 import environment from '../lib/reactAppEnv';
 import { withPermissionHint } from '../lib/httpErrorMessage';
 import type { ResourceRecord } from '../types/resource';
@@ -118,7 +121,11 @@ const SourceMenu: React.FC<{ label: string; choices: DeviceLogServiceSelection[]
 };
 
 export const DeviceLogs: React.FC = () => {
-  const maximized = useDeviceViewMaximize()?.maximized === 'logs';
+  const maximize = usePanelMaximize('logs');
+  const collapsible = usePanelOpen('logs');
+  const { open, setOpen } = collapsible;
+  // off by default: many containers already write the time into their messages
+  const [showTimestamps, setShowTimestamps] = useStore<boolean>('panel.logs.timestamps', false);
   const record = useRecordContext<DeviceRecord>();
   const authProvider = useAuthProvider<OpenBalenaAuthProvider>();
   const presentation = useDeviceServicePresentation(record);
@@ -129,6 +136,7 @@ export const DeviceLogs: React.FC = () => {
   const [error, setError] = React.useState('');
   const logsContainerRef = React.useRef<HTMLDivElement>(null);
   const follow = React.useRef(true);
+  const measuredHeight = React.useRef(0);
   const active = selected.length > 0;
   // the API has the app's and the supervisor's logs; debug containers are followed on their engine
   const apiActive = selected.some((source) => source.logSource !== 'container');
@@ -227,10 +235,28 @@ export const DeviceLogs: React.FC = () => {
           matchesLogFilters({ ...entry, message: plainLogMessage(entry.message) }, filters, search),
       )
     : [];
+  const scrollToEnd = () => {
+    const element = logsContainerRef.current;
+    if (follow.current && element) element.scrollTop = element.scrollHeight;
+  };
+  React.useEffect(scrollToEnd, [buffer, search, filters, selected, open, showTimestamps]);
   React.useEffect(() => {
-    if (follow.current && logsContainerRef.current)
-      logsContainerRef.current.scrollTop = logsContainerRef.current.scrollHeight;
-  }, [buffer, search, filters, selected]);
+    const element = logsContainerRef.current;
+    if (!element) return;
+    const observer = new ResizeObserver(() => {
+      measuredHeight.current = element.clientHeight;
+      scrollToEnd();
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [open]);
+
+  // a log source chosen elsewhere on the page (the containers' log buttons) shows its logs
+  const sourceCount = React.useRef(selected.length);
+  React.useEffect(() => {
+    if (selected.length > sourceCount.current) setOpen(true);
+    sourceCount.current = selected.length;
+  }, [selected.length, setOpen]);
 
   if (!record) return null;
   const palette = theme.palette.logs;
@@ -258,40 +284,60 @@ export const DeviceLogs: React.FC = () => {
   };
 
   return (
-    <>
-      {presentation.error && <Alert severity='error'>Unable to load log sources: {presentation.error.message}</Alert>}
-      {presentation.isPending && <LinearProgress aria-label='Loading log sources' />}
-      <Stack direction='row' alignItems='center' flexWrap='wrap' sx={{ px: 1.5, py: 0.5 }}>
-        <Typography variant='subtitle2' sx={{ flex: 1 }}>
-          Logs
-        </Typography>
-        <SourceMenu label='App' choices={appChoices} />
-        <SourceMenu label='Containers' choices={containerChoices} />
-        <SourceMenu label='Supervisor' choices={supervisorChoices} />
-        <Tooltip title='Download displayed logs'>
-          <span>
-            <IconButton size='small' aria-label='Download displayed logs' disabled={!visible.length} onClick={download}>
-              <DownloadIcon fontSize='small' />
-            </IconButton>
-          </span>
-        </Tooltip>
-        <Tooltip title='Clear logs; show only subsequent entries'>
-          <span>
+    <Panel
+      icon={<ArticleOutlinedIcon />}
+      title='Logs'
+      collapsible={collapsible}
+      disablePadding
+      maximize={maximize}
+      actions={
+        <>
+          <SourceMenu label='App' choices={appChoices} />
+          <SourceMenu label='Containers' choices={containerChoices} />
+          <SourceMenu label='Supervisor' choices={supervisorChoices} />
+          <Tooltip title={`${showTimestamps ? 'Hide' : 'Show'} timestamps`}>
             <IconButton
               size='small'
-              aria-label='Clear logs'
-              disabled={!active}
-              onClick={() => {
-                follow.current = true;
-                setBuffer((current) => clearLogBuffer(current));
-              }}
+              aria-label='Show timestamps'
+              aria-pressed={showTimestamps}
+              color={showTimestamps ? 'primary' : 'default'}
+              onClick={() => setShowTimestamps(!showTimestamps)}
             >
-              <DeleteOutlineIcon fontSize='small' />
+              <AccessTimeIcon fontSize='small' />
             </IconButton>
-          </span>
-        </Tooltip>
-        <MaximizeButton panel='logs' name='logs' />
-      </Stack>
+          </Tooltip>
+          <Tooltip title='Download displayed logs'>
+            <span>
+              <IconButton
+                size='small'
+                aria-label='Download displayed logs'
+                disabled={!visible.length}
+                onClick={download}
+              >
+                <DownloadIcon fontSize='small' />
+              </IconButton>
+            </span>
+          </Tooltip>
+          <Tooltip title='Clear logs; show only subsequent entries'>
+            <span>
+              <IconButton
+                size='small'
+                aria-label='Clear logs'
+                disabled={!active}
+                onClick={() => {
+                  follow.current = true;
+                  setBuffer((current) => clearLogBuffer(current));
+                }}
+              >
+                <DeleteOutlineIcon fontSize='small' />
+              </IconButton>
+            </span>
+          </Tooltip>
+        </>
+      }
+    >
+      {presentation.error && <Alert severity='error'>Unable to load log sources: {presentation.error.message}</Alert>}
+      {presentation.isPending && <LinearProgress aria-label='Loading log sources' />}
       {error && <Alert severity='error'>{error}</Alert>}
       {/* search and filters inside the dark log terminal, as in balenaCloud */}
       <Box sx={{ backgroundColor: background }}>
@@ -310,12 +356,16 @@ export const DeviceLogs: React.FC = () => {
         aria-live='off'
         onScroll={(event) => {
           const element = event.currentTarget;
+          // moved by a new size (maximize, restore), not by the user
+          if (element.clientHeight !== measuredHeight.current) return;
           follow.current = element.scrollHeight - element.scrollTop - element.clientHeight < 30;
         }}
         sx={{
           'm': 0,
           'p': 1.5,
-          ...(maximized ? { flex: 1, minHeight: 0 } : { height: 'min(500px, 60vh)', minHeight: 300, maxHeight: 500 }),
+          ...(maximize?.active
+            ? { flex: 1, minHeight: 0 }
+            : { height: 'min(500px, 60vh)', minHeight: 300, maxHeight: 500 }),
           'overflow': 'auto',
           'color': foreground,
           'backgroundColor': background,
@@ -333,9 +383,11 @@ export const DeviceLogs: React.FC = () => {
         ) : (
           visible.map((entry) => (
             <Box key={entry.key}>
-              <Box component='span' sx={{ color: foreground }}>
-                [{entry.timestamp}]{' '}
-              </Box>
+              {showTimestamps && (
+                <Box component='span' sx={{ color: foreground }}>
+                  [{entry.timestamp}]{' '}
+                </Box>
+              )}
               {selectedLogSources(entry, selected).map(({ serviceId, serviceName }) => (
                 <React.Fragment key={serviceId}>
                   <ServiceBadge name={serviceName} />{' '}
@@ -352,7 +404,7 @@ export const DeviceLogs: React.FC = () => {
           ))
         )}
       </Box>
-    </>
+    </Panel>
   );
 };
 

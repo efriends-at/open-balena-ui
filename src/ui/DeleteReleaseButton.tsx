@@ -101,11 +101,11 @@ export const DeleteReleaseButton: React.FC<DeleteReleaseButtonProps> = ({
         onClick={openDialog}
         variant={variant}
         color='error'
+        startIcon={<DeleteIcon />}
         size={size}
         sx={sx}
         disabled={disabledProp || checking || ids.length === 0}
       >
-        <DeleteIcon sx={{ mr: '4px' }} fontSize={size === 'small' ? 'small' : size === 'large' ? 'large' : 'medium'} />{' '}
         {children}
       </Button>
 

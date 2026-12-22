@@ -49,6 +49,7 @@ import { useDeviceLogSelection } from './DeviceLogSelection';
 import { refreshDeviceStateQueries, useDeviceRefreshActions } from './useDeviceRefreshActions';
 import { useContainerControl, useDeviceContainers } from './useDeviceContainers';
 import { ConfirmationDialog } from './ConfirmationDialog';
+import { Panel } from './Panel';
 import { DebugContainerDialog } from './DebugContainerDialog';
 import { useQueryClient } from '@tanstack/react-query';
 
@@ -311,9 +312,12 @@ const ContainerTable: React.FC<{
   const now = useNow();
   const list = useList({ data: rows, isPending, perPage: 1000 });
   return (
-    <Box
+    <Panel
+      embedded
+      title={title}
+      actions={action}
       sx={{
-        '& + &': { mt: 3 },
+        '& + &': { mt: 2 },
         // the same grid in every panel: fixed widths for name, state, controls and logs; the version takes the rest
         // (more specific than react-admin's own table-layout: auto)
         '& table.MuiTable-root': { tableLayout: 'fixed', width: '100%' },
@@ -324,12 +328,6 @@ const ContainerTable: React.FC<{
         '& th:nth-of-type(5)': { width: 52 },
       }}
     >
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1, minHeight: 32 }}>
-        <Typography variant='h6' component='h2'>
-          {title}
-        </Typography>
-        {action}
-      </Box>
       <ListContextProvider value={list}>
         {/* only the controls act; a click elsewhere in a row does nothing, so rows don't highlight */}
         <Datagrid
@@ -355,7 +353,7 @@ const ContainerTable: React.FC<{
           ) : null}
         </Datagrid>
       </ListContextProvider>
-    </Box>
+    </Panel>
   );
 };
 

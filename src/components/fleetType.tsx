@@ -42,8 +42,8 @@ export const FleetTypeList: React.FC = () => {
   return (
     <List filters={searchFilters} actions={canManage ? undefined : false} bulkActions={canManage ? undefined : false}>
       <Datagrid size='medium' rowClick={false} bulkActionButtons={canManage ? undefined : false}>
-        <TextField label='Slug' source='slug' />
         <TextField label='Name' source='name' />
+        <TextField label='Slug' source='slug' />
         <TextField label='OS Version Range' source='needs-os version range' />
         <TextField label='Max Devices' source='maximum device count' />
         <TextField label='Description' source='description' />

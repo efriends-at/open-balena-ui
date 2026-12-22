@@ -86,6 +86,9 @@ export const connectSsh = async (
       throw new Error(`No SSH host-key pin is configured for ${deviceUuid}.`);
     }
     client = new Client();
+    // ssh2 can report a lost connection twice (a reset, then "Connection lost before handshake"). The
+    // handlers below act on the first; an error without any listener would end the whole server.
+    client.on('error', () => undefined);
     const connectedClient = client;
     await new Promise<void>((resolve, reject) => {
       const fail = (error: Error): void => {

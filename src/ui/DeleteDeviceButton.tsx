@@ -58,14 +58,11 @@ export const DeleteDeviceButton: React.FC<DeleteDeviceButtonProps> = ({
           disabled={disabledProp}
           variant={variant}
           color='error'
+          startIcon={<DeleteIcon />}
           size={size}
           sx={sx}
           style={style}
         >
-          <DeleteIcon
-            sx={{ mr: '4px' }}
-            fontSize={size === 'small' ? 'small' : size === 'large' ? 'large' : 'medium'}
-          />{' '}
           {children}
         </Button>
       </Tooltip>

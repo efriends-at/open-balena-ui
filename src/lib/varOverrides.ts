@@ -7,6 +7,8 @@
 // to all services) and per device + that service (device service environment variable). These
 // helpers count, load and delete such overrides for one fleet (and one service for 'service').
 
+import { getAll, sortedPage } from './clientSort';
+
 export type FleetVarKind = 'env' | 'config' | 'tag' | 'service';
 
 /** Fleet-level resource and its name field for each kind. */
@@ -97,10 +99,8 @@ export interface OverridesDataProvider {
     },
   ) => Promise<{ data: any[]; total?: number }>;
   getMany: (resource: string, params: { ids: any[] }) => Promise<{ data: any[] }>;
-  delete: (resource: string, params: { id: any; previousData?: any }) => Promise<{ data: any }>;
 }
 
-const PAGE = 1000;
 const ID_CHUNK = 200; // keep getMany URLs short (thousands of devices per fleet)
 
 const chunks = <T>(items: T[], size: number): T[][] => {
@@ -118,20 +118,7 @@ export const refId = (value: unknown): number | undefined => {
   return Number.isFinite(n) && value !== null && value !== '' ? n : undefined;
 };
 
-const getAll = async (dp: OverridesDataProvider, resource: string, filter: Record<string, unknown>) => {
-  const rows: any[] = [];
-  for (let page = 1; ; page++) {
-    const { data } = await dp.getList(resource, {
-      pagination: { page, perPage: PAGE },
-      sort: { field: 'id', order: 'ASC' },
-      filter,
-    });
-    rows.push(...data);
-    if (data.length < PAGE) return rows;
-  }
-};
-
-const getManyById = async (dp: OverridesDataProvider, resource: string, ids: number[]) => {
+export const getManyById = async (dp: OverridesDataProvider, resource: string, ids: number[]) => {
   const byId = new Map<number, any>();
   for (const part of chunks([...new Set(ids)], ID_CHUNK)) {
     const { data } = await dp.getMany(resource, { ids: part });
@@ -236,20 +223,29 @@ export const deviceOnlyVariables = (overrides: VarOverride[], fleetVarNames: Ite
   return new Map([...counts.entries()].sort(([a], [b]) => a.localeCompare(b)));
 };
 
-/** Deletes the device-level record behind an override (the fleet value applies again afterwards). */
-export const deleteOverride = (dp: OverridesDataProvider, override: VarOverride) =>
-  dp.delete(override.resource, { id: override.id, previousData: { id: override.id, value: override.value } });
+/** Deletes the device-level records behind overrides, given by `key` (the fleet values apply again afterwards). */
+export const deleteOverrides = async (
+  dp: { deleteMany: (resource: string, params: { ids: number[] }) => Promise<unknown> },
+  keys: string[],
+) => {
+  const byResource = new Map<string, number[]>();
+  for (const key of keys) {
+    const at = key.lastIndexOf(':');
+    const resource = key.slice(0, at);
+    byResource.set(resource, [...(byResource.get(resource) ?? []), Number(key.slice(at + 1))]);
+  }
+  for (const [resource, ids] of byResource) await dp.deleteMany(resource, { ids });
+};
 
-/**
- * Query keys to refresh after an override was deleted: the override dialog/badge/device-only
- * queries and react-admin's queries of the deleted resource (its lists on the device page).
- */
-export const overrideQueryKeysToInvalidate = (override: Pick<VarOverride, 'resource'>): string[][] => [
-  ['var-overrides'],
-  ['var-overrides-count'],
-  ['var-overrides-device-only'],
-  [override.resource],
-];
+/** What the devices have after the delete. */
+const afterDelete = (kind: FleetVarKind, count: number) =>
+  kind === 'tag'
+    ? `Only the device ${count === 1 ? 'tag is' : 'tags are'} removed, the fleet tag stays.`
+    : `The ${count === 1 ? 'device then uses' : 'devices then use'} the fleet value (if any) again.`;
+
+/** Text of the delete confirmation for the selected overrides. */
+export const deleteOverridesMessage = (count: number, kind: FleetVarKind): string =>
+  `Delete the ${count} selected device ${kind === 'tag' ? 'tag' : 'value'}${count === 1 ? '' : 's'}? ${afterDelete(kind, count)}`;
 
 /** Text of the delete confirmation for one override. */
 export const deleteOverrideMessage = (override: VarOverride, kind: FleetVarKind): string => {
@@ -260,28 +256,42 @@ export const deleteOverrideMessage = (override: VarOverride, kind: FleetVarKind)
       ? ` (service ${override.serviceName})`
       : ' (all services)'
     : '';
-  const fallback =
-    kind === 'tag'
-      ? 'Only the device tag is removed, the fleet tag stays.'
-      : 'The device then uses the fleet value (if any) again.';
-  return `Delete the ${what} ${override.name} = "${override.value}" on device ${device}${scope}? ${fallback}`;
+  return `Delete the ${what} ${override.name} = "${override.value}" on device ${device}${scope}? ${afterDelete(kind, 1)}`;
 };
 
-export type OverrideSortField = 'deviceName' | 'deviceUuid' | 'serviceName' | 'name' | 'value';
+export interface OverrideScope {
+  kind: FleetVarKind;
+  fleetId: number;
+  /** undefined: of every variable */
+  name?: string;
+  serviceId?: number;
+}
 
-const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+/** An override as a list row; the field names are what the list shows, filters and exports. */
+export interface OverrideRow {
+  /** the override's key */
+  'id': string;
+  'device name': string;
+  'device uuid': string;
+  'service name': string;
+  'name': string;
+  'value': string;
+  'override': VarOverride;
+}
 
-/**
- * Sorts overrides by one column (numbers inside values compare numerically, so 2 < 10); ties keep
- * the device / name / service order of loadOverrides. "All services" (null) sorts first.
- */
-export const sortOverrides = (rows: VarOverride[], field: OverrideSortField, order: 'asc' | 'desc'): VarOverride[] => {
-  const sign = order === 'asc' ? 1 : -1;
-  return rows
-    .map((row, index) => ({ row, index }))
-    .sort((a, b) => sign * collator.compare(a.row[field] ?? '', b.row[field] ?? '') || a.index - b.index)
-    .map(({ row }) => row);
-};
+export const loadOverrideRows = async (
+  dp: OverridesDataProvider,
+  { kind, fleetId, name, serviceId }: OverrideScope,
+): Promise<OverrideRow[]> =>
+  (await loadOverrides(dp, kind, fleetId, name, serviceId)).map((override) => ({
+    'id': override.key,
+    'device name': override.deviceName || `#${override.deviceId}`,
+    'device uuid': override.deviceUuid,
+    'service name': override.serviceName ?? 'All services',
+    'name': override.name,
+    'value': override.value,
+    override,
+  }));
 
 /** Number of device overrides per variable name in fleet `fleetId` (and service `serviceId`), in one pass. */
 export const overrideCountsByName = async (
@@ -341,8 +351,6 @@ export const listSortedByOverrides = async (
   };
   const counted: Array<{ row: any; count: number }> = [];
   for (const row of rows) counted.push({ row, count: (await countsFor(row)).get(String(row[nameField])) ?? 0 });
-  const direction = params.sort.order === 'DESC' ? -1 : 1;
-  counted.sort((a, b) => (a.count - b.count) * direction || Number(a.row.id) - Number(b.row.id));
-  const { page, perPage } = params.pagination;
-  return { data: counted.slice((page - 1) * perPage, page * perPage).map((c) => c.row), total: counted.length };
+  const { data, total } = sortedPage(counted, (c) => c.count, params);
+  return { data: data.map((c) => c.row), total };
 };

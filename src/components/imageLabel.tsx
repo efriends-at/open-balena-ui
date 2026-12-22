@@ -25,7 +25,7 @@ export const ImageLabelList: React.FC = () => {
   return (
     <List filters={searchFilters} title='Image Labels'>
       <Datagrid size='medium' rowClick={false}>
-        <TextField label='Release Image' source='release image' />
+        <TextField label='Name' source='label name' />
 
         <ReferenceField label='Service' source='release image' reference='image-is part of-release' link={false}>
           <ReferenceField source='image' reference='image' link={false}>
@@ -47,7 +47,7 @@ export const ImageLabelList: React.FC = () => {
           </ReferenceField>
         </ReferenceField>
 
-        <TextField label='Name' source='label name' />
+        <TextField label='Release Image' source='release image' />
 
         <FunctionField
           label='Value'

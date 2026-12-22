@@ -12,7 +12,6 @@ import {
   TextInput,
   Toolbar,
   required,
-  useShowContext,
 } from 'react-admin';
 import { RowDeleteButton } from '../ui/RowActions';
 import { Datagrid } from '../ui/emptyAwareList';
@@ -32,23 +31,6 @@ const searchFilters = [
 ];
 
 export const DeviceEnvVarList: React.FC = () => {
-  let embeddedInDevicePage = false;
-  try {
-    embeddedInDevicePage = useShowContext()?.record?.id != null;
-  } catch (e) {}
-
-  // device page: own variables plus inherited fleet variables with "Override"
-  if (embeddedInDevicePage) {
-    return (
-      <DeviceVarsWithFleet
-        kind='env'
-        form={<DeviceEnvVarForm />}
-        createTitle='Create Device Environment Var'
-        editTitle='Edit Device Environment Var'
-      />
-    );
-  }
-
   return (
     <List
       filters={searchFilters}
@@ -56,11 +38,11 @@ export const DeviceEnvVarList: React.FC = () => {
       actions={<DialogListActions title='Create Device Environment Var' form={<DeviceEnvVarForm />} />}
     >
       <Datagrid size='medium' rowClick={false}>
+        <TextField label='Name' source='name' />
+
         <ReferenceField label='Device' source='device' reference='device'>
           <TextField source='device name' />
         </ReferenceField>
-
-        <TextField label='Name' source='name' />
 
         <FunctionField
           label='Value'
@@ -82,8 +64,18 @@ export const DeviceEnvVarList: React.FC = () => {
   );
 };
 
+/** Tab of the device page: the device's own records plus the fleet's, with "Override". */
+export const DeviceEnvVarsOfDevice: React.FC = () => (
+  <DeviceVarsWithFleet
+    kind='env'
+    form={<DeviceEnvVarForm />}
+    createTitle='Create Device Environment Var'
+    editTitle='Edit Device Environment Var'
+  />
+);
+
 // Shared by the create/edit pages and the popups on the device page.
-const DeviceEnvVarForm: React.FC<Omit<SimpleFormProps, 'children'>> = (props) => (
+export const DeviceEnvVarForm: React.FC<Omit<SimpleFormProps, 'children'>> = (props) => (
   <SimpleForm {...props}>
     <ReferenceInput
       source='device'

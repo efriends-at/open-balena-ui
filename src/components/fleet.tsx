@@ -19,7 +19,6 @@ import {
   minLength,
   required,
   useUnique,
-  RecordContextProvider,
   CreateProps,
   ToolbarProps,
   Link,
@@ -29,16 +28,14 @@ import { RowEditButton } from '../ui/RowActions';
 import { Datagrid } from '../ui/emptyAwareList';
 import List from '../ui/AppList';
 import type { SimpleFormProps } from 'react-admin';
-import { Chip } from '@mui/material';
 import SwitchAccessShortcutIcon from '@mui/icons-material/SwitchAccessShortcut';
 import { useParams } from 'react-router';
 import { v4 as uuidv4 } from 'uuid';
 import DeleteFleetButton from '../ui/DeleteFleetButton';
 import Row from '../ui/Row';
-import SemVerChip, { getSemver } from '../ui/SemVerChip';
+import { getSemver } from '../ui/SemVerChip';
 import { fleetPinField, resolveFleetTargetRelease } from '../lib/targetRelease';
-import TargetReleaseIcon from '../ui/TargetReleaseIcon';
-import TargetReleaseTooltip from '../ui/TargetReleaseTooltip';
+import TargetReleaseChip from '../ui/TargetReleaseChip';
 import versions from '../versions';
 import environment from '../lib/reactAppEnv';
 import { useAdminAccessContext } from '../hooks/useAdminAccessContext';
@@ -52,31 +49,8 @@ const FleetTargetReleaseCell: React.FC<{ record: Record<string, any> }> = ({ rec
   if (!record) {
     return null;
   }
-
   const { targetReleaseId, origin } = resolveFleetTargetRelease({ record, pinField: fleetPinField });
-  const targetField = '__targetReleaseId';
-  const chipIcon = <TargetReleaseIcon origin={origin} fontSize='small' />;
-
-  if (targetReleaseId === undefined) {
-    return (
-      <TargetReleaseTooltip origin={origin} fallbackDetail='Tracking latest release'>
-        <Chip icon={chipIcon} label='Latest' size='small' variant='outlined' />
-      </TargetReleaseTooltip>
-    );
-  }
-
-  const augmentedRecord =
-    targetReleaseId !== record[targetField] ? { ...record, [targetField]: targetReleaseId } : record;
-
-  return (
-    <RecordContextProvider value={augmentedRecord}>
-      <ReferenceField source={targetField} reference='release' link={false}>
-        <TargetReleaseTooltip origin={origin}>
-          <SemVerChip icon={chipIcon} withTooltip={false} />
-        </TargetReleaseTooltip>
-      </ReferenceField>
-    </RecordContextProvider>
-  );
+  return <TargetReleaseChip release={targetReleaseId} origin={origin} />;
 };
 
 const CustomBulkActionButtons: React.FC<{ disabled?: boolean }> = (props) => (

@@ -27,6 +27,8 @@ export const ReleaseTagList: React.FC = () => {
   return (
     <List filters={searchFilters} title='Release Tags'>
       <Datagrid size='medium' rowClick={false}>
+        <TextField label='Name' source='tag key' />
+
         <ReferenceField label='Fleet' source='release' reference='release' link={false}>
           <ReferenceField
             source='belongs to-application'
@@ -40,8 +42,6 @@ export const ReleaseTagList: React.FC = () => {
         <ReferenceField label='Release Rev.' source='release' reference='release' sortBy='release/version'>
           <SemVerChip />
         </ReferenceField>
-
-        <TextField label='Name' source='tag key' />
 
         <FunctionField
           label='Value'

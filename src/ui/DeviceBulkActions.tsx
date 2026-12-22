@@ -9,9 +9,9 @@ import {
   DialogContent,
   MenuItem,
   TextField,
-  Tooltip,
   Typography,
 } from '@mui/material';
+import { ActionMenuItem } from './ActionMenu';
 import { Dialog, DialogTitle } from './AppDialog';
 import NewReleasesIcon from '@mui/icons-material/NewReleases';
 import SystemUpdateAltIcon from '@mui/icons-material/SystemUpdateAlt';
@@ -166,23 +166,6 @@ const BulkTargetDialog: React.FC<{
   );
 };
 
-const ToolbarButton: React.FC<{
-  label: string;
-  icon: React.ReactElement;
-  disabled?: boolean;
-  /** why the button is disabled although devices are selected */
-  reason?: string;
-  onClick: () => void;
-}> = ({ label, icon, disabled, reason, onClick }) => (
-  <Tooltip title={!disabled ? '' : (reason ?? 'Select devices first')}>
-    <span>
-      <Button size='small' variant='outlined' startIcon={icon} disabled={disabled} onClick={onClick}>
-        {label}
-      </Button>
-    </span>
-  </Tooltip>
-);
-
 export const BulkReleaseButton: React.FC<{ disabled?: boolean }> = ({ disabled }) => {
   const dataProvider = useDataProvider<OpenBalenaDataProvider>();
   const { devices, isPending } = useSelectedDevices();
@@ -191,7 +174,7 @@ export const BulkReleaseButton: React.FC<{ disabled?: boolean }> = ({ disabled }
   const reason = !fleetId && devices.length ? 'All selected devices must be in the same fleet.' : undefined;
   return (
     <>
-      <ToolbarButton
+      <ActionMenuItem
         label='Set release'
         icon={<NewReleasesIcon />}
         disabled={disabled || isPending || !fleetId}
@@ -268,7 +251,7 @@ export const BulkOsUpdateButton: React.FC<{ disabled?: boolean }> = ({ disabled 
   const { deviceTypeId, reason } = useVersionTargetGuard(devices);
   return (
     <>
-      <ToolbarButton
+      <ActionMenuItem
         label='Update OS'
         icon={<SystemUpdateAltIcon />}
         disabled={disabled || isPending || !deviceTypeId}
@@ -300,7 +283,7 @@ export const BulkSupervisorUpdateButton: React.FC<{ disabled?: boolean }> = ({ d
   const { deviceTypeId, reason } = useVersionTargetGuard(devices);
   return (
     <>
-      <ToolbarButton
+      <ActionMenuItem
         label='Update Supervisor'
         icon={<MemoryIcon />}
         disabled={disabled || isPending || !deviceTypeId}

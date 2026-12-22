@@ -2,7 +2,6 @@ import * as React from 'react';
 import {
   Box,
   Button,
-  Card,
   Chip,
   CircularProgress,
   DialogContent,
@@ -43,6 +42,7 @@ import {
 import { TableStatusRow } from '../ui/emptyAwareList';
 import type { RaRecord } from 'react-admin';
 import CopyChip from '../ui/CopyChip';
+import { Panel } from '../ui/Panel';
 import { ServiceBadge } from '../ui/ServiceBadge';
 import DeleteReleaseButton from '../ui/DeleteReleaseButton';
 import { useDocumentTitle } from '../ui/DocumentTitle';
@@ -83,8 +83,9 @@ const fieldGridSx = {
   display: 'grid',
   gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, minmax(0, 1fr))' },
   gap: 2,
-  p: 2,
 } as const;
+
+const panelColumnSx = { display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 } as const;
 
 const download = (name: string, text: string) => {
   const url = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
@@ -94,25 +95,6 @@ const download = (name: string, text: string) => {
   a.click();
   URL.revokeObjectURL(url);
 };
-
-const Panel: React.FC<React.PropsWithChildren<{ title?: React.ReactNode; actions?: React.ReactNode; sx?: object }>> = ({
-  title,
-  actions,
-  children,
-  sx,
-}) => (
-  <Card sx={{ mb: 2, ...sx }}>
-    {title && (
-      <Box sx={{ display: 'flex', alignItems: 'center', px: 2, py: 1.5, minHeight: 56 }}>
-        <Typography variant='h6' sx={{ flex: 1, fontSize: 18 }}>
-          {title}
-        </Typography>
-        {actions}
-      </Box>
-    )}
-    {children}
-  </Card>
-);
 
 const Field: React.FC<React.PropsWithChildren<{ label: React.ReactNode }>> = ({ label, children }) => (
   <Box>
@@ -197,36 +179,34 @@ const EditableText: React.FC<{
         )
       }
     >
-      <Box sx={{ px: 2, pb: 2 }}>
-        {editing ? (
-          <>
-            <TextField
-              fullWidth
-              multiline
-              minRows={3}
-              value={value}
-              onChange={(e) => setValue(e.target.value)}
-              autoFocus
-            />
-            <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1, mt: 1 }}>
-              <Button size='small' onClick={() => setEditing(false)} disabled={isPending}>
-                Cancel
-              </Button>
-              <Button size='small' variant='contained' onClick={save} disabled={isPending}>
-                Save
-              </Button>
-            </Box>
-          </>
-        ) : current ? (
-          <Typography variant='body2' sx={{ whiteSpace: 'pre-wrap' }}>
-            {current}
-          </Typography>
-        ) : (
-          <Typography variant='body2' sx={{ fontStyle: 'italic' }} color='text.secondary'>
-            {empty}
-          </Typography>
-        )}
-      </Box>
+      {editing ? (
+        <>
+          <TextField
+            fullWidth
+            multiline
+            minRows={3}
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            autoFocus
+          />
+          <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1, mt: 1 }}>
+            <Button size='small' onClick={() => setEditing(false)} disabled={isPending}>
+              Cancel
+            </Button>
+            <Button size='small' variant='contained' onClick={save} disabled={isPending}>
+              Save
+            </Button>
+          </Box>
+        </>
+      ) : current ? (
+        <Typography variant='body2' sx={{ whiteSpace: 'pre-wrap' }}>
+          {current}
+        </Typography>
+      ) : (
+        <Typography variant='body2' sx={{ fontStyle: 'italic' }} color='text.secondary'>
+          {empty}
+        </Typography>
+      )}
     </Panel>
   );
 };
@@ -242,6 +222,7 @@ const ComposePanel: React.FC<{ composition: unknown }> = ({ composition }) => {
   return (
     <Panel
       title='docker-compose.yml'
+      disablePadding={!!yaml}
       actions={
         yaml && (
           <Tooltip title='Download docker-compose.yml'>
@@ -257,7 +238,7 @@ const ComposePanel: React.FC<{ composition: unknown }> = ({ composition }) => {
           {yaml}
         </Box>
       ) : (
-        <Typography variant='body2' color='text.secondary' sx={{ px: 2, pb: 2 }}>
+        <Typography variant='body2' color='text.secondary'>
           This release has no composition.
         </Typography>
       )}
@@ -309,6 +290,7 @@ const BuildLogsPanel: React.FC<{ release: RaRecord; services: ServiceBuild[] }> 
     <>
       <Panel
         title='Build logs'
+        disablePadding={!!current}
         actions={
           current && (
             <>
@@ -330,7 +312,7 @@ const BuildLogsPanel: React.FC<{ release: RaRecord; services: ServiceBuild[] }> 
         {current ? (
           !fullScreen && log
         ) : (
-          <Typography variant='body2' color='text.secondary' sx={{ px: 2, pb: 2 }}>
+          <Typography variant='body2' color='text.secondary'>
             No build logs were stored for this release (releases pushed with a local build have none).
           </Typography>
         )}
@@ -346,7 +328,7 @@ const BuildLogsPanel: React.FC<{ release: RaRecord; services: ServiceBuild[] }> 
 const ServicesTable: React.FC<{ services: ServiceBuild[]; loading: boolean }> = ({ services, loading }) => {
   const [dockerfile, setDockerfile] = React.useState<ServiceBuild>();
   return (
-    <Panel>
+    <Panel disablePadding>
       <Table size='small'>
         <TableHead>
           <TableRow>
@@ -502,7 +484,7 @@ const ReleaseDetails: React.FC = () => {
         </DeleteReleaseButton>
       </Box>
 
-      <Panel>
+      <Panel sx={{ mb: 2 }}>
         <Box sx={fieldGridSx}>
           <Box>
             <Field label='Deployment'>
@@ -539,11 +521,11 @@ const ReleaseDetails: React.FC = () => {
         sx={{
           display: 'grid',
           gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'repeat(2, minmax(0, 1fr))' },
-          columnGap: 2,
+          gap: 2,
           alignItems: 'start',
         }}
       >
-        <Box>
+        <Box sx={panelColumnSx}>
           <EditableText record={record} field='known issue list' title='Known issues' empty='No known issues' />
 
           <Panel>
@@ -641,7 +623,7 @@ const ReleaseDetails: React.FC = () => {
           <ServicesTable services={services} loading={linksPending || (imageIds.length > 0 && imagesPending)} />
         </Box>
 
-        <Box>
+        <Box sx={panelColumnSx}>
           <ComposePanel composition={record.composition} />
           <BuildLogsPanel release={record} services={services} />
         </Box>

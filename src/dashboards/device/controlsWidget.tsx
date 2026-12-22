@@ -5,16 +5,16 @@ import PowerSettingsNewIcon from '@mui/icons-material/PowerSettingsNew';
 import RestartAltIcon from '@mui/icons-material/RestartAlt';
 import ReplayIcon from '@mui/icons-material/Replay';
 import DeleteSweepIcon from '@mui/icons-material/DeleteSweep';
-import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
 import StorageIcon from '@mui/icons-material/Storage';
 import WifiOffIcon from '@mui/icons-material/WifiOff';
 import RestoreIcon from '@mui/icons-material/Restore';
-import { Box, Button, ListItemIcon, ListItemText, Menu, MenuItem, Tooltip, Typography } from '@mui/material';
+import { Box, Tooltip, Typography } from '@mui/material';
 import { useAuthProvider, useNotify, useRecordContext } from 'react-admin';
 import environment from '../../lib/reactAppEnv';
 import utf8decode from '../../lib/utf8decode';
 import { ConfirmationDialog, type ConfirmationDialogProps } from '../../ui/ConfirmationDialog';
 import type { RaRecord } from 'react-admin';
+import { ActionMenu, ActionMenuItem } from '../../ui/ActionMenu';
 import { DeviceFieldEditor } from '../../ui/DeviceFieldEditor';
 import { DiskCheckDialog } from '../../ui/DiskCheckDialog';
 import { WifiDeleteDialog } from '../../ui/WifiDeleteDialog';
@@ -42,21 +42,16 @@ const DeviceActionsMenu: React.FC<{
   deleteWifi: () => void;
   resetSupervisor: () => void;
 }> = ({ record, invokeSupervisor, confirm, checkDisks, deleteWifi, resetSupervisor }) => {
-  const [anchor, setAnchor] = React.useState<HTMLElement | null>(null);
   const offline = record['is connected to vpn'] !== true;
   const applicationId = record['belongs to-application'];
-  const run = (action: () => void) => () => {
-    setAnchor(null);
-    action();
-  };
-  const items: { label: string; icon: React.ReactNode; danger?: boolean; onClick: () => void }[] = [
-    { label: 'Blink', icon: <LightModeIcon fontSize='small' />, onClick: () => invokeSupervisor(record, 'blink') },
-    { label: 'Check disks', icon: <StorageIcon fontSize='small' />, onClick: checkDisks },
+  const items: { label: string; icon: React.ReactElement; danger?: boolean; onClick: () => void }[] = [
+    { label: 'Blink', icon: <LightModeIcon />, onClick: () => invokeSupervisor(record, 'blink') },
+    { label: 'Check disks', icon: <StorageIcon />, onClick: checkDisks },
     ...(applicationId
       ? [
           {
             label: 'Restart services',
-            icon: <ReplayIcon fontSize='small' />,
+            icon: <ReplayIcon />,
             onClick: () =>
               confirm({
                 title: 'Restart Services',
@@ -69,7 +64,7 @@ const DeviceActionsMenu: React.FC<{
       : []),
     {
       label: 'Reboot',
-      icon: <RestartAltIcon fontSize='small' />,
+      icon: <RestartAltIcon />,
       onClick: () =>
         confirm({
           title: 'Reboot Device',
@@ -79,7 +74,7 @@ const DeviceActionsMenu: React.FC<{
     },
     {
       label: 'Shutdown',
-      icon: <PowerSettingsNewIcon fontSize='small' />,
+      icon: <PowerSettingsNewIcon />,
       onClick: () =>
         confirm({
           title: 'Shutdown Device',
@@ -91,7 +86,7 @@ const DeviceActionsMenu: React.FC<{
       ? [
           {
             label: 'Purge data',
-            icon: <DeleteSweepIcon fontSize='small' color='error' />,
+            icon: <DeleteSweepIcon />,
             danger: true,
             onClick: () =>
               confirm({
@@ -106,53 +101,27 @@ const DeviceActionsMenu: React.FC<{
       : []),
     {
       label: 'Reset supervisor',
-      icon: <RestoreIcon fontSize='small' color='error' />,
+      icon: <RestoreIcon />,
       danger: true,
       onClick: resetSupervisor,
     },
     {
       label: 'Delete WLAN',
-      icon: <WifiOffIcon fontSize='small' color='error' />,
+      icon: <WifiOffIcon />,
       danger: true,
       onClick: deleteWifi,
     },
   ];
   return (
-    <>
-      <Tooltip title={offline ? 'The device is not connected' : ''}>
-        <span>
-          <Button
-            variant='contained'
-            size='small'
-            disabled={offline}
-            endIcon={<ArrowDropDownIcon />}
-            onClick={(event) => setAnchor(event.currentTarget)}
-            sx={{ mt: 0.5, flex: 'none' }}
-          >
-            Actions
-          </Button>
-        </span>
-      </Tooltip>
-      <Menu
-        anchorEl={anchor}
-        open={!!anchor}
-        onClose={() => setAnchor(null)}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-        transformOrigin={{ vertical: 'top', horizontal: 'right' }}
-        disableScrollLock
-      >
-        {items.map((item) => (
-          <MenuItem
-            key={item.label}
-            onClick={run(item.onClick)}
-            sx={{ minHeight: 32, ...(item.danger ? { color: 'error.main' } : {}) }}
-          >
-            <ListItemIcon>{item.icon}</ListItemIcon>
-            <ListItemText>{item.label}</ListItemText>
-          </MenuItem>
-        ))}
-      </Menu>
-    </>
+    <Tooltip title={offline ? 'The device is not connected' : ''}>
+      <Box component='span' sx={{ mt: 0.5, flex: 'none' }}>
+        <ActionMenu disabled={offline}>
+          {items.map((item) => (
+            <ActionMenuItem key={item.label} {...item} />
+          ))}
+        </ActionMenu>
+      </Box>
+    </Tooltip>
   );
 };
 

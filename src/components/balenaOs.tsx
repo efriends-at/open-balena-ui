@@ -3,8 +3,6 @@ import {
   Alert,
   Box,
   Button,
-  Card,
-  CardContent,
   FormControlLabel,
   FormHelperText,
   FormLabel,
@@ -26,6 +24,7 @@ import { Title, useDataProvider, useNotify } from 'react-admin';
 import semver from 'semver';
 import type { BalenaOsSyncMode, OpenBalenaDataProvider } from '../dataProvider/openBalenaDataProvider';
 import { ConfirmationDialog } from '../ui/ConfirmationDialog';
+import { Panel } from '../ui/Panel';
 
 type Catalog = Awaited<ReturnType<OpenBalenaDataProvider['getBalenaOsCatalog']>>;
 type SyncStatus = Awaited<ReturnType<OpenBalenaDataProvider['getBalenaOsSyncStatus']>>;
@@ -177,145 +176,133 @@ export const BalenaOsPage: React.FC = () => {
         </Alert>
 
         <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
-          <Card sx={{ flex: 1 }}>
-            <CardContent>
-              <Typography color='text.secondary'>Usable catalog versions</Typography>
-              <Typography variant='h4'>{loading ? '…' : (catalog?.totals.availableVersions ?? 0)}</Typography>
-            </CardContent>
-          </Card>
-          <Card sx={{ flex: 1 }}>
-            <CardContent>
-              <Typography color='text.secondary'>Local Host OS applications</Typography>
-              <Typography variant='h4'>{loading ? '…' : (catalog?.totals.localApplications ?? 0)}</Typography>
-            </CardContent>
-          </Card>
-          <Card sx={{ flex: 1 }}>
-            <CardContent>
-              <Typography color='text.secondary'>Assignable local releases</Typography>
-              <Typography variant='h4'>{loading ? '…' : (catalog?.totals.localReleases ?? 0)}</Typography>
-            </CardContent>
-          </Card>
+          <Panel sx={{ flex: 1 }}>
+            <Typography color='text.secondary'>Usable catalog versions</Typography>
+            <Typography variant='h4'>{loading ? '…' : (catalog?.totals.availableVersions ?? 0)}</Typography>
+          </Panel>
+          <Panel sx={{ flex: 1 }}>
+            <Typography color='text.secondary'>Local Host OS applications</Typography>
+            <Typography variant='h4'>{loading ? '…' : (catalog?.totals.localApplications ?? 0)}</Typography>
+          </Panel>
+          <Panel sx={{ flex: 1 }}>
+            <Typography color='text.secondary'>Assignable local releases</Typography>
+            <Typography variant='h4'>{loading ? '…' : (catalog?.totals.localReleases ?? 0)}</Typography>
+          </Panel>
         </Stack>
 
-        <Card>
-          <CardContent>
-            <Table size='small'>
-              <TableHead>
-                <TableRow>
-                  <TableCell>Device type</TableCell>
-                  <TableCell align='right'>Usable versions</TableCell>
-                  <TableCell align='right'>Local applications</TableCell>
-                  <TableCell align='right'>Local releases</TableCell>
-                  <TableCell>Latest available</TableCell>
-                  <TableCell>Latest local</TableCell>
+        <Panel>
+          <Table size='small'>
+            <TableHead>
+              <TableRow>
+                <TableCell>Device type</TableCell>
+                <TableCell align='right'>Usable versions</TableCell>
+                <TableCell align='right'>Local applications</TableCell>
+                <TableCell align='right'>Local releases</TableCell>
+                <TableCell>Latest available</TableCell>
+                <TableCell>Latest local</TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {catalog?.deviceTypes.map((deviceType) => (
+                <TableRow key={deviceType.id}>
+                  <TableCell>{deviceType.slug}</TableCell>
+                  <TableCell align='right'>{deviceType.availableVersions}</TableCell>
+                  <TableCell align='right'>{deviceType.localApplications}</TableCell>
+                  <TableCell align='right'>{deviceType.localReleases}</TableCell>
+                  <TableCell>{deviceType.latestAvailable ?? 'Unavailable'}</TableCell>
+                  <TableCell>{deviceType.latestLocal ?? 'Not synchronized'}</TableCell>
                 </TableRow>
-              </TableHead>
-              <TableBody>
-                {catalog?.deviceTypes.map((deviceType) => (
-                  <TableRow key={deviceType.id}>
-                    <TableCell>{deviceType.slug}</TableCell>
-                    <TableCell align='right'>{deviceType.availableVersions}</TableCell>
-                    <TableCell align='right'>{deviceType.localApplications}</TableCell>
-                    <TableCell align='right'>{deviceType.localReleases}</TableCell>
-                    <TableCell>{deviceType.latestAvailable ?? 'Unavailable'}</TableCell>
-                    <TableCell>{deviceType.latestLocal ?? 'Not synchronized'}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-            <Alert severity='info' sx={{ mt: 2 }}>
-              Invalidated releases are excluded from catalog counts and version ordering. They are considered only when
-              already reported by a device, and remain invalidated so they cannot be selected as another device&apos;s
-              target.
-            </Alert>
-          </CardContent>
-        </Card>
+              ))}
+            </TableBody>
+          </Table>
+          <Alert severity='info' sx={{ mt: 2 }}>
+            Invalidated releases are excluded from catalog counts and version ordering. They are considered only when
+            already reported by a device, and remain invalidated so they cannot be selected as another device&apos;s
+            target.
+          </Alert>
+        </Panel>
 
-        <Card>
-          <CardContent>
-            <Stack spacing={2}>
-              <Typography variant='h6'>Synchronization</Typography>
-              {balenaOsOrganization ? (
-                <Alert severity='info'>
-                  Catalog records will be synchronized into the required <strong>balena_os</strong> system organization.
-                  Host OS releases remain available installation-wide and do not need to share an organization with a
-                  device fleet.
-                </Alert>
-              ) : (
-                <Alert severity='error'>
-                  Create the <strong>balena_os</strong> system organization through your deployment&apos;s
-                  administrative bootstrap and grant the signed-in administrator membership before synchronizing Host OS
-                  releases.
-                </Alert>
-              )}
-              <FormControl disabled={status.state === 'running' || loading}>
-                <FormLabel>Versions to synchronize</FormLabel>
-                <RadioGroup value={syncMode} onChange={(event) => setSyncMode(event.target.value as BalenaOsSyncMode)}>
-                  <FormControlLabel value='latest-and-in-use' control={<Radio />} label='Latest + in use' />
-                  <FormControlLabel value='newer-and-in-use' control={<Radio />} label='Newer than version + in use' />
-                  <FormControlLabel value='in-use' control={<Radio />} label='Only versions in use' />
-                  <FormControlLabel value='single' control={<Radio />} label='Single semantic version' />
-                  <FormControlLabel value='all' control={<Radio />} label='All catalog versions' />
-                </RadioGroup>
-                <FormHelperText>{syncModeDescription[syncMode]}</FormHelperText>
-                <FormHelperText>
-                  On API v46.1+, every scope also maintains the latest usable release and local device-type metadata for
-                  each allowlisted type. Device targets are not changed.
-                </FormHelperText>
-              </FormControl>
-              {requiresVersion && (
-                <TextField
-                  label={syncMode === 'single' ? 'Semantic version' : 'Sync versions newer than'}
-                  placeholder='6.5.0'
-                  value={version}
-                  onChange={(event) => setVersion(event.target.value)}
-                  error={versionError}
-                  helperText={
-                    versionError
-                      ? 'Enter a complete semantic version, for example 6.5.0 or 6.5.0+rev1.'
-                      : syncMode === 'single'
-                        ? 'Without build metadata, all matching revisions are included.'
-                        : 'Currently used versions are included even when older than this threshold.'
-                  }
-                  disabled={status.state === 'running' || loading}
-                  fullWidth
-                />
-              )}
-              <Button
-                variant='contained'
-                startIcon={<SyncIcon />}
-                disabled={!balenaOsOrganization || status.state === 'running' || loading || versionError}
-                onClick={() => setConfirming(true)}
-              >
-                Sync BalenaOS catalog
-              </Button>
-              {status.state !== 'idle' && (
-                <Box>
-                  <Stack direction='row' justifyContent='space-between'>
-                    <Typography>{status.phase}</Typography>
-                    <Typography>
-                      {status.processed} / {status.total}
-                    </Typography>
-                  </Stack>
-                  <LinearProgress variant={status.total > 0 ? 'determinate' : 'indeterminate'} value={progress} />
-                  <Typography variant='body2' color='text.secondary' sx={{ mt: 1 }}>
-                    Created {status.created}, updated {status.updated}, unchanged {status.unchanged}
+        <Panel title='Synchronization'>
+          <Stack spacing={2}>
+            {balenaOsOrganization ? (
+              <Alert severity='info'>
+                Catalog records will be synchronized into the required <strong>balena_os</strong> system organization.
+                Host OS releases remain available installation-wide and do not need to share an organization with a
+                device fleet.
+              </Alert>
+            ) : (
+              <Alert severity='error'>
+                Create the <strong>balena_os</strong> system organization through your deployment&apos;s administrative
+                bootstrap and grant the signed-in administrator membership before synchronizing Host OS releases.
+              </Alert>
+            )}
+            <FormControl disabled={status.state === 'running' || loading}>
+              <FormLabel>Versions to synchronize</FormLabel>
+              <RadioGroup value={syncMode} onChange={(event) => setSyncMode(event.target.value as BalenaOsSyncMode)}>
+                <FormControlLabel value='latest-and-in-use' control={<Radio />} label='Latest + in use' />
+                <FormControlLabel value='newer-and-in-use' control={<Radio />} label='Newer than version + in use' />
+                <FormControlLabel value='in-use' control={<Radio />} label='Only versions in use' />
+                <FormControlLabel value='single' control={<Radio />} label='Single semantic version' />
+                <FormControlLabel value='all' control={<Radio />} label='All catalog versions' />
+              </RadioGroup>
+              <FormHelperText>{syncModeDescription[syncMode]}</FormHelperText>
+              <FormHelperText>
+                On API v46.1+, every scope also maintains the latest usable release and local device-type metadata for
+                each allowlisted type. Device targets are not changed.
+              </FormHelperText>
+            </FormControl>
+            {requiresVersion && (
+              <TextField
+                label={syncMode === 'single' ? 'Semantic version' : 'Sync versions newer than'}
+                placeholder='6.5.0'
+                value={version}
+                onChange={(event) => setVersion(event.target.value)}
+                error={versionError}
+                helperText={
+                  versionError
+                    ? 'Enter a complete semantic version, for example 6.5.0 or 6.5.0+rev1.'
+                    : syncMode === 'single'
+                      ? 'Without build metadata, all matching revisions are included.'
+                      : 'Currently used versions are included even when older than this threshold.'
+                }
+                disabled={status.state === 'running' || loading}
+                fullWidth
+              />
+            )}
+            <Button
+              variant='contained'
+              startIcon={<SyncIcon />}
+              disabled={!balenaOsOrganization || status.state === 'running' || loading || versionError}
+              onClick={() => setConfirming(true)}
+            >
+              Sync BalenaOS catalog
+            </Button>
+            {status.state !== 'idle' && (
+              <Box>
+                <Stack direction='row' justifyContent='space-between'>
+                  <Typography>{status.phase}</Typography>
+                  <Typography>
+                    {status.processed} / {status.total}
                   </Typography>
-                  {status.mode && (
-                    <Typography variant='body2' color='text.secondary'>
-                      Mode: {syncModeDescription[status.mode]}
-                      {status.version ? ` Threshold/version: ${status.version}.` : ''}
-                    </Typography>
-                  )}
-                </Box>
-              )}
-              {status.state === 'failed' && <Alert severity='error'>{status.error}</Alert>}
-              {status.state === 'completed' && (
-                <Alert severity='success'>BalenaOS catalog synchronization completed.</Alert>
-              )}
-            </Stack>
-          </CardContent>
-        </Card>
+                </Stack>
+                <LinearProgress variant={status.total > 0 ? 'determinate' : 'indeterminate'} value={progress} />
+                <Typography variant='body2' color='text.secondary' sx={{ mt: 1 }}>
+                  Created {status.created}, updated {status.updated}, unchanged {status.unchanged}
+                </Typography>
+                {status.mode && (
+                  <Typography variant='body2' color='text.secondary'>
+                    Mode: {syncModeDescription[status.mode]}
+                    {status.version ? ` Threshold/version: ${status.version}.` : ''}
+                  </Typography>
+                )}
+              </Box>
+            )}
+            {status.state === 'failed' && <Alert severity='error'>{status.error}</Alert>}
+            {status.state === 'completed' && (
+              <Alert severity='success'>BalenaOS catalog synchronization completed.</Alert>
+            )}
+          </Stack>
+        </Panel>
       </Stack>
 
       <ConfirmationDialog

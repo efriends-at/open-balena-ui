@@ -9,22 +9,12 @@ import {
 } from 'react-admin';
 import { RowEditButton, RowShowButton } from '../../ui/RowActions';
 import { List, TableStatusRow } from '../../ui/emptyAwareList';
-import {
-  Card,
-  CardActions,
-  CardContent,
-  CardHeader,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableRow,
-  Tooltip,
-} from '@mui/material';
+import { Box, CardActions, Table, TableBody, TableCell, TableHead, TableRow, Tooltip } from '@mui/material';
 import EnvVarButton from '../../ui/EnvVarButton';
 import DeviceConnectButton from '../../ui/DeviceConnectButton';
 import { OnlineField, VpnLastConnectedField } from '../../components/device';
 import CopyChip from '../../ui/CopyChip';
+import { Panel } from '../../ui/Panel';
 import { getSemver } from '../../ui/SemVerChip';
 import versions from '../../versions';
 import environment from '../../lib/reactAppEnv';
@@ -48,9 +38,8 @@ export const DeviceCards: React.FC = () => (
       <DeviceListRefresh>
         <WithListContext
           render={({ data, isPending }) => (
-            <Card sx={{ flex: '1', display: 'flex', flexDirection: 'column' }}>
-              <CardHeader title='Devices' />
-              <CardContent sx={{ minHeight: 225, overflow: 'auto', flex: '1', p: 0 }}>
+            <Panel title='Devices' disablePadding sx={{ flex: 1 }}>
+              <Box sx={{ minHeight: 225, overflow: 'auto', flex: 1 }}>
                 <Table size='small' stickyHeader>
                   <TableHead>
                     <TableRow>
@@ -148,8 +137,8 @@ export const DeviceCards: React.FC = () => (
                     {!data?.length ? <TableStatusRow colSpan={8} loading={isPending} /> : null}
                   </TableBody>
                 </Table>
-              </CardContent>
-            </Card>
+              </Box>
+            </Panel>
           )}
         />
       </DeviceListRefresh>

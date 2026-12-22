@@ -83,6 +83,7 @@ export const ChangePasswordButton: React.FC<ChangePasswordButtonProps> = ({ sx, 
   return (
     <>
       <Button
+        startIcon={<LockIcon />}
         {...buttonProps}
         onClick={() => {
           setPassword('');
@@ -92,7 +93,7 @@ export const ChangePasswordButton: React.FC<ChangePasswordButtonProps> = ({ sx, 
         variant={buttonProps.variant ?? 'outlined'}
         sx={buildSx(sx)}
       >
-        <LockIcon style={{ marginRight: '4px' }} /> Change Password
+        Change Password
       </Button>
 
       <Dialog open={open} onClose={handleClose} aria-labelledby='form-dialog-title'>
@@ -114,10 +115,11 @@ export const ChangePasswordButton: React.FC<ChangePasswordButtonProps> = ({ sx, 
                 variant='contained'
                 color='primary'
                 type='submit'
+                startIcon={<SaveIcon />}
                 sx={{ ml: '20px', mt: '19px' }}
                 disabled={!isPasswordValid}
               >
-                <SaveIcon sx={{ mr: '8px' }} /> Save
+                Save
               </Button>
             </Row>
             <PasswordChecklist

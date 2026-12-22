@@ -1,8 +1,6 @@
 import * as React from 'react';
 import { contentScroller, scrollContentToTop } from '../lib/contentScroll';
-import { IconButton, Tooltip } from '@mui/material';
-import OpenInFullIcon from '@mui/icons-material/OpenInFull';
-import CloseFullscreenIcon from '@mui/icons-material/CloseFullscreen';
+import type { PanelMaximize } from './Panel';
 
 // Maximize a panel of the device summary (logs, terminal) to the whole content area below the
 // device tab bar, like balenaCloud. The layout keeps the panels mounted and only hides the others,
@@ -13,33 +11,26 @@ export type MaximizablePanel = 'logs' | 'terminal';
 interface DeviceViewMaximizeValue {
   maximized: MaximizablePanel | null;
   toggle: (panel: MaximizablePanel) => void;
+  height: number;
 }
 
 const DeviceViewMaximizeContext = React.createContext<DeviceViewMaximizeValue | null>(null);
 
 export const DeviceViewMaximizeProvider = DeviceViewMaximizeContext.Provider;
 
-/** null outside the device layout (panels then keep their own behaviour) */
-export const useDeviceViewMaximize = () => React.useContext(DeviceViewMaximizeContext);
-
-export const MaximizeButton: React.FC<{ panel: MaximizablePanel; name: string }> = ({ panel, name }) => {
-  const context = useDeviceViewMaximize();
-  if (!context) return null;
-  const active = context.maximized === panel;
-  const label = active ? `Restore ${name}` : `Maximize ${name}`;
-  return (
-    <Tooltip title={label}>
-      <IconButton size='small' aria-label={label} onClick={() => context.toggle(panel)}>
-        {active ? <CloseFullscreenIcon fontSize='small' /> : <OpenInFullIcon fontSize='small' />}
-      </IconButton>
-    </Tooltip>
-  );
+/** a panel's maximize control; undefined outside the device layout (panels then keep their own behaviour) */
+export const usePanelMaximize = (panel: MaximizablePanel): PanelMaximize | undefined => {
+  const context = React.useContext(DeviceViewMaximizeContext);
+  return context
+    ? { active: context.maximized === panel, toggle: () => context.toggle(panel), height: context.height }
+    : undefined;
 };
 
 /** state + Escape to restore + the height that fills the window below `anchor` */
 export const useDeviceViewMaximizeState = (anchor: React.RefObject<HTMLElement | null>) => {
   const [maximized, setMaximized] = React.useState<MaximizablePanel | null>(null);
-  const [height, setHeight] = React.useState<number>();
+  // never unlimited, not even before the first measurement: scrolled content would jump to its top
+  const [height, setHeight] = React.useState(() => window.innerHeight);
   const toggle = React.useCallback(
     (panel: MaximizablePanel) => setMaximized((current) => (current === panel ? null : panel)),
     [],
@@ -67,6 +58,6 @@ export const useDeviceViewMaximizeState = (anchor: React.RefObject<HTMLElement |
     };
   }, [maximized, anchor]);
 
-  const value = React.useMemo(() => ({ maximized, toggle }), [maximized, toggle]);
-  return { value, maximized, height };
+  const value = React.useMemo(() => ({ maximized, toggle, height }), [maximized, toggle, height]);
+  return { value, maximized };
 };

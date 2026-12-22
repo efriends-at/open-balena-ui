@@ -55,6 +55,8 @@ export const UserKeysList: React.FC = () => {
   return (
     <List filters={searchFilters}>
       <Datagrid size='medium' rowClick={false}>
+        <TextField label='Key Name' source='title' />
+
         <ReferenceField
           label='User'
           source='user'
@@ -64,8 +66,6 @@ export const UserKeysList: React.FC = () => {
         >
           <TextField source='username' />
         </ReferenceField>
-
-        <TextField label='Key Name' source='title' />
 
         <FunctionField
           label='Public Key'

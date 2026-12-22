@@ -1,8 +1,6 @@
 import React from 'react';
 import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
 import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward';
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
-import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import LanIcon from '@mui/icons-material/Lan';
 import {
   Box,
@@ -18,6 +16,7 @@ import {
   useTheme,
 } from '@mui/material';
 import { useRecordContext } from 'react-admin';
+import { Panel } from './Panel';
 import { useRemoteDevice } from './useRemoteDevice';
 import {
   formatBytes,
@@ -179,33 +178,18 @@ const DeviceNetwork: React.FC = () => {
           : 'Connecting…';
 
   return (
-    <Box>
-      <Box
-        component='button'
-        type='button'
-        onClick={() => {
-          if (!open) setError(undefined);
-          setOpen(!open);
-        }}
-        aria-expanded={open}
-        sx={{
-          all: 'unset',
-          boxSizing: 'border-box',
-          width: '100%',
-          display: 'flex',
-          alignItems: 'center',
-          gap: 1,
-          px: 1.5,
-          height: 44,
-          cursor: 'pointer',
-          borderBottom: open ? 1 : 0,
-          borderColor: 'divider',
-        }}
-      >
-        {open ? <ExpandMoreIcon fontSize='small' /> : <ChevronRightIcon fontSize='small' />}
-        <LanIcon fontSize='small' sx={{ color: 'text.secondary' }} />
-        <Typography variant='subtitle2'>Network</Typography>
-        {open && status && (
+    <Panel
+      icon={<LanIcon />}
+      title='Network'
+      collapsible={{
+        open,
+        setOpen: (value) => {
+          if (value) setError(undefined);
+          setOpen(value);
+        },
+      }}
+      status={
+        status && (
           <Chip
             size='small'
             variant='outlined'
@@ -213,101 +197,99 @@ const DeviceNetwork: React.FC = () => {
             label={status}
             sx={{ ml: 1 }}
           />
-        )}
-        {open && rates.length > 0 && (
-          <Typography variant='caption' color='text.secondary' sx={{ ml: 'auto', fontVariantNumeric: 'tabular-nums' }}>
+        )
+      }
+      actions={
+        rates.length > 0 && (
+          <Typography variant='caption' color='text.secondary' sx={{ fontVariantNumeric: 'tabular-nums' }}>
             ↓ {formatRate(total.rx)} · ↑ {formatRate(total.tx)}
           </Typography>
-        )}
-      </Box>
-
-      {open && (
-        <Box sx={{ p: 1.5 }}>
-          {error ? (
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <Typography variant='body2' color='error' sx={{ flex: 1 }}>
-                Could not read the network counters: {error}
-              </Typography>
-              <Button variant='outlined' onClick={() => setError(undefined)}>
-                Retry
-              </Button>
-            </Box>
-          ) : !connected ? (
-            <Typography variant='body2' color='text.secondary'>
-              Network rates are read live from the device and need its VPN connection.
-            </Typography>
-          ) : !rates.length ? (
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'text.secondary' }}>
-              <CircularProgress size={14} /> <Typography variant='body2'>Reading the network counters…</Typography>
-            </Box>
-          ) : (
-            <>
-              <Box sx={{ display: 'grid', gridTemplateColumns: '140px minmax(0, 1fr)', gap: 2, alignItems: 'center' }}>
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                  <Total
-                    icon={<ArrowDownwardIcon sx={{ color: theme.palette.info.main }} />}
-                    label='Download'
-                    value={total.rx}
-                  />
-                  <Total
-                    icon={<ArrowUpwardIcon sx={{ color: theme.palette.warning.main }} />}
-                    label='Upload'
-                    value={total.tx}
-                  />
-                  <Typography variant='caption' color='text.secondary'>
-                    Last 2 min · physical interfaces
-                  </Typography>
-                </Box>
-                <RateChart points={history} />
-              </Box>
-
-              <Table size='small' sx={{ 'mt': 1.5, 'tableLayout': 'fixed', '& td, & th': { px: 1 } }}>
-                <TableHead>
-                  <TableRow>
-                    <TableCell sx={{ width: '26%' }}>Interface</TableCell>
-                    <TableCell sx={{ width: '22%' }}>Address</TableCell>
-                    <TableCell align='right'>↓ Rate</TableCell>
-                    <TableCell align='right'>↑ Rate</TableCell>
-                    <TableCell align='right' sx={{ width: '26%' }}>
-                      Since boot ↓ / ↑
-                    </TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {shown.map((rate) => (
-                    <TableRow key={rate.name} sx={rate.up ? undefined : { '& td': { color: 'text.secondary' } }}>
-                      <TableCell>
-                        <Box component='span' sx={{ fontFamily: logFontFamily, fontSize: '0.8rem' }}>
-                          {rate.name}
-                        </Box>{' '}
-                        <Chip size='small' label={INTERFACE_LABEL[rate.kind]} sx={{ height: 20, fontSize: '0.7rem' }} />
-                      </TableCell>
-                      <TableCell sx={{ fontFamily: logFontFamily, fontSize: '0.8rem' }}>
-                        {rate.addresses.join(', ') || '—'}
-                      </TableCell>
-                      <TableCell align='right' sx={{ fontVariantNumeric: 'tabular-nums' }}>
-                        {rate.up ? formatRate(rate.rxRate) : 'down'}
-                      </TableCell>
-                      <TableCell align='right' sx={{ fontVariantNumeric: 'tabular-nums' }}>
-                        {rate.up ? formatRate(rate.txRate) : ''}
-                      </TableCell>
-                      <TableCell align='right' sx={{ color: 'text.secondary', fontVariantNumeric: 'tabular-nums' }}>
-                        {formatBytes(rate.rxTotal)} / {formatBytes(rate.txTotal)}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-              {hidden > 0 && (
-                <Button variant='text' size='small' onClick={() => setShowAll((value) => !value)} sx={{ mt: 0.5 }}>
-                  {showAll ? 'Hide internal interfaces' : `Show ${hidden} internal interfaces (Docker, loopback)`}
-                </Button>
-              )}
-            </>
-          )}
+        )
+      }
+    >
+      {error ? (
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <Typography variant='body2' color='error' sx={{ flex: 1 }}>
+            Could not read the network counters: {error}
+          </Typography>
+          <Button variant='outlined' onClick={() => setError(undefined)}>
+            Retry
+          </Button>
         </Box>
+      ) : !connected ? (
+        <Typography variant='body2' color='text.secondary'>
+          Network rates are read live from the device and need its VPN connection.
+        </Typography>
+      ) : !rates.length ? (
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'text.secondary' }}>
+          <CircularProgress size={14} /> <Typography variant='body2'>Reading the network counters…</Typography>
+        </Box>
+      ) : (
+        <>
+          <Box sx={{ display: 'grid', gridTemplateColumns: '140px minmax(0, 1fr)', gap: 2, alignItems: 'center' }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Total
+                icon={<ArrowDownwardIcon sx={{ color: theme.palette.info.main }} />}
+                label='Download'
+                value={total.rx}
+              />
+              <Total
+                icon={<ArrowUpwardIcon sx={{ color: theme.palette.warning.main }} />}
+                label='Upload'
+                value={total.tx}
+              />
+              <Typography variant='caption' color='text.secondary'>
+                Last 2 min · physical interfaces
+              </Typography>
+            </Box>
+            <RateChart points={history} />
+          </Box>
+
+          <Table size='small' sx={{ 'mt': 1.5, 'tableLayout': 'fixed', '& td, & th': { px: 1 } }}>
+            <TableHead>
+              <TableRow>
+                <TableCell sx={{ width: '26%' }}>Interface</TableCell>
+                <TableCell sx={{ width: '22%' }}>Address</TableCell>
+                <TableCell align='right'>↓ Rate</TableCell>
+                <TableCell align='right'>↑ Rate</TableCell>
+                <TableCell align='right' sx={{ width: '26%' }}>
+                  Since boot ↓ / ↑
+                </TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {shown.map((rate) => (
+                <TableRow key={rate.name} sx={rate.up ? undefined : { '& td': { color: 'text.secondary' } }}>
+                  <TableCell>
+                    <Box component='span' sx={{ fontFamily: logFontFamily, fontSize: '0.8rem' }}>
+                      {rate.name}
+                    </Box>{' '}
+                    <Chip size='small' label={INTERFACE_LABEL[rate.kind]} sx={{ height: 20, fontSize: '0.7rem' }} />
+                  </TableCell>
+                  <TableCell sx={{ fontFamily: logFontFamily, fontSize: '0.8rem' }}>
+                    {rate.addresses.join(', ') || '—'}
+                  </TableCell>
+                  <TableCell align='right' sx={{ fontVariantNumeric: 'tabular-nums' }}>
+                    {rate.up ? formatRate(rate.rxRate) : 'down'}
+                  </TableCell>
+                  <TableCell align='right' sx={{ fontVariantNumeric: 'tabular-nums' }}>
+                    {rate.up ? formatRate(rate.txRate) : ''}
+                  </TableCell>
+                  <TableCell align='right' sx={{ color: 'text.secondary', fontVariantNumeric: 'tabular-nums' }}>
+                    {formatBytes(rate.rxTotal)} / {formatBytes(rate.txTotal)}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+          {hidden > 0 && (
+            <Button variant='text' size='small' onClick={() => setShowAll((value) => !value)} sx={{ mt: 0.5 }}>
+              {showAll ? 'Hide internal interfaces' : `Show ${hidden} internal interfaces (Docker, loopback)`}
+            </Button>
+          )}
+        </>
       )}
-    </Box>
+    </Panel>
   );
 };
 

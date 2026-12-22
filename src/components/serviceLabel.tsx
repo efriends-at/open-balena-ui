@@ -26,11 +26,11 @@ export const ServiceLabelList: React.FC = () => {
   return (
     <List filters={searchFilters} title='Service Labels'>
       <Datagrid size='medium' rowClick={false}>
+        <TextField label='Name' source='label name' />
+
         <ReferenceField label='Service' source='service' reference='service'>
           <ChipField source='service name' />
         </ReferenceField>
-
-        <TextField label='Name' source='label name' />
 
         <FunctionField
           label='Value'

@@ -12,7 +12,6 @@ import {
   TextInput,
   Toolbar,
   required,
-  useShowContext,
 } from 'react-admin';
 import { RowDeleteButton } from '../ui/RowActions';
 import { Datagrid } from '../ui/emptyAwareList';
@@ -28,23 +27,6 @@ import VarNameInput from '../ui/VarNameInput';
 const searchFilters = [<SearchInput key='search' source='#name,value,device/device name@ilike' alwaysOn />];
 
 export const DeviceConfigVarList: React.FC = () => {
-  let embeddedInDevicePage = false;
-  try {
-    embeddedInDevicePage = useShowContext()?.record?.id != null;
-  } catch (e) {}
-
-  // device page: own variables plus inherited fleet variables with "Override"
-  if (embeddedInDevicePage) {
-    return (
-      <DeviceVarsWithFleet
-        kind='config'
-        form={<DeviceConfigVarForm />}
-        createTitle='Create Device Config Var'
-        editTitle='Edit Device Config Var'
-      />
-    );
-  }
-
   return (
     <List
       filters={searchFilters}
@@ -52,11 +34,11 @@ export const DeviceConfigVarList: React.FC = () => {
       actions={<DialogListActions title='Create Device Config Var' form={<DeviceConfigVarForm />} />}
     >
       <Datagrid size='medium' rowClick={false}>
+        <TextField label='Name' source='name' />
+
         <ReferenceField label='Device' source='device' reference='device'>
           <TextField source='device name' />
         </ReferenceField>
-
-        <TextField label='Name' source='name' />
 
         <FunctionField
           label='Value'
@@ -78,8 +60,18 @@ export const DeviceConfigVarList: React.FC = () => {
   );
 };
 
+/** Tab of the device page: the device's own records plus the fleet's, with "Override". */
+export const DeviceConfigVarsOfDevice: React.FC = () => (
+  <DeviceVarsWithFleet
+    kind='config'
+    form={<DeviceConfigVarForm />}
+    createTitle='Create Device Config Var'
+    editTitle='Edit Device Config Var'
+  />
+);
+
 // Shared by the create/edit pages and the popups on the device page.
-const DeviceConfigVarForm: React.FC<Omit<SimpleFormProps, 'children'>> = (props) => (
+export const DeviceConfigVarForm: React.FC<Omit<SimpleFormProps, 'children'>> = (props) => (
   <SimpleForm {...props}>
     <ReferenceInput
       source='device'

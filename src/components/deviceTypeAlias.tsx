@@ -33,11 +33,11 @@ export const DeviceTypeAliasList: React.FC = () => {
       bulkActions={canManage ? undefined : false}
     >
       <Datagrid size='medium' rowClick={false} bulkActionButtons={canManage ? undefined : false}>
+        <TextField label='Alias' source='is referenced by-alias' />
+
         <ReferenceField label='Device Type' source='device type' reference='device type'>
           <TextField source='slug' />
         </ReferenceField>
-
-        <TextField label='Alias' source='is referenced by-alias' />
 
         {canManage ? (
           <Toolbar>

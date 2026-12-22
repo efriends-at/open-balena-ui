@@ -13,14 +13,13 @@ import {
 // size a page asks for, so controls placed next to each other line up everywhere.
 const CONTROL_HEIGHT = 32;
 
-// The nudge above lines an icon up with the label next to it; a button with only an icon (row
-// actions such as edit/delete) has no label, so its icon stays exactly centred.
-const ICON_ONLY = {
-  '&.MuiButton-startIcon:only-child': {
-    'marginLeft': 0,
-    'marginRight': 0,
-    '>svg': { top: 0 },
-  },
+// The space between an icon and its label, in every button and menu entry. A flex gap: unlike a margin
+// on the icon it is only there when there is a label, so a button with only an icon stays centred.
+export const ICON_GAP = 6;
+
+const buttonIcon = {
+  'margin': 0,
+  '>svg': { fontSize: '20px !important' },
 } as const;
 
 const buttonBase = {
@@ -38,6 +37,7 @@ const buttonBase = {
       borderRadius: 5,
       transition: 'none',
       lineHeight: '1',
+      gap: ICON_GAP,
       paddingTop: '0',
       paddingBottom: 0,
     },
@@ -56,39 +56,8 @@ const buttonBase = {
       height: CONTROL_HEIGHT,
       padding: '0 12px',
     },
-    iconSizeLarge: {
-      '&.MuiButton-startIcon': {
-        marginRight: 6,
-      },
-      '>svg': {
-        position: 'relative',
-        top: 0.5,
-        fontSize: '20px !important',
-      },
-      ...ICON_ONLY,
-    },
-    iconSizeMedium: {
-      '&.MuiButton-startIcon': {
-        marginRight: 6,
-      },
-      '>svg': {
-        position: 'relative',
-        top: 0.5,
-        fontSize: '20px !important',
-      },
-      ...ICON_ONLY,
-    },
-    iconSizeSmall: {
-      '&.MuiButton-startIcon': {
-        marginRight: 3,
-      },
-      '>svg': {
-        position: 'relative',
-        top: 1.2,
-        fontSize: '20px !important',
-      },
-      ...ICON_ONLY,
-    },
+    startIcon: buttonIcon,
+    endIcon: buttonIcon,
   },
 } as const;
 
@@ -853,6 +822,12 @@ const createCustomTheme = (mode: PaletteMode) => {
               'textOverflow': 'ellipsis',
               '.MuiTableSortLabel-root': {
                 display: 'inline',
+              },
+              // the arrow is centred on the title's capitals ('middle' alone centres on lower case)
+              '.MuiTableSortLabel-icon': {
+                verticalAlign: 'middle',
+                position: 'relative',
+                top: 'calc((1ex - 1cap) / 2)',
               },
             },
 

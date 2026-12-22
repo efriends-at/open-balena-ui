@@ -8,6 +8,7 @@ import { expandGenericFilter } from '../lib/genericFilter';
 import { expandFleetTypeFilter } from '../lib/fleetType';
 import { OVERRIDES_SORT, listSortedByOverrides, overridesKindOf } from '../lib/varOverrides';
 import { listClientSorted, parseClientSort } from '../lib/clientSort';
+import { getMergedList, isMergedList } from '../lib/mergedLists';
 
 export type BalenaOsSyncMode = 'all' | 'latest-and-in-use' | 'newer-and-in-use' | 'in-use' | 'single';
 
@@ -320,12 +321,12 @@ export const openBalenaDataProvider = (
       return json as AdminAccessContext;
     },
     getList: async (resource, rawParams) => {
-      // sorts the backend cannot do, done in the browser (lib/varOverrides, lib/clientSort)
+      // merged rows and sorts the backend cannot do, done in the browser (lib/mergedLists, lib/varOverrides, lib/clientSort)
       const plain = {
         getList: (r: string, p: any) => route(r).getList(r, withExpandedFilter(r, p)),
         getMany: (r: string, p: any) => route(r).getMany(r, p),
-        delete: (r: string, p: any) => route(r).delete(r, p),
       };
+      if (isMergedList(rawParams.meta)) return getMergedList(plain, rawParams.meta, rawParams as any) as any;
       const overridesKind = rawParams.sort?.field === OVERRIDES_SORT ? overridesKindOf(resource) : undefined;
       if (overridesKind) {
         return listSortedByOverrides(plain, resource, overridesKind, rawParams as any);

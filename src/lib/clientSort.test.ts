@@ -42,7 +42,7 @@ test('listClientSorted sorts by the number of related records and pages', async 
       { id: 12, user: 3 },
     ],
   });
-  const params = (order: string, page = 1) => ({
+  const params = (order: 'ASC' | 'DESC', page = 1) => ({
     pagination: { page, perPage: 2 },
     sort: { field: countSort('user-has-role', 'user'), order },
     filter: {},

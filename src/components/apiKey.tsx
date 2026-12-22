@@ -162,6 +162,8 @@ export const ApiKeyList: React.FC = () => {
         isRowSelectable={(record) => manageableApiKeyIds.has(Number(record.id))}
         bulkActionButtons={<CustomBulkActionButtons />}
       >
+        <TextField label='Name' source='name' />
+
         <FunctionField
           label='API Key'
           sortBy='key'
@@ -169,8 +171,6 @@ export const ApiKeyList: React.FC = () => {
             record.key ? <CopyChip title={record.key} label={record.key.slice(0, 10) + '...'} /> : <span>Hidden</span>
           }
         />
-
-        <TextField label='Name' source='name' />
         <ActorFieldWrapper label='Assigned To' link={canEditActors} />
 
         <ReferenceManyField

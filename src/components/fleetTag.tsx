@@ -41,11 +41,11 @@ export const FleetTagList: React.FC = () => {
     >
       <DeviceOnlyVariables kind='tag' />
       <Datagrid size='medium' rowClick={false}>
+        <TextField label='Name' source='tag key' />
+
         <ReferenceField label='Fleet' source='application' reference='application'>
           <TextField source='app name' />
         </ReferenceField>
-
-        <TextField label='Name' source='tag key' />
 
         <FunctionField
           label='Value'

@@ -3,15 +3,15 @@ import test from 'node:test';
 import { buildODataFilter } from '../dataProvider/odataDataProvider';
 import {
   countOverrides,
-  deleteOverride,
   deleteOverrideMessage,
+  deleteOverrides,
+  deleteOverridesMessage,
   deviceOnlyVariables,
   fleetResource,
   hasServiceColumn,
+  loadOverrideRows,
   loadOverrides,
-  overrideQueryKeysToInvalidate,
   overrideSources,
-  sortOverrides,
   type OverridesDataProvider,
 } from './varOverrides';
 
@@ -44,10 +44,6 @@ const fakeProvider = (calls: string[] = []): OverridesDataProvider => ({
   getMany: async (resource, { ids }) => {
     calls.push(`many ${resource} ${ids.length}`);
     return { data: (db[resource] ?? []).filter((row) => ids.includes(row.id)) };
-  },
-  delete: async (resource, { id }) => {
-    calls.push(`delete ${resource} ${id}`);
-    return { data: { id } };
   },
 });
 
@@ -156,32 +152,18 @@ test('service column only for kinds with per-service overrides', () => {
   assert.deepEqual((['env', 'config', 'tag', 'service'] as const).map(hasServiceColumn), [true, false, false, true]);
 });
 
-test('deleting an override deletes the device-level record of its resource', async () => {
-  const calls: string[] = [];
-  const dp = fakeProvider(calls);
-  for (const kind of ['env', 'config', 'tag'] as const) {
-    const [first] = await loadOverrides(dp, kind, 19);
-    await deleteOverride(dp, first);
-  }
-  const [serviceOverride] = (await loadOverrides(dp, 'env', 19, 'SERIAL')).filter((r) => r.serviceName);
-  await deleteOverride(dp, serviceOverride);
-  assert.deepEqual(
-    calls.filter((c) => c.startsWith('delete ')),
-    [
-      'delete device environment variable 1',
-      'delete device config variable 9',
-      'delete device tag 4',
-      'delete device service environment variable 7',
-    ],
+test('deleting overrides deletes the device-level records, one request per resource', async () => {
+  const calls: unknown[] = [];
+  const rows = await loadOverrideRows(fakeProvider(), { kind: 'env', fleetId: 19, name: 'SERIAL' });
+  assert.deepEqual(rows.map((row) => row['service name']).sort(), ['All services', 'All services', 'main']);
+  await deleteOverrides(
+    { deleteMany: async (resource, { ids }) => calls.push([resource, ids]) },
+    rows.map((row) => row.id),
   );
-});
-
-test('after a delete the override queries and the deleted resource are refreshed', () => {
-  assert.deepEqual(overrideQueryKeysToInvalidate({ resource: 'device config variable' }), [
-    ['var-overrides'],
-    ['var-overrides-count'],
-    ['var-overrides-device-only'],
-    ['device config variable'],
+  const ids = (resource: string) => rows.filter((r) => r.override.resource === resource).map((r) => r.override.id);
+  assert.deepEqual(calls, [
+    ['device environment variable', ids('device environment variable')],
+    ['device service environment variable', [7]],
   ]);
 });
 
@@ -204,30 +186,13 @@ test('delete confirmation names variable, value, device and service scope', asyn
   );
 });
 
-test('overrides sort by any column, values numerically, ties in load order', async () => {
-  const base = { resource: 'r', id: 0, deviceId: 0, deviceUuid: '', serviceName: null, name: 'X' };
-  const rows = [
-    { ...base, key: 'a', deviceName: 'cube-a', value: '10' },
-    { ...base, key: 'b', deviceName: 'cube-b', value: '2' },
-    { ...base, key: 'c', deviceName: 'cube-c', value: 'abc' },
-    { ...base, key: 'd', deviceName: 'cube-d', value: '2' },
-  ];
-  assert.deepEqual(
-    sortOverrides(rows, 'value', 'asc').map((r) => r.key),
-    ['b', 'd', 'a', 'c'],
+test('the confirmation for several overrides names their number', () => {
+  assert.equal(
+    deleteOverridesMessage(3, 'env'),
+    'Delete the 3 selected device values? The devices then use the fleet value (if any) again.',
   );
-  assert.deepEqual(
-    sortOverrides(rows, 'value', 'desc').map((r) => r.key),
-    ['c', 'a', 'b', 'd'],
+  assert.equal(
+    deleteOverridesMessage(1, 'tag'),
+    'Delete the 1 selected device tag? Only the device tag is removed, the fleet tag stays.',
   );
-  assert.deepEqual(
-    sortOverrides(rows, 'deviceName', 'desc').map((r) => r.key),
-    ['d', 'c', 'b', 'a'],
-  );
-  const services = await loadOverrides(fakeProvider(), 'env', 19, 'SERIAL');
-  assert.deepEqual(
-    sortOverrides(services, 'serviceName', 'desc').map((r) => r.serviceName),
-    ['main', null, null],
-  );
-  assert.equal(rows[0].key, 'a', 'input is not mutated');
 });

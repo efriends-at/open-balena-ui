@@ -34,6 +34,8 @@ export const ServiceEnvVarList: React.FC = () => {
   return (
     <List filters={searchFilters}>
       <Datagrid size='medium' rowClick={false}>
+        <TextField label='Name' source='name' />
+
         <ReferenceField label='Fleet' source='service' reference='service'>
           <ReferenceField source='application' reference='application'>
             <TextField source='app name' />
@@ -43,8 +45,6 @@ export const ServiceEnvVarList: React.FC = () => {
         <ReferenceField label='Service' source='service' reference='service'>
           <TextField source='service name' />
         </ReferenceField>
-
-        <TextField label='Name' source='name' />
 
         <FunctionField
           label='Value'

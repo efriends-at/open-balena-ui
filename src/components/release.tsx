@@ -110,6 +110,7 @@ export const ReleaseList: React.FC = () => {
       bulkActions={<ReleaseBulkActionButtons />}
     >
       <Datagrid size='medium' rowClick={false} bulkActionButtons={<ReleaseBulkActionButtons />}>
+        <ReleaseVersionField label='Version' sortable sortBy='version' filterSource='raw version' />
         <ReferenceField label='Fleet' source='belongs to-application' reference='application'>
           <TextField source='app name' />
         </ReferenceField>
@@ -128,7 +129,6 @@ export const ReleaseList: React.FC = () => {
             }}
           />
         </ReferenceField>
-        <ReleaseVersionField label='Version' sortable sortBy='version' filterSource='raw version' />
         <DateField label='Date' source='created at' />
         <ReferenceManyCount
           label='Devices'

@@ -1,27 +1,12 @@
-import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import CopyChip from '../../ui/CopyChip';
-import {
-  FunctionField,
-  ReferenceField,
-  TextField,
-  Title,
-  Loading,
-  useGetOne,
-  useRecordContext,
-  RecordContextProvider,
-} from 'react-admin';
-import { styled, Alert, Box, Chip, Tooltip } from '@mui/material';
-import { NOT_REPORTED, notReportedHint } from '../../lib/deviceVersionDisplay';
-import { DEVICE_VERSION, type DeviceVersionKind } from '../../lib/deviceVersionRelease';
-import DeviceVersionChip from '../../ui/DeviceVersionChip';
-import ReleaseChip from '../../ui/ReleaseChip';
-import SemVerChip from '../../ui/SemVerChip';
+import { ReferenceField, TextField, Title, Loading, useRecordContext } from 'react-admin';
+import { styled, Alert, Box, Tooltip } from '@mui/material';
+import { NOT_REPORTED } from '../../lib/deviceVersionDisplay';
+import DeviceRelease from '../../ui/DeviceRelease';
+import DeviceVersion from '../../ui/DeviceVersion';
 import React from 'react';
-import { resolveDeviceTargetRelease } from '../../lib/targetRelease';
-import TargetReleaseIcon from '../../ui/TargetReleaseIcon';
 import versions from '../../versions';
 import environment from '../../lib/reactAppEnv';
-import TargetReleaseTooltip from '../../ui/TargetReleaseTooltip';
 import { getDeviceOverallState } from '../../lib/deviceStatus';
 import type { ResourceRecord } from '../../types/resource';
 import {
@@ -33,7 +18,7 @@ import {
   loadTargetReleaseChoices,
   saveSupervisorTarget,
 } from '../../ui/DeviceFieldEditor';
-import { isSupervisorTargetRunning, queuedOsUpdateMode, relationshipId } from '../../lib/deviceServicePresentation';
+import { queuedOsUpdateMode } from '../../lib/deviceServicePresentation';
 import ConnectionLastConnected, { formatElapsedDuration } from '../../ui/ConnectionLastConnected';
 import dateFormat from 'dateformat';
 import { DeviceRefreshContext } from '../../ui/DeviceRefreshContext';
@@ -53,23 +38,6 @@ export const formatOsVariant = (variant: unknown): string => {
   if (variant === 'prod') return 'Production';
   if (variant === 'dev') return 'Development';
   return typeof variant === 'string' ? variant : '';
-};
-
-const normalizedDeviceVersion = (value: unknown): string =>
-  typeof value === 'string' ? value.replace(/^balenaOS\s+/i, '') : '';
-
-const expandedRelease = (value: unknown): ResourceRecord | undefined => {
-  if (Array.isArray(value)) return expandedRelease(value[0]);
-  return value && typeof value === 'object' ? (value as ResourceRecord) : undefined;
-};
-
-const releaseVersion = (record: ResourceRecord | undefined): unknown => record?.['raw version'] ?? record?.raw_version;
-
-const releaseId = (value: unknown): number | undefined => {
-  if (typeof value === 'number') return value;
-  const expanded = expandedRelease(value);
-  const id = expanded?.id ?? expanded?.__id;
-  return typeof id === 'number' ? id : undefined;
 };
 
 const QueuedOsUpdateNotice: React.FC<{ supervisorVersion: unknown }> = ({ supervisorVersion }) => {
@@ -92,56 +60,6 @@ const QueuedOsUpdateNotice: React.FC<{ supervisorVersion: unknown }> = ({ superv
           push mechanism; use Supervisor 19+ for pull-based updates and automatic retries.
         </Alert>
       ) : null}
-    </Box>
-  );
-};
-
-/** The reported Host OS or Supervisor version and, while a target is not reached, "→ target"; as chips linked to their releases. */
-const DeviceVersionTransition: React.FC<{ kind: DeviceVersionKind }> = ({ kind }) => {
-  const { reported: reportedField, target: targetField, label } = DEVICE_VERSION[kind];
-  const record = useRecordContext<ResourceRecord>();
-  const refresh = React.useContext(DeviceRefreshContext);
-  const currentRecord = record;
-  const targetValue = currentRecord?.[targetField];
-  const targetRecord = expandedRelease(targetValue);
-  const targetReleaseId = releaseId(targetValue);
-  const { data: fetchedTarget } = useGetOne<ResourceRecord>(
-    'release',
-    { id: targetReleaseId ?? 0 },
-    { enabled: targetReleaseId != null && releaseVersion(targetRecord) == null },
-  );
-  if (!currentRecord) return null;
-  const targetVersion = normalizedDeviceVersion(releaseVersion(targetRecord) ?? releaseVersion(fetchedTarget));
-  const targetRunning =
-    kind === 'supervisor' &&
-    !refresh?.installsIsPending &&
-    !refresh?.installsError &&
-    isSupervisorTargetRunning(targetReleaseId, refresh?.installs ?? []);
-  const reportedVersion =
-    targetRunning && targetVersion ? targetVersion : normalizedDeviceVersion(currentRecord[reportedField]);
-  const target =
-    targetVersion && targetVersion !== reportedVersion ? (
-      <>
-        {' \u2192 '}
-        <ReleaseChip release={targetReleaseId} />
-      </>
-    ) : null;
-  if (!reportedVersion) {
-    return (
-      <Box component='span' sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5 }}>
-        <Tooltip title={notReportedHint(label, targetVersion)}>
-          <Box component='span' sx={{ color: 'text.secondary' }}>
-            {NOT_REPORTED}
-          </Box>
-        </Tooltip>
-        {target}
-      </Box>
-    );
-  }
-  return (
-    <Box component='span' sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5 }}>
-      <DeviceVersionChip device={currentRecord} kind={kind} version={reportedVersion} />
-      {target}
     </Box>
   );
 };
@@ -169,103 +87,6 @@ const DeviceState: React.FC = () => {
         />
       ) : null}
     </>
-  );
-};
-
-const DeviceRelease: React.FC = () => {
-  const record = useRecordContext<ResourceRecord>();
-
-  if (!record) {
-    return null;
-  }
-
-  const applicationId = record['belongs to-application'];
-  const needsFleetFallback = !record[isPinnedOnRelease] && Boolean(applicationId);
-
-  const {
-    data: fleet,
-    isPending,
-    error,
-  } = useGetOne('application', { id: applicationId }, { enabled: needsFleetFallback });
-
-  if (needsFleetFallback && isPending) {
-    return <p>Loading</p>;
-  }
-
-  if (needsFleetFallback && error) {
-    return <p>ERROR</p>;
-  }
-
-  const { targetReleaseId, origin } = resolveDeviceTargetRelease({
-    record,
-    fleetRecord: fleet,
-    pinField: isPinnedOnRelease,
-  });
-
-  const targetField = '__targetReleaseId';
-  const runningReleaseId = relationshipId(record['is running-release']);
-  const current = (
-    <ReferenceField source='is running-release' reference='release'>
-      <SemVerChip />
-    </ReferenceField>
-  );
-
-  // nothing else targeted: the running release alone
-  if (runningReleaseId !== undefined && targetReleaseId === undefined) return current;
-  // a new release is set: current → target (otherwise the target, which is what runs, is one pill)
-  if (runningReleaseId !== undefined && targetReleaseId !== runningReleaseId) {
-    return (
-      <>
-        {current}
-        {/* the arrow stays with the target when the pills wrap */}
-        <Box component='span' sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5 }}>
-          <ArrowForwardIcon fontSize='small' sx={{ color: 'text.secondary' }} aria-label='updating to' />
-          <TargetReleasePill
-            record={record}
-            targetReleaseId={targetReleaseId}
-            origin={origin}
-            targetField={targetField}
-          />
-        </Box>
-      </>
-    );
-  }
-
-  if (targetReleaseId === undefined) {
-    return (
-      <TargetReleaseTooltip origin={origin} fallbackDetail='Tracking latest release'>
-        <Chip
-          icon={<TargetReleaseIcon origin={origin} fontSize='small' />}
-          label='Latest'
-          size='small'
-          variant='outlined'
-        />
-      </TargetReleaseTooltip>
-    );
-  }
-
-  return (
-    <TargetReleasePill record={record} targetReleaseId={targetReleaseId} origin={origin} targetField={targetField} />
-  );
-};
-
-const TargetReleasePill: React.FC<{
-  record: ResourceRecord;
-  targetReleaseId: unknown;
-  origin: React.ComponentProps<typeof TargetReleaseIcon>['origin'];
-  targetField: string;
-}> = ({ record, targetReleaseId, origin, targetField }) => {
-  const augmentedRecord =
-    targetReleaseId !== record[targetField] ? { ...record, [targetField]: targetReleaseId } : record;
-
-  return (
-    <RecordContextProvider value={augmentedRecord}>
-      <ReferenceField source={targetField} reference='release' link='show'>
-        <TargetReleaseTooltip origin={origin}>
-          <SemVerChip icon={<TargetReleaseIcon origin={origin} fontSize='small' />} withTooltip={false} />
-        </TargetReleaseTooltip>
-      </ReferenceField>
-    </RecordContextProvider>
   );
 };
 
@@ -365,7 +186,7 @@ const SummaryWidget: React.FC = () => {
             </>
           }
         >
-          <DeviceVersionTransition kind='os' />
+          <DeviceVersion device={record} kind='os' />
           {/* a running OS update is a bar under the status; here only its outcome */}
           {getDeviceOsUpdateProgress(record)?.status !== 'active' ? <DeviceOsUpdateProgress device={record} /> : null}
           <Box sx={{ flexBasis: '100%', color: 'text.secondary', fontSize: '13px' }}>
@@ -394,7 +215,7 @@ const SummaryWidget: React.FC = () => {
             </>
           }
         >
-          <DeviceVersionTransition kind='supervisor' />
+          <DeviceVersion device={record} kind='supervisor' />
         </Field>
 
         <Field
@@ -412,7 +233,7 @@ const SummaryWidget: React.FC = () => {
             </>
           }
         >
-          <DeviceRelease />
+          <DeviceRelease device={record} />
         </Field>
 
         <Field label='MAC Addresses'>

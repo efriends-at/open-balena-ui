@@ -4,6 +4,8 @@
 // one list filter value (GENERIC_FILTER), which keeps them in the URL and in saved queries; the
 // data provider expands them into its backend's filter syntax (expandGenericFilter).
 
+import { compareValues } from './clientSort';
+
 export const GENERIC_FILTER = 'conditions@generic';
 
 export type FieldType = 'text' | 'number' | 'boolean' | 'date' | 'reference';
@@ -264,6 +266,55 @@ export const expandGenericFilter = (
   }
   return next;
 };
+
+const isEmpty = (value: unknown) => value === null || value === undefined || value === '';
+
+const matchesCondition = (row: Record<string, unknown>, { field, operator, value }: Condition): boolean => {
+  const actual = row[field];
+  switch (operator) {
+    case 'empty':
+      return isEmpty(actual);
+    case 'notEmpty':
+      return !isEmpty(actual);
+    case 'contains':
+      return containsText(actual, String(value));
+    case 'eq':
+      return String(actual ?? '') === String(value);
+    case 'ne':
+      return String(actual ?? '') !== String(value);
+    default: {
+      if (isEmpty(actual)) return false;
+      const order = compareValues(actual, value);
+      return operator === 'gt'
+        ? order > 0
+        : operator === 'ge'
+          ? order >= 0
+          : operator === 'lt'
+            ? order < 0
+            : order <= 0;
+    }
+  }
+};
+
+const containsText = (value: unknown, text: string) =>
+  String(value ?? '')
+    .toLowerCase()
+    .includes(text.toLowerCase());
+
+/**
+ * A list filter applied in the browser, for rows no backend query returns as they are: the search
+ * box (`#<field>,<field>@ilike`: every word in any of the fields) and the generic conditions.
+ */
+export const matchesListFilter = (row: Record<string, unknown>, filter: Record<string, unknown> = {}): boolean =>
+  readConditions(filter)
+    .filter(isComplete)
+    .every((condition) => matchesCondition(row, condition)) &&
+  Object.entries(filter).every(([key, value]) => {
+    if (!key.startsWith('#') || typeof value !== 'string') return true;
+    const fields = key.slice(1).split('@')[0].split(',');
+    const words = value.trim().split(/\s+/).filter(Boolean);
+    return words.every((word) => fields.some((field) => containsText(row[field], word)));
+  });
 
 /**
  * Whether a filter control is pointless right now: the list is (finally) empty and the control has

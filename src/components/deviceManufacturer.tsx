@@ -21,8 +21,8 @@ export const DeviceManufacturerList: React.FC = () => {
       bulkActions={canManage ? undefined : false}
     >
       <Datagrid size='medium' rowClick={false} bulkActionButtons={canManage ? undefined : false}>
-        <TextField label='Slug' source='slug' />
         <TextField label='Name' source='name' />
+        <TextField label='Slug' source='slug' />
         {canManage ? (
           <Toolbar>
             <RowEditButton />

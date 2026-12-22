@@ -11,13 +11,15 @@ import {
   useResourceDefinition,
   type ListProps,
 } from 'react-admin';
-import { Box, Button, Divider, Popover } from '@mui/material';
+import { Box, Divider } from '@mui/material';
 import { SelectionStateProvider, SelectionSummary } from './listSelection';
-import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
+import DeselectIcon from '@mui/icons-material/Deselect';
+import { ActionMenu, ActionMenuItem } from './ActionMenu';
+import { ICON_GAP } from './customTheme';
 import GenericFilter from './GenericFilter';
 import { GENERIC_FILTER } from '../lib/genericFilter';
 import type { ColumnSpec } from '../lib/listColumns';
-import { withConfigurableDatagrid } from './ListColumns';
+import { ListSettingsKeyContext, withConfigurableDatagrid } from './ListColumns';
 import { ColumnsButtonSlotProvider, FilterChipsSlotProvider } from './FilterChipsSlot';
 
 // List toolbar: "Save Filters" (react-admin's FilterButton; all our filters are alwaysOn, so it only
@@ -61,73 +63,23 @@ const DefaultActions: React.FC = () => {
   );
 };
 
-// The menu content stays mounted while closed (keepMounted): buttons like "Create" own the dialog
-// they open, which must survive the menu closing. A Popover with plain buttons rather than a MUI
-// Menu, because MenuList's type-ahead would catch keystrokes typed into those dialogs.
-const ActionsMenu: React.FC<{ base: React.ReactNode; bulk: React.ReactNode }> = ({ base, bulk }) => {
-  const [anchor, setAnchor] = React.useState<HTMLElement | null>(null);
-  const close = () => setAnchor(null);
+const ListActionsMenu: React.FC<{ base: React.ReactNode; bulk: React.ReactNode }> = ({ base, bulk }) => {
   const { selectedIds = [], onUnselectItems } = useListContext();
-  const count = bulk ? selectedIds.length : 0;
+  const count = selectedIds.length;
   return (
-    <>
-      <Button size='small' endIcon={<ArrowDropDownIcon />} onClick={(event) => setAnchor(event.currentTarget)}>
-        Actions
-      </Button>
-      <Popover
-        open={Boolean(anchor)}
-        anchorEl={anchor}
-        onClose={close}
-        keepMounted
-        disableRestoreFocus
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-        transformOrigin={{ vertical: 'top', horizontal: 'right' }}
-      >
-        <Box
-          // A click on any action closes the menu. Capture phase: buttons like "Create" stop the
-          // click's propagation (so that it does not reach datagrid rows), a bubbling handler here
-          // would never see it. Clicks inside their dialogs pass here too; the menu is closed then.
-          onClickCapture={(event) => {
-            if (event.target instanceof Element && event.target.closest('button, a, [role="menuitem"]')) close();
-          }}
-          sx={{
-            'display': 'flex',
-            'flexDirection': 'column',
-            'alignItems': 'stretch',
-            'py': 0.5,
-            'minWidth': 200,
-            // the lists' own actions come wrapped in a TopToolbar: flatten it into this column
-            '& .MuiToolbar-root': { display: 'contents' },
-            // every entry looks the same, whatever variant (contained, outlined, error, ...) the
-            // button has when it stands in a toolbar
-            '& .MuiButton-root': {
-              'justifyContent': 'flex-start',
-              'borderRadius': 0,
-              'border': 'none',
-              'boxShadow': 'none',
-              'background': 'none',
-              'color': 'text.primary',
-              'height': 32,
-              'px': 2,
-              'py': 0.75,
-              'whiteSpace': 'nowrap',
-              '&:hover': { background: 'none', backgroundColor: 'action.hover', boxShadow: 'none' },
-              '&.Mui-disabled': { color: 'text.disabled', background: 'none' },
-              '& .MuiButton-startIcon, & .MuiButton-icon': { color: 'inherit' },
-            },
-          }}
-        >
-          {base}
-          {base && bulk ? <Divider sx={{ my: 0.5 }} /> : null}
-          {bulk ? <SelectionActions>{bulk}</SelectionActions> : null}
-          {bulk ? (
-            <Button size='small' disabled={count === 0} onClick={() => onUnselectItems()}>
-              Clear selection{count ? ` (${count})` : ''}
-            </Button>
-          ) : null}
-        </Box>
-      </Popover>
-    </>
+    <ActionMenu>
+      {base}
+      {base && bulk ? <Divider sx={{ my: 0.5 }} /> : null}
+      {bulk ? <SelectionActions>{bulk}</SelectionActions> : null}
+      {bulk ? (
+        <ActionMenuItem
+          label={`Clear selection${count ? ` (${count})` : ''}`}
+          icon={<DeselectIcon />}
+          disabled={count === 0}
+          onClick={() => onUnselectItems()}
+        />
+      ) : null}
+    </ActionMenu>
   );
 };
 
@@ -135,19 +87,21 @@ const ActionsMenu: React.FC<{ base: React.ReactNode; bulk: React.ReactNode }> = 
 const saveFiltersSx = {
   '& .add-filter': {
     'fontSize': 0,
+    // react-admin's own label is still there, invisible: it must not add a second gap
+    'gap': 0,
     '& .MuiButton-startIcon': {
       '& svg': { display: 'none' },
       '&::before': {
         content: '""',
         display: 'block',
-        width: '18px',
-        height: '18px',
+        width: '20px',
+        height: '20px',
         mask: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M17 3H7c-1.1 0-1.99.9-1.99 2L5 21l7-3 7 3V5c0-1.1-.9-2-2-2z'/%3E%3C/svg%3E")`,
         maskSize: 'contain',
         backgroundColor: 'currentColor',
       },
     },
-    '&::after': { content: '"Save Filters"', fontSize: '0.8125rem' },
+    '&::after': { content: '"Save Filters"', fontSize: '0.8125rem', marginLeft: `${ICON_GAP}px` },
   },
 };
 
@@ -171,6 +125,10 @@ export interface AppListProps extends ListProps {
   bulkActions?: React.ReactNode | false;
   /** Label of the generic field filter button (every list has one); false hides it. */
   genericFilterLabel?: string | false;
+  /** false: no "Save Filters" (saved filters are stored per resource, whichever list saved them) */
+  savedFilters?: boolean;
+  /** Name the column choice is stored under; default: the resource. For a second, different list of a resource. */
+  settingsKey?: string;
 }
 
 /** The list's own filters plus the generic field filter (always shown, after the others). */
@@ -192,6 +150,8 @@ export const List: React.FC<AppListProps> = ({
   bulkActions,
   sx,
   genericFilterLabel = 'Filter',
+  savedFilters = true,
+  settingsKey,
   filters,
   children,
   ...props
@@ -210,8 +170,8 @@ export const List: React.FC<AppListProps> = ({
   const [columnsSlot, setColumnsSlot] = React.useState<HTMLElement | null>(null);
   const toolbar = (
     <TopToolbar sx={{ alignItems: 'center', ...saveFiltersSx }}>
-      <FilterButton />
-      {hasMenu ? <ActionsMenu base={base || null} bulk={bulk || null} /> : null}
+      {savedFilters ? <FilterButton /> : null}
+      {hasMenu ? <ListActionsMenu base={base || null} bulk={bulk || null} /> : null}
       {/* the row below: filter chips on the left; selection count and "Manage columns" on the right */}
       <Box className='list-filter-row'>
         <Box ref={setChipSlot} className='list-filter-chips' />
@@ -223,25 +183,27 @@ export const List: React.FC<AppListProps> = ({
     </TopToolbar>
   );
   return (
-    <SelectionStateProvider>
-      <FilterChipsSlotProvider value={chipSlot}>
-        <ColumnsButtonSlotProvider value={columnsSlot}>
-          <Box sx={{ display: 'contents' }} onMouseOver={showCutText}>
-            <RaList
-              // no "No X yet" page: an empty list keeps its toolbar and shows an empty table
-              empty={false}
-              {...props}
-              className={['app-list', props.className].filter(Boolean).join(' ')}
-              filters={withGenericFilter(filters, genericFilterLabel, declared)}
-              actions={toolbar}
-              sx={[{ '& .RaBulkActionsToolbar-toolbar': { display: 'none' } }, ...(Array.isArray(sx) ? sx : [sx])]}
-            >
-              {listChildren}
-            </RaList>
-          </Box>
-        </ColumnsButtonSlotProvider>
-      </FilterChipsSlotProvider>
-    </SelectionStateProvider>
+    <ListSettingsKeyContext.Provider value={settingsKey}>
+      <SelectionStateProvider>
+        <FilterChipsSlotProvider value={chipSlot}>
+          <ColumnsButtonSlotProvider value={columnsSlot}>
+            <Box sx={{ display: 'contents' }} onMouseOver={showCutText}>
+              <RaList
+                // no "No X yet" page: an empty list keeps its toolbar and shows an empty table
+                empty={false}
+                {...props}
+                className={['app-list', props.className].filter(Boolean).join(' ')}
+                filters={withGenericFilter(filters, genericFilterLabel, declared)}
+                actions={toolbar}
+                sx={[{ '& .RaBulkActionsToolbar-toolbar': { display: 'none' } }, ...(Array.isArray(sx) ? sx : [sx])]}
+              >
+                {listChildren}
+              </RaList>
+            </Box>
+          </ColumnsButtonSlotProvider>
+        </FilterChipsSlotProvider>
+      </SelectionStateProvider>
+    </ListSettingsKeyContext.Provider>
   );
 };
 

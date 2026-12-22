@@ -42,11 +42,11 @@ export const FleetConfigVarList: React.FC = () => {
     >
       <DeviceOnlyVariables kind='config' />
       <Datagrid size='medium' rowClick={false}>
+        <TextField label='Name' source='name' />
+
         <ReferenceField label='Fleet' source='application' reference='application'>
           <TextField source='app name' />
         </ReferenceField>
-
-        <TextField label='Name' source='name' />
 
         <FunctionField
           label='Value'

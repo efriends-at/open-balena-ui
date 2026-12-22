@@ -1,0 +1,25 @@
+// Lists whose rows come from several resources: a device's variables with the inherited fleet ones,
+// and the device overrides of a fleet variable. The list asks for them with its `meta`; the data
+// provider loads all rows and filters, sorts and pages them in the browser.
+
+import { sortedPage, type ListParams } from './clientSort';
+import { loadDeviceVarRows, type DeviceVarScope } from './deviceVarRows';
+import { matchesListFilter } from './genericFilter';
+import { loadOverrideRows, type OverrideScope, type OverridesDataProvider } from './varOverrides';
+
+export type MergedListMeta = { deviceVars: DeviceVarScope } | { overrides: OverrideScope };
+
+const loadRows = (dp: OverridesDataProvider, meta: MergedListMeta): Promise<object[]> =>
+  'deviceVars' in meta ? loadDeviceVarRows(dp, meta.deviceVars) : loadOverrideRows(dp, meta.overrides);
+
+export const isMergedList = (meta: unknown): meta is MergedListMeta =>
+  !!meta && typeof meta === 'object' && ('deviceVars' in meta || 'overrides' in meta);
+
+export const getMergedList = async (dp: OverridesDataProvider, meta: MergedListMeta, params: ListParams) => {
+  const rows = (await loadRows(dp, meta)) as Record<string, unknown>[];
+  return sortedPage(
+    rows.filter((row) => matchesListFilter(row, params.filter)),
+    (row) => row[params.sort.field],
+    params,
+  );
+};

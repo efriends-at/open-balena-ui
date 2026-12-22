@@ -17,11 +17,9 @@ import {
   Toolbar,
   TopToolbar,
   required,
-  useGetOne,
   useRedirect,
   useListContext,
   WithRecord,
-  RecordContextProvider,
   FunctionFieldProps,
   PaginationProps,
   ListProps,
@@ -40,20 +38,16 @@ import DeviceConnectButton from '../ui/DeviceConnectButton';
 import DeviceServicesButton from '../ui/DeviceServicesButton';
 import Row from '../ui/Row';
 import SelectOperatingSystem from '../ui/SelectOperatingSystem';
-import SemVerChip, { getSemver } from '../ui/SemVerChip';
+import { getSemver } from '../ui/SemVerChip';
 import versions from '../versions';
 import environment from '../lib/reactAppEnv';
-import { resolveDeviceTargetRelease } from '../lib/targetRelease';
-import TargetReleaseIcon from '../ui/TargetReleaseIcon';
-import TargetReleaseTooltip from '../ui/TargetReleaseTooltip';
 import DeviceStructuredFilter from '../ui/DeviceStructuredFilter';
-import DeviceUpdateStatusIcon from '../ui/DeviceUpdateStatusIcon';
+import DeviceRelease from '../ui/DeviceRelease';
 import DeviceVersionField from '../ui/DeviceVersionField';
-import { deviceOnlineStatusField, getDeviceOverallState, isDeviceOnline, isDeviceUpdating } from '../lib/deviceStatus';
+import { deviceOnlineStatusField, getDeviceOverallState } from '../lib/deviceStatus';
 import ConnectionLastConnected from '../ui/ConnectionLastConnected';
 import DeviceListRefresh, { useDeviceListImageInstalls, VisibleDeviceDatagridRow } from '../ui/DeviceListRefresh';
 import { steadyDeviceRefreshMs } from '../lib/deviceRefresh';
-import { DeviceRefreshContext } from '../ui/DeviceRefreshContext';
 import FleetFilterInput from '../ui/FleetFilterInput';
 import { FLEET_FILTER } from '../lib/deviceListLink';
 import { CreateDialogButton } from '../ui/FormDialog';
@@ -133,105 +127,8 @@ export const VpnLastConnectedField: React.FC<Omit<FunctionFieldProps<any>, 'rend
 );
 
 export const ReleaseField: React.FC<Omit<FunctionFieldProps<any>, 'render'>> = (props) => (
-  <FunctionField {...props} render={(record, source) => <ReleaseFieldContent record={record} source={source} />} />
+  <FunctionField {...props} render={(record) => <DeviceRelease device={record} />} />
 );
-
-const ReleaseFieldContent: React.FC<{
-  record: Record<string, any> | null;
-  source?: string;
-}> = ({ record, source }) => {
-  const theme = useTheme();
-  const listImageInstalls = useDeviceListImageInstalls(record?.id);
-  const deviceRefresh = React.useContext(DeviceRefreshContext);
-  const updatingImageInstalls =
-    deviceRefresh?.deviceId === String(record?.id) ? deviceRefresh.installs : listImageInstalls;
-  if (!record || !source) {
-    return null;
-  }
-
-  const applicationId = record['belongs to-application'];
-  const shouldFetchFleet = Boolean(applicationId);
-  const {
-    data: fleet,
-    isPending,
-    error,
-  } = useGetOne('application', { id: applicationId }, { enabled: shouldFetchFleet });
-  const deviceUpdateReported = isDeviceUpdating(record);
-
-  if (shouldFetchFleet && isPending) {
-    return <p>Loading</p>;
-  }
-
-  if (shouldFetchFleet && error) {
-    return <p>ERROR</p>;
-  }
-
-  const { targetReleaseId, origin } = resolveDeviceTargetRelease({
-    record,
-    fleetRecord: fleet,
-    pinField: isPinnedOnRelease,
-  });
-
-  const targetField = '__targetReleaseId';
-  const augmentedRecord =
-    targetReleaseId !== record[targetField] ? { ...record, [targetField]: targetReleaseId } : record;
-
-  const isTrackingLatest = origin === 'latest';
-  const currentRelease = record[source];
-  const hasTarget = targetReleaseId !== undefined && targetReleaseId !== null;
-  const isTargetMatch =
-    hasTarget && currentRelease !== undefined && currentRelease !== null
-      ? String(currentRelease) === String(targetReleaseId)
-      : false;
-
-  const isUpToDate = hasTarget ? isTargetMatch : isTrackingLatest;
-  const isUpdating = deviceUpdateReported || isDeviceUpdating(record, updatingImageInstalls);
-  const updateStatus = isUpToDate ? undefined : isUpdating ? 'updating' : 'outdated';
-  const chipIcon = updateStatus ? (
-    <DeviceUpdateStatusIcon status={updateStatus} fontSize='small' />
-  ) : hasTarget ? (
-    <TargetReleaseIcon origin={origin} fontSize='small' />
-  ) : undefined;
-  // Highlight online devices that are not on their target release; offline devices cannot update anyway.
-  // The theme pins every chip's background and label colour, so the highlight has to override both.
-  const highlight =
-    updateStatus === 'updating'
-      ? theme.palette.info
-      : updateStatus === 'outdated' && isDeviceOnline(record)
-        ? theme.palette.warning
-        : undefined;
-  const chipSx = highlight && {
-    'background': highlight.main,
-    '.MuiChip-label, .MuiChip-icon': { color: `${highlight.contrastText} !important` },
-  };
-
-  // The tooltip reads the target release from the record context, the chip shows the running release of the device.
-  const chip = (
-    <span>
-      <RecordContextProvider value={augmentedRecord}>
-        <ReferenceField label='Current Release' source='is running-release' reference='release'>
-          <SemVerChip icon={chipIcon} sx={chipSx} withTooltip={false} />
-        </ReferenceField>
-      </RecordContextProvider>
-    </span>
-  );
-
-  return (
-    <RecordContextProvider value={augmentedRecord}>
-      {hasTarget ? (
-        <ReferenceField reference='release' source={targetField} link={false}>
-          <TargetReleaseTooltip origin={origin} status={updateStatus}>
-            {chip}
-          </TargetReleaseTooltip>
-        </ReferenceField>
-      ) : (
-        <TargetReleaseTooltip origin={origin} status={updateStatus} fallbackDetail='Tracking latest release'>
-          {chip}
-        </TargetReleaseTooltip>
-      )}
-    </RecordContextProvider>
-  );
-};
 
 const CustomBulkActionButtons: React.FC<DeleteDeviceButtonProps> = (props) => {
   const { selectedIds } = useListContext();
@@ -311,15 +208,19 @@ export const DeviceList: React.FC<ListProps<any>> = (props) => {
             <TextField source='device name' />
           </ReferenceField>
 
-          <OnlineField label='Status' source={deviceOnlineStatusField} showUpdateProgress />
+          <ReferenceField label='Fleet' source='belongs to-application' reference='application'>
+            <TextField source='app name' />
+          </ReferenceField>
 
           {/* connectivity as balenaCloud's device list shows it (VPN: as in the device details) */}
+          <OnlineField label='Status' source={deviceOnlineStatusField} showUpdateProgress />
           <FunctionField
             label='Heartbeat'
             source='api heartbeat state'
             sortBy='api heartbeat state'
             render={(record: Record<string, unknown>) => <HeartbeatStatusIcon record={record} size='small' />}
           />
+
           <FunctionField
             label='VPN'
             source='is connected to vpn'
@@ -328,10 +229,6 @@ export const DeviceList: React.FC<ListProps<any>> = (props) => {
           />
 
           <ReleaseField label='Current Release' source='is running-release' sortBy='is running-release/version' />
-
-          <ReferenceField label='Fleet' source='belongs to-application' reference='application'>
-            <TextField source='app name' />
-          </ReferenceField>
 
           <ReferenceField label='Device Type' source='is of-device type' reference='device type' link={false}>
             <TextField source='slug' />

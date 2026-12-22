@@ -12,7 +12,6 @@ import {
   TextInput,
   Toolbar,
   required,
-  useShowContext,
 } from 'react-admin';
 import { RowDeleteButton } from '../ui/RowActions';
 import { Datagrid } from '../ui/emptyAwareList';
@@ -28,23 +27,6 @@ import DeviceVarsWithFleet from '../ui/DeviceVarsWithFleet';
 const searchFilters = [<SearchInput key='search' source='#tag key,value,device/device name@ilike' alwaysOn />];
 
 export const DeviceTagList = () => {
-  let embeddedInDevicePage = false;
-  try {
-    embeddedInDevicePage = useShowContext()?.record?.id != null;
-  } catch (error) {}
-
-  // device page: own tags plus the fleet's tags with "Override"
-  if (embeddedInDevicePage) {
-    return (
-      <DeviceVarsWithFleet
-        kind='tag'
-        form={<DeviceTagForm />}
-        createTitle='Create Device Tag'
-        editTitle='Edit Device Tag'
-      />
-    );
-  }
-
   const listProps: Partial<ListProps> = { title: 'Device Tags' };
 
   return (
@@ -54,11 +36,11 @@ export const DeviceTagList = () => {
       {...listProps}
     >
       <Datagrid size='medium' rowClick={false}>
+        <TextField label='Name' source='tag key' />
+
         <ReferenceField label='Device' source='device' reference='device'>
           <TextField source='device name' />
         </ReferenceField>
-
-        <TextField label='Name' source='tag key' />
 
         <FunctionField
           label='Value'
@@ -80,8 +62,18 @@ export const DeviceTagList = () => {
   );
 };
 
+/** Tab of the device page: the device's own records plus the fleet's, with "Override". */
+export const DeviceTagsOfDevice: React.FC = () => (
+  <DeviceVarsWithFleet
+    kind='tag'
+    form={<DeviceTagForm />}
+    createTitle='Create Device Tag'
+    editTitle='Edit Device Tag'
+  />
+);
+
 // Shared by the create/edit pages and the popups on the device page.
-const DeviceTagForm: React.FC<Omit<SimpleFormProps, 'children'>> = (props) => (
+export const DeviceTagForm: React.FC<Omit<SimpleFormProps, 'children'>> = (props) => (
   <SimpleForm {...props}>
     <ReferenceInput
       source='device'

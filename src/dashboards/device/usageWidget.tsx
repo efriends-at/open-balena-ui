@@ -82,7 +82,6 @@ const UsageWidget = () => {
         gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, minmax(0, 1fr))' },
         columnGap: 3,
         rowGap: 2,
-        p: '4px 5px',
       }}
     >
       <UsageStat

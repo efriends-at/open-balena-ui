@@ -1,9 +1,7 @@
 import AddIcon from '@mui/icons-material/Add';
 import CloseIcon from '@mui/icons-material/Close';
-import OpenInFullIcon from '@mui/icons-material/OpenInFull';
-import CloseFullscreenIcon from '@mui/icons-material/CloseFullscreen';
 import TerminalIcon from '@mui/icons-material/Terminal';
-import { Alert, Box, GlobalStyles, IconButton, LinearProgress, Stack, Tooltip, Typography } from '@mui/material';
+import { Alert, Box, GlobalStyles, IconButton, LinearProgress, Stack, Tooltip } from '@mui/material';
 import React from 'react';
 import { useAuthProvider } from 'react-admin';
 import type { OpenBalenaAuthProvider } from '../authProvider/openbalenaAuthProvider';
@@ -14,7 +12,8 @@ import { deviceServiceTerminalTargets, getServiceColors } from '../lib/deviceSer
 import { useDeviceContainers } from './useDeviceContainers';
 import { useDeviceServicePresentation } from './useDeviceServicePresentation';
 import { ServiceBadge } from './ServiceBadge';
-import { useDeviceViewMaximize } from './DeviceViewMaximize';
+import { Panel, usePanelOpen, type PanelMaximize } from './Panel';
+import { usePanelMaximize } from './DeviceViewMaximize';
 
 interface BuiltInDeviceConnectProps {
   record: ResourceRecord;
@@ -50,15 +49,16 @@ export const BuiltInDeviceConnect: React.FC<BuiltInDeviceConnectProps> = ({ reco
   const [active, setActive] = React.useState(1);
   const nextId = React.useRef(2);
   const [fullscreen, setFullscreen] = React.useState(false);
-  // inside the device view: maximize within the page (below the tab bar); elsewhere: fullscreen
-  const maximize = useDeviceViewMaximize();
-  const maximized = maximize?.maximized === 'terminal';
-  const expanded = maximize ? maximized : fullscreen;
-  const setExpanded = (value: boolean) => {
-    if (maximize) {
-      if (value !== maximized) maximize.toggle('terminal');
-    } else setFullscreen(value);
+  // inside the device view: collapsible, maximized within the page (below the tab bar);
+  // elsewhere (the connect dialog): always open, maximized to fullscreen
+  const inPage = usePanelMaximize('terminal');
+  const collapsible = usePanelOpen('terminal');
+  const maximize: PanelMaximize = inPage ?? {
+    active: fullscreen,
+    toggle: () => setFullscreen(!fullscreen),
+    height: '100dvh',
   };
+  const expanded = maximize.active;
   const token = authProvider?.getSession().jwt ?? '';
   const deviceUuid = typeof record.uuid === 'string' ? record.uuid : '';
 
@@ -94,46 +94,20 @@ export const BuiltInDeviceConnect: React.FC<BuiltInDeviceConnectProps> = ({ reco
     }
   };
   return (
-    <Box
-      data-remote-expanded={fullscreen}
-      sx={{
-        display: 'flex',
-        flexDirection: 'column',
-        bgcolor: 'background.paper',
-        minWidth: 0,
-        ...(fullscreen
-          ? { position: 'fixed', inset: 0, zIndex: 1400, height: '100dvh' }
-          : maximized
-            ? { height: '100%' }
-            : { minHeight: 490 }),
-      }}
+    <Panel
+      icon={<TerminalIcon />}
+      title={`Terminal · ${String(record['device name'] ?? 'Unnamed device')}`}
+      collapsible={inPage && collapsible}
+      embedded={!inPage}
+      disablePadding
+      maximize={maximize}
+      keepMounted
+      sx={fullscreen ? { position: 'fixed', inset: 0, zIndex: 1400, bgcolor: 'background.paper' } : undefined}
     >
-      <GlobalStyles
-        styles={{
-          // React Admin's content is a stacking context below its app bar.
-          '.RaLayout-content.RaLayout-content:has([data-remote-expanded="true"])': { zIndex: 1400 },
-        }}
-      />
-      <Stack
-        direction='row'
-        alignItems='center'
-        spacing={1}
-        sx={{ px: 1.5, py: 1, borderBottom: 1, borderColor: 'divider' }}
-      >
-        <TerminalIcon fontSize='small' />
-        <Typography variant='subtitle2' sx={{ flex: 1 }}>
-          Terminal · {String(record['device name'] ?? 'Unnamed device')}
-        </Typography>
-        <Tooltip title={expanded ? 'Restore terminal' : 'Maximize terminal'}>
-          <IconButton
-            size='small'
-            aria-label={expanded ? 'Restore terminal' : 'Maximize terminal'}
-            onClick={() => setExpanded(!expanded)}
-          >
-            {expanded ? <CloseFullscreenIcon fontSize='small' /> : <OpenInFullIcon fontSize='small' />}
-          </IconButton>
-        </Tooltip>
-      </Stack>
+      {fullscreen && (
+        // React Admin's content is a stacking context below its app bar.
+        <GlobalStyles styles={{ '.RaLayout-content.RaLayout-content': { zIndex: 1400 } }} />
+      )}
       {presentation.error ? (
         <Alert severity='error'>Unable to load terminal targets: {presentation.error.message}</Alert>
       ) : null}
@@ -215,7 +189,7 @@ export const BuiltInDeviceConnect: React.FC<BuiltInDeviceConnectProps> = ({ reco
           </IconButton>
         </Tooltip>
       </Stack>
-      <Box sx={{ display: 'flex', flex: 1, minHeight: expanded ? 0 : 300 }}>
+      <Box sx={{ display: 'flex', flex: 1, minHeight: expanded ? 0 : 390 }}>
         {tabs.map((tab) => (
           <Box
             key={tab.id}
@@ -238,7 +212,7 @@ export const BuiltInDeviceConnect: React.FC<BuiltInDeviceConnectProps> = ({ reco
         ))}
       </Box>
       <RemoteFileTransfer token={token} deviceUuid={deviceUuid} targets={targets} />
-    </Box>
+    </Panel>
   );
 };
 export default BuiltInDeviceConnect;

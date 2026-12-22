@@ -180,13 +180,17 @@ export const useSeenFields = (resource: string | undefined, records: unknown[] |
   return fields;
 };
 
-export const columnsStoreKey = (resource: string | undefined) => `columns.${resource ?? 'unknown'}`;
+/** Name the list's column choice is stored under, if not its resource (AppList `settingsKey`). */
+export const ListSettingsKeyContext = React.createContext<string | undefined>(undefined);
+
+export const columnsStoreKey = (settingsKey: string | undefined) => `columns.${settingsKey ?? 'unknown'}`;
 
 /** All columns of a list (declared + extras) in the user's order, with the stored preferences. */
 export const useListColumns = (declared: ColumnSpec[] | undefined, resource: string | undefined) => {
   const { data } = useListContext();
+  const settingsKey = React.useContext(ListSettingsKeyContext);
   const fields = useSeenFields(resource, data);
-  const [prefs, setPrefs] = useStore<ColumnPrefs>(columnsStoreKey(resource), {});
+  const [prefs, setPrefs] = useStore<ColumnPrefs>(columnsStoreKey(settingsKey ?? resource), {});
   const columns = React.useMemo(
     () => (declared ? arrangeColumns([...declared, ...extraColumns(fields, declared)], prefs.order) : []),
     [declared, fields, prefs.order],

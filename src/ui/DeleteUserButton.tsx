@@ -50,8 +50,15 @@ export const DeleteUserButton: React.FC<DeleteUserButtonProps> = ({
 
   return (
     <>
-      <Button onClick={() => setOpen(true)} disabled={disabledProp} variant={variant} color='error' size={size} sx={sx}>
-        <DeleteIcon sx={{ mr: '4px' }} fontSize={size === 'small' ? 'small' : size === 'large' ? 'large' : 'medium'} />{' '}
+      <Button
+        onClick={() => setOpen(true)}
+        disabled={disabledProp}
+        variant={variant}
+        color='error'
+        startIcon={<DeleteIcon />}
+        size={size}
+        sx={sx}
+      >
         {children}
       </Button>
 
