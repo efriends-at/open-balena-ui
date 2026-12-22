@@ -3,6 +3,26 @@
 User interface for [open-balena-admin](https://github.com/ob-community/open-balena-admin), an admin interface for
 open-balena.
 
+## Screenshots
+
+All names, addresses, and values are demo data.
+
+**Status page**: devices that need attention, recent activity, status by fleet, services, and versions in use.
+
+![Status page with key figures, devices that need attention, recent activity, fleet status, services, and versions](docs/screenshots/dashboard.png)
+
+**Fleet page**: details, device status overview, and the fleet's devices.
+
+![Fleet page with details, device status bar, and device list](docs/screenshots/fleet.png)
+
+**Device page**: state, versions, services, metrics, and live logs.
+
+![Device page with summary, services, metrics, and logs](docs/screenshots/device.png)
+
+More below: [device list](#lists-fleets-and-devices), [filters](#device-list-filters),
+[bulk updates](#bulk-device-updates), [adding devices](#adding-devices), and
+[variable overrides](#fleet-variable-and-tag-overrides).
+
 ## Documentation
 
 - [Access controls](ACCESS_CONTROLS.md) explains Legacy and RBAC modes, administrator roles, organization scope,
@@ -25,7 +45,7 @@ than a second permanently fresh installation query. External container state and
 service statuses, terminal/file-transfer choices, and log sources without manual invalidation. Standalone widgets keep
 their own adaptive polling when no matching refresh owner is present.
 
-- Device lists (including dashboard device cards) refresh every 30 seconds. Visible rows reporting configuration or
+- Device lists and the devices on the Status page refresh every 30 seconds. Visible rows reporting configuration or
   deployment activity refresh in batched requests approximately every second, without refetching the entire list or
   changing its membership, ordering, or pagination. Offscreen rows do not start fast polling.
 - A device's show page refreshes device state and service installation state every 30 seconds when steady. It switches
@@ -57,6 +77,8 @@ their own adaptive polling when no matching refresh owner is present.
 
 ## Lists, fleets, and devices
 
+![Device list with status, update progress, and current and target versions](docs/screenshots/devices.png)
+
 ### List toolbar
 
 Every resource list has a search field. Device, fleet variable, and fleet tag lists add a compact **Fleet** filter that
@@ -81,12 +103,16 @@ Besides the structured filter keys, the device filter dialog offers:
 
 Fleet names in the fleet list link to the device list filtered by that fleet.
 
+![Device filter dialog](docs/screenshots/device-filter.png)
+
 ### Bulk device updates
 
 The **Actions** menu of the device list offers **Set release**, **Update OS**, and **Update Supervisor** for the
 selected devices. Each writes the corresponding target, so devices apply it on their own. A dialog previews which
 devices will be updated and which will be skipped, for example because they already run the target version or a newer
 one. See [OS_AND_SUPERVISOR_UPDATES.md](OS_AND_SUPERVISOR_UPDATES.md#bulk-updates-from-the-device-list) for the rules.
+
+![Update host OS dialog with the devices that will be updated and skipped](docs/screenshots/bulk-update.png)
 
 ### Adding devices
 
@@ -109,12 +135,16 @@ download, and the browser shows its progress. Plan for the size of a decompresse
 GB); the cache keeps the `OPEN_BALENA_OS_IMAGE_CACHE_MAX_IMAGES` most recently used images. See
 [ACCESS_CONTROLS.md](ACCESS_CONTROLS.md#device-image-downloads) for how the download links are protected.
 
+![Add device dialog](docs/screenshots/add-device.png)
+
 ### Fleet variable and tag overrides
 
 Fleet environment variables, configuration variables, and tags show how many devices override them. The badge opens
 an **Overrides of NAME** dialog listing each device (and device service) value. When the list is filtered by one fleet,
 variables that exist only as device overrides are listed above it. A device's variables page shows the inherited
 fleet variables next to its own, with an **Override** button that prefills a device variable.
+
+![Environment variables of a device with fleet and device values](docs/screenshots/device-variables.png)
 
 ### Public device URLs
 
@@ -297,7 +327,10 @@ unchanged. See [OS_AND_SUPERVISOR_UPDATES.md](./OS_AND_SUPERVISOR_UPDATES.md) fo
 - `REACT_APP_OPEN_BALENA_ODATA_VERSION` Optional OData endpoint override (`v6` or `v7`). By default, the provider uses
   `v7` on open-balena-api v26.1.0 and newer and falls back to `v6` on older servers.
 
-- `REACT_APP_BANNER_IMAGE` The URL of a custom banner image to use on the main dashboard.
+- `OPEN_BALENA_SERVICE_CHECKS` Optional list of more services for the Services panel of the Status page, next to those
+  configured here, as `Name=url` separated by commas. `http(s)://` URLs count as up with any answer but a server error,
+  `tcp://` URLs when the port accepts a connection. Example: `Delta=tcp://delta:80,Redis=tcp://redis:6379`. The browser
+  gets the names and states, not the addresses.
 
 - `REACT_APP_DEVICE_PUBLIC_URL` Optional base URL of public device URLs, for example `https://devices.example.com`.
   Leave it unset to hide the public device URL switch. See [Public device URLs](#public-device-urls).
