@@ -5,7 +5,8 @@ import { Panel } from './Panel';
 
 /** The panel around a page's tabs, on detail pages and above lists; the page starts below it. */
 export const TabBar: React.FC<React.PropsWithChildren> = ({ children }) => (
-  <Panel disablePadding sx={{ px: `${PAGE_GAP}px`, mb: `${PAGE_GAP}px` }}>
+  // the page is a flex column: without flexShrink 0 a list higher than the window squeezes the bar to a line
+  <Panel disablePadding sx={{ px: `${PAGE_GAP}px`, mb: `${PAGE_GAP}px`, flexShrink: 0 }}>
     {children}
   </Panel>
 );
