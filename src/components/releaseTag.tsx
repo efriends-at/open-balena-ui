@@ -19,6 +19,7 @@ import { Datagrid } from '../ui/emptyAwareList';
 import List from '../ui/AppList';
 import CopyChip from '../ui/CopyChip';
 import Row from '../ui/Row';
+import { TagValueInput } from '../ui/TagValueInput';
 import SemVerChip, { getSemver } from '../ui/SemVerChip';
 
 const searchFilters = [<SearchInput key='search' source='#tag key,value@ilike' alwaysOn />];
@@ -105,7 +106,7 @@ export const ReleaseTagCreate: React.FC = () => {
 
         <Row>
           <TextInput label='Name' source='tag key' validate={required()} size='large' />
-          <TextInput label='Value' source='value' validate={required()} size='large' />
+          <TagValueInput />
         </Row>
       </SimpleForm>
     </Create>
@@ -148,7 +149,7 @@ export const ReleaseTagEdit: React.FC = () => (
 
       <Row>
         <TextInput label='Name' source='tag key' validate={required()} size='large' />
-        <TextInput label='Value' source='value' validate={required()} size='large' />
+        <TagValueInput />
       </Row>
     </SimpleForm>
   </Edit>

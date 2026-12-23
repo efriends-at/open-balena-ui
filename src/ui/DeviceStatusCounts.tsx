@@ -11,7 +11,7 @@ import { PageEmpty, PageLoading } from './emptyAwareList';
 // How many devices of a fleet are in which status: as columns of the fleet list and as a bar on the
 // fleet page. Every number links to these devices.
 
-const REFRESH_MS = 30_000;
+export const STATUS_REFRESH_MS = 30_000;
 
 /** Counts by fleet id, of all fleets or of one. */
 const useDeviceStatusCounts = (fleetId?: number) => {
@@ -19,8 +19,8 @@ const useDeviceStatusCounts = (fleetId?: number) => {
   return useQuery({
     queryKey: ['device status counts', fleetId ?? 'all'],
     queryFn: () => loadDeviceStatusCounts(dataProvider, fleetId),
-    refetchInterval: REFRESH_MS,
-    staleTime: REFRESH_MS,
+    refetchInterval: STATUS_REFRESH_MS,
+    staleTime: STATUS_REFRESH_MS,
   });
 };
 

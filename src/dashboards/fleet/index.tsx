@@ -10,8 +10,10 @@ import { FleetDeviceStatus, FleetDeviceTotal } from '../../ui/DeviceStatusCounts
 import { useDocumentTitle } from '../../ui/DocumentTitle';
 import { FieldEditor } from '../../ui/FieldEditor';
 import { FleetAddDeviceRecordButton } from '../../ui/FleetAddDevice';
+import { FleetMap } from '../../ui/FleetMap';
 import { PAGE_GAP } from '../../ui/layoutSizes';
 import { Panel } from '../../ui/Panel';
+import { PanelMaximizeProvider, usePanelMaximizeState } from '../../ui/PanelMaximize';
 import { DeviceList } from '../../components/device';
 import { ReleaseList } from '../../components/release';
 import { fleetTabs } from '../../lib/detailPages';
@@ -23,54 +25,60 @@ import { FleetConfigVars, FleetEnvVars, FleetTags } from './variableTabs';
 
 const FleetSummary: React.FC<{ fleetId: number }> = ({ fleetId }) => {
   const record = useRecordContext();
+  const summaryRef = React.useRef<HTMLDivElement>(null);
+  const { value: maximizeValue, maximized } = usePanelMaximizeState(summaryRef);
   if (!record) return null;
   const name = record['app name'];
   return (
-    <Box
-      sx={{
-        display: 'grid',
-        gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'minmax(0, 3fr) minmax(0, 2fr)' },
-        gap: `${PAGE_GAP}px`,
-      }}
-    >
-      <Panel
-        icon={<AppsIcon />}
-        title={name}
-        tallHeader
-        status={
-          <FieldEditor
-            source='app name'
-            title='Fleet name'
-            currentValue={name}
-            required
-            validate={validateFleetName}
-            iconOnly
-          />
-        }
-        actions={
-          <ActionMenu>
-            <FleetAddDeviceRecordButton label='Add device' />
-            <DeleteFleetButton size='small' variant='outlined'>
-              Delete fleet
-            </DeleteFleetButton>
-          </ActionMenu>
-        }
+    <PanelMaximizeProvider value={maximizeValue}>
+      <Box
+        ref={summaryRef}
+        sx={{
+          display: 'grid',
+          gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'minmax(0, 3fr) minmax(0, 2fr)' },
+          gap: `${PAGE_GAP}px`,
+          // a maximized panel fills the window; the others are hidden, but stay mounted
+          ...(maximized && { '&& > :not([data-panel-maximized="true"])': { display: 'none' } }),
+        }}
       >
-        <FleetDetails />
-      </Panel>
-      <Panel
-        icon={<DevicesIcon />}
-        title='Device Status'
-        tallHeader
-        actions={
-          <Box sx={{ fontSize: 16, fontWeight: 500 }}>
-            <FleetDeviceTotal fleetId={fleetId} />
-          </Box>
-        }
-      >
-        <FleetDeviceStatus fleetId={fleetId} />
-      </Panel>
-    </Box>
+        <Panel
+          icon={<AppsIcon />}
+          title={name}
+          status={
+            <FieldEditor
+              source='app name'
+              title='Fleet name'
+              currentValue={name}
+              required
+              validate={validateFleetName}
+              iconOnly
+            />
+          }
+          actions={
+            <ActionMenu>
+              <FleetAddDeviceRecordButton label='Add device' />
+              <DeleteFleetButton size='small' variant='outlined'>
+                Delete fleet
+              </DeleteFleetButton>
+            </ActionMenu>
+          }
+        >
+          <FleetDetails />
+        </Panel>
+        <Panel
+          icon={<DevicesIcon />}
+          title='Device Status'
+          actions={
+            <Box sx={{ fontSize: 16, fontWeight: 500 }}>
+              <FleetDeviceTotal fleetId={fleetId} />
+            </Box>
+          }
+        >
+          <FleetDeviceStatus fleetId={fleetId} />
+        </Panel>
+        <FleetMap fleetId={fleetId} />
+      </Box>
+    </PanelMaximizeProvider>
   );
 };
 

@@ -9,3 +9,6 @@ export const MENU_WIDTH = 230;
  * margin of their own: the page's padding and the gap of PanelColumn keep the distance.
  */
 export const PAGE_GAP = 15;
+
+/** Height of every panel's header, open or collapsed, with or without buttons. */
+export const PANEL_HEADER_HEIGHT = 45;

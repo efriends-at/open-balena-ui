@@ -5,6 +5,35 @@ import { Breadcrumbs } from './Breadcrumbs';
 import ThemePreferenceToggle from './ThemePreferenceToggle';
 import QuietLoadingIndicator from './QuietLoadingIndicator';
 import { APP_BAR_HEIGHT } from './layoutSizes';
+import { contentScrollTop, onContentScroll } from '../lib/contentScroll';
+
+/** the shadow is complete after this way */
+const SHADOW_SCROLL = 120;
+const SHADOW_STEPS = 24;
+
+const shadowStrength = () => Math.round(Math.min(contentScrollTop() / SHADOW_SCROLL, 1) * SHADOW_STEPS) / SHADOW_STEPS;
+
+/** The bar's shadow on the content that is scrolled behind it: the further, the stronger. */
+const ScrollShadow: React.FC = () => {
+  const strength = React.useSyncExternalStore(onContentScroll, shadowStrength);
+  return (
+    <Box
+      aria-hidden
+      style={{ opacity: strength }}
+      sx={{
+        position: 'absolute',
+        top: '100%',
+        left: 0,
+        right: 0,
+        height: 12,
+        pointerEvents: 'none',
+        background: ({ palette }) =>
+          `linear-gradient(rgba(0, 0, 0, ${palette.mode === 'dark' ? 0.55 : 0.25}), rgba(0, 0, 0, 0))`,
+        transition: 'opacity 250ms ease-out',
+      }}
+    />
+  );
+};
 
 const AppHeader: React.FC<AppBarProps> = ({ userMenu, ...rest }) => {
   const resolvedUserMenu = userMenu === false ? null : React.isValidElement(userMenu) ? userMenu : <UserMenu />;
@@ -40,6 +69,7 @@ const AppHeader: React.FC<AppBarProps> = ({ userMenu, ...rest }) => {
           {resolvedUserMenu}
         </Box>
       </Toolbar>
+      <ScrollShadow />
     </RaAppBar>
   );
 };

@@ -9,6 +9,7 @@ import { expandFleetTypeFilter } from '../lib/fleetType';
 import { OVERRIDES_SORT, listSortedByOverrides, overridesKindOf } from '../lib/varOverrides';
 import { listClientSorted, parseClientSort } from '../lib/clientSort';
 import { getMergedList, isMergedList } from '../lib/mergedLists';
+import type { IpLocations } from '../types/ipLocation';
 import type { ServiceStatus } from '../types/serviceStatus';
 
 export type BalenaOsSyncMode = 'all' | 'latest-and-in-use' | 'newer-and-in-use' | 'in-use' | 'single';
@@ -107,6 +108,7 @@ export type OpenBalenaDataProvider = DataProvider & {
   /** Same data for many devices, one filtered PATCH per 100 devices. */
   updateDevices(params: { ids: Identifier[]; data: Record<string, unknown> }): Promise<{ data: Identifier[] }>;
   getServiceStatus(params: { signal?: AbortSignal }): Promise<ServiceStatus[]>;
+  getIpLocations(params: { addresses: string[] }): Promise<IpLocations>;
   getFleetOsVersions(params: {
     applicationId: number;
     signal?: AbortSignal;
@@ -296,6 +298,10 @@ export const openBalenaDataProvider = (
     getServiceStatus: async ({ signal }) => {
       const { json } = await httpClient('/service-status', { signal });
       return (json as { services: ServiceStatus[] }).services;
+    },
+    getIpLocations: async ({ addresses }) => {
+      const { json } = await httpClient('/ip-locations', { method: 'POST', body: JSON.stringify({ addresses }) });
+      return (json as { locations: IpLocations }).locations;
     },
     getFleetOsVersions: async ({ applicationId, signal }) => {
       const { json } = await httpClient(`/fleet-image/os-versions?applicationId=${applicationId}`, { signal });

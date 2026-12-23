@@ -27,6 +27,7 @@ import { DeviceOsUpdateProgress } from '../../ui/DeviceOsUpdateProgress';
 import { DeviceUpdateProgress } from '../../ui/DeviceUpdateProgress';
 import { getDeviceUpdateActivities } from '../../lib/deviceUpdateActivity';
 import { getDeviceOsUpdateProgress } from '../../lib/deviceUpdateProgress';
+import { DeviceLocationField } from '../../ui/DeviceLocationField';
 import DevicePublicUrl from '../../ui/DevicePublicUrl';
 import DeviceLogControl from '../../ui/DeviceLogControl';
 import { SupervisorResetDialog } from '../../ui/SupervisorResetDialog';
@@ -240,6 +241,8 @@ const SummaryWidget: React.FC = () => {
         <DetailField label='Public IP Addresses'>
           {record['public address'] ? <AddressChips value={record['public address']} /> : 'Unavailable'}
         </DetailField>
+
+        <DeviceLocationField device={record} />
 
         {/* the toggles last, in a row of their own */}
         <DevicePublicUrl device={record} label={<DetailLabel>Public Device URL</DetailLabel>} />

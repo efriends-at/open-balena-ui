@@ -57,6 +57,8 @@ export interface FieldEditorProps {
     record: ResourceRecord,
     choice: Choice,
   ) => Promise<void | ResolvedDeviceActionTarget>;
+  /** saves a typed value that is not a field of the record */
+  saveValue?: (value: number | string | null) => Promise<void>;
   /** why a value cannot be saved */
   validate?: (value: number | string) => string | undefined;
   trackSave?: (value: number | string | null, choice: Choice | undefined) => TrackedSave | undefined;
@@ -83,6 +85,7 @@ export const FieldEditor: React.FC<FieldEditorProps> = ({
   multiline = false,
   required = false,
   saveChoice,
+  saveValue,
   validate,
   trackSave,
   updateData,
@@ -199,6 +202,8 @@ export const FieldEditor: React.FC<FieldEditorProps> = ({
       let resolvedTarget: ResolvedDeviceActionTarget | undefined;
       if (selectedChoice && saveChoice) {
         resolvedTarget = (await saveChoice(dataProvider, record, selectedChoice)) ?? undefined;
+      } else if (saveValue) {
+        await saveValue(nextValue);
       } else {
         await dataProvider.update(resource, {
           id: record.id,

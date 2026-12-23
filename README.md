@@ -155,6 +155,21 @@ with the same key, so a fleet can enable public URLs for all devices and single 
 URLs is not part of this project: the deployment needs a proxy that routes `<uuid>` to the device, for example through
 the openBalena VPN, and checks the tag.
 
+### Fleet map
+
+The fleet page shows its devices on a map (OpenStreetMap), in their status color. A location is the tag `location` with
+the value `<latitude>, <longitude>` in degrees, e.g. `48.2082, 16.3738`; it can also be set on the device page. A device
+tag takes precedence over a fleet tag. The browser loads the map from `tile.openstreetmap.org`, which sees the
+shown area but no device data.
+
+With `OPEN_BALENA_IP_LOCATION_ENABLED=true`, devices without a location are shown in a dashed circle around the place of
+their public IP address. This is an estimate: the circle's radius (25 km around a town, 100 km for a region) is an
+assumption, and mobile connections are often located at their provider. An empty device tag `location` excludes a device.
+The app's server looks the addresses up in its own copy of [DB-IP City Lite](https://db-ip.com/db/download/ip-to-city-lite)
+(CC BY 4.0), so they are not sent to anyone. It downloads the database from `download.db-ip.com` when it is first needed
+and again every month: about 60 MB, 125 MB on disk and in memory.
+Estimates are not saved.
+
 ### Device view
 
 The device tab bar is the top-level navigation of a device. Logs and terminal panels of the device summary can be
@@ -327,6 +342,10 @@ unchanged. See [OS_AND_SUPERVISOR_UPDATES.md](./OS_AND_SUPERVISOR_UPDATES.md) fo
 - `REACT_APP_OPEN_BALENA_ODATA_VERSION` Optional OData endpoint override (`v6` or `v7`). By default, the provider uses
   `v7` on open-balena-api v26.1.0 and newer and falls back to `v6` on older servers.
 
+- `OPEN_BALENA_IP_LOCATION_ENABLED` Optional, `true` estimates where devices without a location are from their public IP
+  address, see [Fleet map](#fleet-map).
+- `OPEN_BALENA_IP_LOCATION_CACHE_DIR` Optional directory for the IP location database, by default in the system's
+  directory for temporary files.
 - `OPEN_BALENA_SERVICE_CHECKS` Optional list of more services for the Services panel of the Status page, next to those
   configured here, as `Name=url` separated by commas. `http(s)://` URLs count as up with any answer but a server error,
   `tcp://` URLs when the port accepts a connection. Example: `Delta=tcp://delta:80,Redis=tcp://redis:6379`. The browser

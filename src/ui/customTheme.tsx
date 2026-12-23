@@ -494,7 +494,9 @@ const createCustomTheme = (mode: PaletteMode) => {
             'color': isDark ? theme.palette.text.primary : '#ffffff',
             'border': 'none',
             'borderRadius': '0',
+            // its shadow on scrolled content is a child below it (AppHeader)
             'boxShadow': 'none',
+            'overflow': 'visible',
             'height': APP_BAR_HEIGHT,
             'justifyContent': 'flex-start',
             'padding': 0,

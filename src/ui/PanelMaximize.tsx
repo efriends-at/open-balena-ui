@@ -2,32 +2,32 @@ import * as React from 'react';
 import { contentScroller, scrollContentToTop } from '../lib/contentScroll';
 import type { PanelMaximize } from './Panel';
 
-// Maximize a panel of the device summary (logs, terminal) to the whole content area below the
-// device tab bar, like balenaCloud. The layout keeps the panels mounted and only hides the others,
+// Maximize a panel of a summary (a device's logs and terminal, a fleet's map) to the whole content
+// area below the tab bar, like balenaCloud. The layout keeps the panels mounted and only hides the others,
 // so terminal sessions and the log buffer survive maximizing and restoring.
 
-export type MaximizablePanel = 'logs' | 'terminal';
+export type MaximizablePanel = 'logs' | 'terminal' | 'map';
 
-interface DeviceViewMaximizeValue {
+interface PanelMaximizeValue {
   maximized: MaximizablePanel | null;
   toggle: (panel: MaximizablePanel) => void;
   height: number;
 }
 
-const DeviceViewMaximizeContext = React.createContext<DeviceViewMaximizeValue | null>(null);
+const PanelMaximizeContext = React.createContext<PanelMaximizeValue | null>(null);
 
-export const DeviceViewMaximizeProvider = DeviceViewMaximizeContext.Provider;
+export const PanelMaximizeProvider = PanelMaximizeContext.Provider;
 
-/** a panel's maximize control; undefined outside the device layout (panels then keep their own behaviour) */
+/** a panel's maximize control; undefined outside such a layout (panels then keep their own behaviour) */
 export const usePanelMaximize = (panel: MaximizablePanel): PanelMaximize | undefined => {
-  const context = React.useContext(DeviceViewMaximizeContext);
+  const context = React.useContext(PanelMaximizeContext);
   return context
     ? { active: context.maximized === panel, toggle: () => context.toggle(panel), height: context.height }
     : undefined;
 };
 
 /** state + Escape to restore + the height that fills the window below `anchor` */
-export const useDeviceViewMaximizeState = (anchor: React.RefObject<HTMLElement | null>) => {
+export const usePanelMaximizeState = (anchor: React.RefObject<HTMLElement | null>) => {
   const [maximized, setMaximized] = React.useState<MaximizablePanel | null>(null);
   // never unlimited, not even before the first measurement: scrolled content would jump to its top
   const [height, setHeight] = React.useState(() => window.innerHeight);

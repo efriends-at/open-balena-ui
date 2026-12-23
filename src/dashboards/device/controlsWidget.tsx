@@ -207,7 +207,6 @@ const ControlsWidget: React.FC<React.PropsWithChildren> = ({ children }) => {
       <Panel
         icon={<DevicesIcon />}
         title={record['device name'] || record.uuid}
-        tallHeader
         status={
           <DeviceFieldEditor
             source='device name'

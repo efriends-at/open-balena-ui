@@ -14,7 +14,7 @@ import { useDeviceContainers } from './useDeviceContainers';
 import { useDeviceServicePresentation } from './useDeviceServicePresentation';
 import { ServiceBadge } from './ServiceBadge';
 import { Panel, usePanelOpen, type PanelMaximize } from './Panel';
-import { usePanelMaximize } from './DeviceViewMaximize';
+import { usePanelMaximize } from './PanelMaximize';
 
 interface BuiltInDeviceConnectProps {
   record: ResourceRecord;

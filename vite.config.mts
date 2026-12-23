@@ -51,6 +51,7 @@ export default defineConfig(({ mode }) => {
         '/fleet-config': 'http://127.0.0.1:3001',
         '/fleet-image': 'http://127.0.0.1:3001',
         '/service-status': 'http://127.0.0.1:3001',
+        '/ip-locations': 'http://127.0.0.1:3001',
         '/remote': {
           target: 'http://127.0.0.1:3001',
           ws: true,

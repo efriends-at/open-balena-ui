@@ -25,6 +25,12 @@ export const deviceOverallStatuses = [
 const FAILED_COLOR = '#D93025';
 const UNKNOWN_COLOR = '#6B7785';
 
+/** The one of these statuses that needs attention most, e.g. for several devices in one place. */
+export const worstDeviceStatus = (statuses: string[]): string | undefined => {
+  const order = ['disconnected', 'reduced-functionality', 'updating', 'configuring', 'post-provisioning'];
+  return order.find((status) => statuses.includes(status)) ?? statuses[0];
+};
+
 export type DeviceOverallStatus = (typeof deviceOverallStatuses)[number];
 
 /** Color of a state as getDeviceOverallState names it, e.g. 'Reduced functionality', 'Update failed'. */

@@ -5,7 +5,7 @@ import OpenInFullIcon from '@mui/icons-material/OpenInFull';
 import { Box, Card, IconButton, Tooltip, Typography, type SxProps, type Theme } from '@mui/material';
 import React from 'react';
 import { useStore } from 'react-admin';
-import { PAGE_GAP } from './layoutSizes';
+import { PAGE_GAP, PANEL_HEADER_HEIGHT } from './layoutSizes';
 
 export interface PanelCollapse {
   open: boolean;
@@ -35,11 +35,6 @@ interface PanelProps {
   keepMounted?: boolean;
   /** content up to the card's edges, e.g. code, logs, tables */
   disablePadding?: boolean;
-  /**
-   * a header as high as a list's toolbar in a card: its buttons are in the same place as the list's, e.g. when
-   * switching between the tabs of a page
-   */
-  tallHeader?: boolean;
   /** a section inside another card or a dialog: the same header without a card of its own */
   embedded?: boolean;
   sx?: SxProps<Theme>;
@@ -58,7 +53,8 @@ const headingSx = {
   gap: 1,
   flex: 1,
   minWidth: 0,
-  minHeight: 44,
+  // without the header's border
+  minHeight: PANEL_HEADER_HEIGHT - 1,
   boxSizing: 'border-box',
 } as const;
 
@@ -84,7 +80,6 @@ export const Panel: React.FC<PanelProps> = ({
   maximize,
   keepMounted = false,
   disablePadding = false,
-  tallHeader = false,
   embedded = false,
   sx,
   children,
@@ -128,9 +123,9 @@ export const Panel: React.FC<PanelProps> = ({
             alignItems: 'center',
             flexWrap: 'wrap',
             flexShrink: 0,
-            ...(embedded && !maximized ? {} : { px: 2, borderBottom: open ? 1 : 0, borderColor: 'divider' }),
-            // 16px above and below a 32px button, and the border
-            ...(tallHeader ? { minHeight: 65 } : {}),
+            ...(embedded && !maximized
+              ? {}
+              : { px: 2, borderBottom: 1, borderColor: open ? 'divider' : 'transparent' }),
           }}
         >
           {collapsible ? (

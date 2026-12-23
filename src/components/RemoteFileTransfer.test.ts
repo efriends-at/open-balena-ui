@@ -264,9 +264,9 @@ test('the dashboard fullscreen button follows the selected legacy integration, n
           '../../ui/Panel': { Panel: 'Panel' },
           './variableTabs': { DeviceConfigVars: 'ConfigVars', DeviceEnvVars: 'EnvVars', DeviceTags: 'Tags' },
           '../../ui/DeviceLogSelection': { DeviceLogSelectionProvider: 'DeviceLogSelectionProvider' },
-          '../../ui/DeviceViewMaximize': {
-            DeviceViewMaximizeProvider: 'DeviceViewMaximizeProvider',
-            useDeviceViewMaximizeState: () => ({ value: {}, maximized: null }),
+          '../../ui/PanelMaximize': {
+            PanelMaximizeProvider: 'PanelMaximizeProvider',
+            usePanelMaximizeState: () => ({ value: {}, maximized: null }),
           },
           '../../ui/DocumentTitle': { useDocumentTitle: () => undefined },
         },

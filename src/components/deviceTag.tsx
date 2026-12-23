@@ -19,6 +19,7 @@ import type { SimpleFormProps } from 'react-admin';
 import type { ListProps } from 'react-admin';
 import { deviceValueColumns } from '../ui/DeviceValueColumns';
 import Row from '../ui/Row';
+import { TagValueInput } from '../ui/TagValueInput';
 import { useReturnTo } from '../ui/returnTo';
 import { DialogListActions, EditDialogButton } from '../ui/FormDialog';
 
@@ -72,7 +73,7 @@ export const DeviceTagForm: React.FC<Omit<SimpleFormProps, 'children'>> = (props
 
     <Row>
       <TextInput label='Name' source='tag key' validate={required()} size='large' />
-      <TextInput label='Value' source='value' validate={required()} size='large' />
+      <TagValueInput />
     </Row>
   </SimpleForm>
 );

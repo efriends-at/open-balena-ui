@@ -24,6 +24,7 @@ import { DialogListActions, EditDialogButton } from '../ui/FormDialog';
 import { DeviceOnlyVariables, OverridesField } from '../ui/VarOverrides';
 import CopyChip from '../ui/CopyChip';
 import Row from '../ui/Row';
+import { TagValueInput } from '../ui/TagValueInput';
 
 const uniqueIssueMessage = 'This Tag is already present for this Fleet';
 
@@ -104,7 +105,7 @@ export const FleetTagCreateForm: React.FC<Omit<SimpleFormProps, 'children'>> = (
             />
           )}
         </FormDataConsumer>
-        <TextInput label='Value' source='value' validate={required()} size='large' />
+        <TagValueInput />
       </Row>
     </SimpleForm>
   );
@@ -130,7 +131,7 @@ export const FleetTagEditForm: React.FC<Omit<SimpleFormProps, 'children'>> = (pr
     </ReferenceInput>
     <Row>
       <TextInput label='Name' source='tag key' validate={required()} size='large' />
-      <TextInput label='Value' source='value' validate={required()} size='large' />
+      <TagValueInput />
     </Row>
   </SimpleForm>
 );

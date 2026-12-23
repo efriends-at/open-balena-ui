@@ -18,7 +18,7 @@ import SummaryWidget from './summaryWidget';
 import { deviceTabs } from '../../lib/detailPages';
 import environment from '../../lib/reactAppEnv';
 import { DeviceLogSelectionProvider } from '../../ui/DeviceLogSelection';
-import { DeviceViewMaximizeProvider, useDeviceViewMaximizeState } from '../../ui/DeviceViewMaximize';
+import { PanelMaximizeProvider, usePanelMaximizeState } from '../../ui/PanelMaximize';
 import { useDocumentTitle } from '../../ui/DocumentTitle';
 
 export const deviceName = (record?: RaRecord): string | undefined => record?.['device name'] || record?.uuid;
@@ -27,7 +27,7 @@ const DashboardLayout: React.FC = () => {
   const record = useRecordContext();
   const theme = useTheme();
   const summaryRef = React.useRef<HTMLDivElement>(null);
-  const { value: maximizeValue, maximized } = useDeviceViewMaximizeState(summaryRef);
+  const { value: maximizeValue, maximized } = usePanelMaximizeState(summaryRef);
   useDocumentTitle(deviceName(record));
   // the two summary columns end flush at the bottom: their last panel takes up the remaining height, unless it is
   // collapsed. A maximized panel fills the window; everything else is hidden, but stays mounted
@@ -44,7 +44,7 @@ const DashboardLayout: React.FC = () => {
 
   return (
     <DeviceLogSelectionProvider key={record.id} deviceId={record.id}>
-      <DeviceViewMaximizeProvider value={maximizeValue}>
+      <PanelMaximizeProvider value={maximizeValue}>
         <DetailTabs>
           <TabbedShowLayout.Tab {...deviceTabs.summary}>
             <Box
@@ -131,7 +131,7 @@ const DashboardLayout: React.FC = () => {
             </TabCard>
           </TabbedShowLayout.Tab>
         </DetailTabs>
-      </DeviceViewMaximizeProvider>
+      </PanelMaximizeProvider>
     </DeviceLogSelectionProvider>
   );
 };

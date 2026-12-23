@@ -20,7 +20,7 @@ import {
 import React from 'react';
 import { HttpError, useAuthProvider, useRecordContext, useStore } from 'react-admin';
 import { Panel, usePanelOpen } from './Panel';
-import { usePanelMaximize } from './DeviceViewMaximize';
+import { usePanelMaximize } from './PanelMaximize';
 import environment from '../lib/reactAppEnv';
 import { withPermissionHint } from '../lib/httpErrorMessage';
 import type { ResourceRecord } from '../types/resource';
