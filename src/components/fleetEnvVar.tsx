@@ -25,8 +25,9 @@ import { DeviceOnlyVariables, OverridesField } from '../ui/VarOverrides';
 import CopyChip from '../ui/CopyChip';
 import JsonValueInput from '../ui/JsonValueInput';
 import VarNameInput from '../ui/VarNameInput';
+import { t } from '../i18n';
 
-const uniqueIssueMessage = 'This EnvironmentVar is already present for this Fleet';
+const uniqueIssueMessage = t('This EnvironmentVar is already present for this Fleet');
 
 const searchFilters = [
   <SearchInput key='search' source='#name,value,application/app name@ilike' alwaysOn />,
@@ -37,8 +38,8 @@ export const FleetEnvVarList: React.FC = () => {
   return (
     <List
       filters={searchFilters}
-      title='Fleet Environment Variables'
-      actions={<DialogListActions title='Create Fleet Environment Variable' form={<FleetEnvVarCreateForm />} />}
+      title={t('Fleet Environment Variables')}
+      actions={<DialogListActions title={t('Create Fleet Environment Variable')} form={<FleetEnvVarCreateForm />} />}
     >
       <DeviceOnlyVariables kind='env' />
       <Datagrid size='medium' rowClick={false}>
@@ -62,7 +63,7 @@ export const FleetEnvVarList: React.FC = () => {
         <OverridesField kind='env' label='Overrides' sortBy='overrides' />
 
         <Toolbar>
-          <EditDialogButton title='Edit Fleet Environment Variable' form={<FleetEnvVarEditForm />} />
+          <EditDialogButton title={t('Edit Fleet Environment Variable')} form={<FleetEnvVarEditForm />} />
           <RowDeleteButton />
         </Toolbar>
       </Datagrid>
@@ -101,13 +102,13 @@ const FleetEnvVarCreateForm: React.FC<Omit<SimpleFormProps, 'children'>> = (prop
           />
         )}
       </FormDataConsumer>
-      <JsonValueInput label='Value' source='value' validate={required()} />
+      <JsonValueInput label={t('Value')} source='value' validate={required()} />
     </SimpleForm>
   );
 };
 
 export const FleetEnvVarCreate: React.FC = () => (
-  <Create title='Create Fleet Environment Variable' redirect='list'>
+  <Create title={t('Create Fleet Environment Variable')} redirect='list'>
     <FleetEnvVarCreateForm />
   </Create>
 );
@@ -126,12 +127,12 @@ export const FleetEnvVarEditForm: React.FC<Omit<SimpleFormProps, 'children'>> = 
     </ReferenceInput>
 
     <VarNameInput resource='application environment variable' validate={required()} />
-    <JsonValueInput label='Value' source='value' validate={required()} />
+    <JsonValueInput label={t('Value')} source='value' validate={required()} />
   </SimpleForm>
 );
 
 export const FleetEnvVarEdit: React.FC = () => (
-  <Edit title='Edit Fleet Environment Variable'>
+  <Edit title={t('Edit Fleet Environment Variable')}>
     <FleetEnvVarEditForm />
   </Edit>
 );

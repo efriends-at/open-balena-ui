@@ -16,6 +16,7 @@ import { resolveDeviceTargetRelease } from '../lib/targetRelease';
 import environment from '../lib/reactAppEnv';
 import versions from '../versions';
 import { useDeviceRefreshActions } from './useDeviceRefreshActions';
+import { t } from '../i18n';
 
 interface DeviceRefreshState {
   deviceId: string;
@@ -145,7 +146,9 @@ export const DeviceRefreshProvider: React.FC<React.PropsWithChildren<{ deviceId:
   );
   return (
     <DeviceRefreshContext.Provider value={value}>
-      {error && <Alert severity='error'>Unable to refresh device state: {error.message}</Alert>}
+      {error && (
+        <Alert severity='error'>{t('Unable to refresh device state: %{error}', { error: error.message })}</Alert>
+      )}
       {children}
     </DeviceRefreshContext.Provider>
   );

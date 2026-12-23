@@ -2,6 +2,7 @@ import CloseIcon from '@mui/icons-material/Close';
 import { Box, IconButton, Dialog as MuiDialog, DialogTitle as MuiDialogTitle } from '@mui/material';
 import type { DialogProps, DialogTitleProps as MuiDialogTitleProps } from '@mui/material';
 import * as React from 'react';
+import { t } from '../i18n';
 
 /**
  * The app's dialogs: use these instead of MUI's Dialog/DialogTitle (a test checks it). Every title
@@ -35,7 +36,7 @@ export const DialogTitle: React.FC<DialogTitleProps> = ({ children, actions, sx,
       <Box sx={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 1 }}>{children}</Box>
       {actions}
       {context ? (
-        <IconButton aria-label='close' onClick={context.close} disabled={!context.close} sx={{ mr: -1 }}>
+        <IconButton aria-label={t('Close')} onClick={context.close} disabled={!context.close} sx={{ mr: -1 }}>
           <CloseIcon />
         </IconButton>
       ) : null}

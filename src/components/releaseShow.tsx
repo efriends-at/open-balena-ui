@@ -50,6 +50,8 @@ import { getSemver } from '../ui/SemVerChip';
 import { deviceListPath } from '../lib/deviceListLink';
 import { cleanBuildLog, formatBytes, formatDuration } from '../lib/releaseDetails';
 import { toYaml } from '../lib/yaml';
+import { inSentence, t, tn } from '../i18n';
+import { dateLocale } from '../i18n/dateTime';
 
 // Release detail page, laid out like balenaCloud's: status strip, known issues, summary, notes and
 // services on the left; the docker-compose file and the build logs on the right.
@@ -109,18 +111,18 @@ const StatusLabel: React.FC<{ status: unknown }> = ({ status }) => {
   if (text === 'success')
     return (
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-        <CheckCircleIcon fontSize='small' color='success' /> Succeeded
+        <CheckCircleIcon fontSize='small' color='success' /> {t('Succeeded')}
       </Box>
     );
   if (text === 'failed' || text === 'error' || text === 'cancelled')
     return (
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-        <CancelIcon fontSize='small' color='error' /> {text[0].toUpperCase() + text.slice(1)}
+        <CancelIcon fontSize='small' color='error' /> {t(text[0].toUpperCase() + text.slice(1))}
       </Box>
     );
   return (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-      <CircularProgress size={14} /> {text}
+      <CircularProgress size={14} /> {t(text)}
     </Box>
   );
 };
@@ -146,7 +148,8 @@ const EditableText: React.FC<{
       { id: record.id, data: { [field]: value.trim() ? value : null }, previousData: record },
       {
         onSuccess: () => setEditing(false),
-        onError: (error: any) => notify(`Could not save: ${error?.message ?? error}`, { type: 'error' }),
+        onError: (error: any) =>
+          notify(t('Could not save: %{error}', { error: error?.message ?? error }), { type: 'error' }),
       },
     );
 
@@ -157,7 +160,7 @@ const EditableText: React.FC<{
         !editing && (
           <>
             {extraActions}
-            <Tooltip title={`Edit ${title.toLowerCase()}`}>
+            <Tooltip title={t('Edit %{title}', { title: inSentence(title) })}>
               <IconButton
                 size='small'
                 onClick={() => {
@@ -184,10 +187,10 @@ const EditableText: React.FC<{
           />
           <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1, mt: 1 }}>
             <Button size='small' onClick={() => setEditing(false)} disabled={isPending}>
-              Cancel
+              {t('Cancel')}
             </Button>
             <Button size='small' variant='contained' onClick={save} disabled={isPending}>
-              Save
+              {t('Save')}
             </Button>
           </Box>
         </>
@@ -218,7 +221,7 @@ const ComposePanel: React.FC<{ composition: unknown }> = ({ composition }) => {
       disablePadding={!!yaml}
       actions={
         yaml && (
-          <Tooltip title='Download docker-compose.yml'>
+          <Tooltip title={t('Download docker-compose.yml')}>
             <IconButton size='small' onClick={() => download('docker-compose.yml', yaml)}>
               <DownloadIcon fontSize='small' />
             </IconButton>
@@ -232,7 +235,7 @@ const ComposePanel: React.FC<{ composition: unknown }> = ({ composition }) => {
         </Box>
       ) : (
         <Typography variant='body2' color='text.secondary'>
-          This release has no composition.
+          {t('This release has no composition.')}
         </Typography>
       )}
     </Panel>
@@ -245,7 +248,7 @@ const BuildLogsPanel: React.FC<{ release: RaRecord; services: ServiceBuild[] }> 
   const sources = React.useMemo(() => {
     const list: { key: string; label: string; log: string }[] = [];
     const overview = cleanBuildLog(release['build log']);
-    if (overview) list.push({ key: OVERVIEW, label: 'Build Overview', log: overview });
+    if (overview) list.push({ key: OVERVIEW, label: t('Build Overview'), log: overview });
     for (const service of services) {
       const log = cleanBuildLog(service.image['build log']);
       if (log) list.push({ key: String(service.id), label: service.name, log });
@@ -282,18 +285,18 @@ const BuildLogsPanel: React.FC<{ release: RaRecord; services: ServiceBuild[] }> 
   return (
     <>
       <Panel
-        title='Build logs'
+        title={t('Build logs')}
         disablePadding={!!current}
         actions={
           current && (
             <>
               {picker}
-              <Tooltip title='Download log'>
+              <Tooltip title={t('Download log')}>
                 <IconButton size='small' onClick={() => download(fileName, current.log)}>
                   <DownloadIcon fontSize='small' />
                 </IconButton>
               </Tooltip>
-              <Tooltip title='Full screen'>
+              <Tooltip title={t('Full screen')}>
                 <IconButton size='small' onClick={() => setFullScreen(true)}>
                   <OpenInFullIcon fontSize='small' />
                 </IconButton>
@@ -306,12 +309,14 @@ const BuildLogsPanel: React.FC<{ release: RaRecord; services: ServiceBuild[] }> 
           !fullScreen && log
         ) : (
           <Typography variant='body2' color='text.secondary'>
-            No build logs were stored for this release (releases pushed with a local build have none).
+            {t('No build logs were stored for this release (releases pushed with a local build have none).')}
           </Typography>
         )}
       </Panel>
       <Dialog fullScreen open={fullScreen} onClose={() => setFullScreen(false)}>
-        <DialogTitle actions={picker}>Build logs · {getSemver(release)}</DialogTitle>
+        <DialogTitle actions={picker}>
+          {t('Build logs')} · {getSemver(release)}
+        </DialogTitle>
         <DialogContent sx={{ display: 'flex', flexDirection: 'column', p: 0 }}>{fullScreen && log}</DialogContent>
       </Dialog>
     </>
@@ -326,10 +331,10 @@ const ServicesTable: React.FC<{ services: ServiceBuild[]; loading: boolean }> = 
         <TableHead>
           <TableRow>
             <TableCell width={40} />
-            <TableCell>Service</TableCell>
-            <TableCell>Size</TableCell>
-            <TableCell>Build duration</TableCell>
-            <TableCell align='center'>Dockerfile</TableCell>
+            <TableCell>{t('Service')}</TableCell>
+            <TableCell>{t('Size')}</TableCell>
+            <TableCell>{t('Build duration')}</TableCell>
+            <TableCell align='center'>{t('Dockerfile')}</TableCell>
           </TableRow>
         </TableHead>
         <TableBody>
@@ -354,7 +359,7 @@ const ServicesTable: React.FC<{ services: ServiceBuild[]; loading: boolean }> = 
               </TableCell>
               <TableCell align='center'>
                 {service.image.dockerfile ? (
-                  <Tooltip title='Show Dockerfile'>
+                  <Tooltip title={t('Show Dockerfile')}>
                     <IconButton size='small' onClick={() => setDockerfile(service)}>
                       <DescriptionOutlinedIcon fontSize='small' />
                     </IconButton>
@@ -370,7 +375,7 @@ const ServicesTable: React.FC<{ services: ServiceBuild[]; loading: boolean }> = 
       <Dialog open={!!dockerfile} onClose={() => setDockerfile(undefined)} maxWidth='lg' fullWidth>
         <DialogTitle
           actions={
-            <Tooltip title='Download Dockerfile'>
+            <Tooltip title={t('Download Dockerfile')}>
               <IconButton onClick={() => dockerfile && download('Dockerfile', String(dockerfile.image.dockerfile))}>
                 <DownloadIcon />
               </IconButton>
@@ -445,7 +450,11 @@ const ReleaseDetails: React.FC = () => {
     .map((image) => {
       const serviceId = idOf(image['is a build of-service']);
       const service = serviceRecords.find((s) => s.id === serviceId);
-      return { id: Number(image.id), name: String(service?.['service name'] ?? `image ${image.id}`), image };
+      return {
+        id: Number(image.id),
+        name: String(service?.['service name'] ?? t('image %{id}', { id: image.id })),
+        image,
+      };
     })
     .sort((a, b) => a.name.localeCompare(b.name));
   const totalSize = images.reduce((sum, image) => sum + (Number(image['image size']) || 0), 0);
@@ -462,37 +471,39 @@ const ReleaseDetails: React.FC = () => {
           </Typography>
         </Tooltip>
         <DeleteReleaseButton variant='outlined' size='small' context={dataProvider} redirect='list'>
-          Delete
+          {t('Delete')}
         </DeleteReleaseButton>
       </Box>
 
       <Panel>
         <Box sx={fieldGridSx}>
           <Box>
-            <Field label='Deployment'>
+            <Field label={t('Deployment')}>
               <StatusLabel status={record.status} />
             </Field>
           </Box>
           <Box>
-            <Field label='Valid'>
+            <Field label={t('Valid')}>
               <YesNo
                 value={!invalidated}
                 title={
-                  invalidated ? String(record['invalidation reason'] ?? 'invalidated') : 'Devices can run this release'
+                  invalidated
+                    ? String(record['invalidation reason'] ?? 'invalidated')
+                    : t('Devices can run this release')
                 }
               />
             </Field>
           </Box>
           <Box>
-            <Field label='Finalized'>
+            <Field label={t('Finalized')}>
               <YesNo
                 value={Boolean(record['is final'])}
-                title={record['is final'] ? 'Final release' : 'Draft release'}
+                title={record['is final'] ? t('Final release') : t('Draft release')}
               />
             </Field>
           </Box>
           <Box>
-            <Field label='Passing tests'>
+            <Field label={t('Passing tests')}>
               <YesNo value={record['is passing tests'] !== false} />
             </Field>
           </Box>
@@ -508,52 +519,57 @@ const ReleaseDetails: React.FC = () => {
         }}
       >
         <PanelColumn>
-          <EditableText record={record} field='known issue list' title='Known issues' empty='No known issues' />
+          <EditableText
+            record={record}
+            field='known issue list'
+            title={t('Known issues')}
+            empty={t('No known issues')}
+          />
 
           <Panel>
             <Box sx={fieldGridSx}>
               <Box>
-                <Field label='Released'>
+                <Field label={t('Released')}>
                   {created && (
-                    <Tooltip title={created.toLocaleString()}>
-                      <span>{created.toLocaleDateString()}</span>
+                    <Tooltip title={created.toLocaleString(dateLocale)}>
+                      <span>{created.toLocaleDateString(dateLocale)}</span>
                     </Tooltip>
                   )}
                 </Field>
               </Box>
               <Box>
-                <Field label='Author'>
+                <Field label={t('Author')}>
                   {author ? String(author.username ?? author.email ?? author.id) : undefined}
                 </Field>
               </Box>
               <Box>
-                <Field label='Commit'>{commit && <CopyChip title={commit} label={commit.slice(0, 7)} />}</Field>
+                <Field label={t('Commit')}>{commit && <CopyChip title={commit} label={commit.slice(0, 7)} />}</Field>
               </Box>
               <Box>
-                <Field label='Running on'>
+                <Field label={t('Running on')}>
                   {deviceCount != null && (
                     <Link to={deviceListPath({ 'is running-release@in': [record.id] })}>
-                      {deviceCount} device{deviceCount === 1 ? '' : 's'}
+                      {tn(deviceCount, '%{count} device', '%{count} devices')}
                     </Link>
                   )}
                 </Field>
               </Box>
               <Box>
-                <Field label='Build duration'>
+                <Field label={t('Build duration')}>
                   {formatDuration(record['start timestamp'], record['end timestamp']) || undefined}
                 </Field>
               </Box>
               <Box>
-                <Field label='Image size'>{totalSize ? formatBytes(totalSize) : undefined}</Field>
+                <Field label={t('Image size')}>{totalSize ? formatBytes(totalSize) : undefined}</Field>
               </Box>
               <Box>
-                <Field label='Source'>{record.source ? String(record.source) : undefined}</Field>
+                <Field label={t('Source')}>{record.source ? String(record.source) : undefined}</Field>
               </Box>
               <Box>
-                <Field label='Type'>{record['is final'] ? 'final' : 'draft'}</Field>
+                <Field label={t('Type')}>{record['is final'] ? t('final') : t('draft')}</Field>
               </Box>
               <Box sx={{ gridColumn: '1 / -1' }}>
-                <Field label={`Tags (${tags.length})`}>
+                <Field label={t('Tags (%{count})', { count: tags.length })}>
                   <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75 }}>
                     {tags.map((tag) => (
                       <Chip
@@ -570,7 +586,7 @@ const ReleaseDetails: React.FC = () => {
                     ))}
                     <Chip
                       size='small'
-                      label='Manage tags'
+                      label={t('Manage tags')}
                       component={Link}
                       to={`/release tag?filter=${encodeURIComponent(JSON.stringify({ release: record.id }))}`}
                       clickable
@@ -584,8 +600,8 @@ const ReleaseDetails: React.FC = () => {
           <EditableText
             record={record}
             field='note'
-            title='Release notes'
-            empty='No notes'
+            title={t('Release notes')}
+            empty={t('No notes')}
             extraActions={
               changelog ? (
                 <Button
@@ -596,7 +612,7 @@ const ReleaseDetails: React.FC = () => {
                   rel='noopener noreferrer'
                   endIcon={<OpenInNewIcon fontSize='small' />}
                 >
-                  Upstream changelog
+                  {t('Upstream changelog')}
                 </Button>
               ) : null
             }
@@ -615,7 +631,7 @@ const ReleaseDetails: React.FC = () => {
 };
 
 export const ReleaseShow: React.FC = () => (
-  <Show component='div' actions={false} title='Release'>
+  <Show component='div' actions={false} title={t('Release')}>
     <ReleaseDetails />
   </Show>
 );

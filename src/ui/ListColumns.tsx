@@ -40,6 +40,7 @@ import {
   type ColumnPrefs,
   type ColumnSpec,
 } from '../lib/listColumns';
+import { t } from '../i18n';
 
 // Column chooser for every list (AppList wraps the list's Datagrid in ConfigurableDatagrid): an icon
 // at the right end of the table header opens a menu to show, hide and reorder the columns, the
@@ -234,7 +235,7 @@ const extraElement = (column: ColumnSpec, references: boolean): React.ReactEleme
         source={source}
         render={(record: Record<string, unknown>) =>
           record?.[source] === true ? (
-            <CheckCircleIcon fontSize='small' color='success' aria-label='yes' sx={{ verticalAlign: 'middle' }} />
+            <CheckCircleIcon fontSize='small' color='success' aria-label={t('yes')} sx={{ verticalAlign: 'middle' }} />
           ) : record?.[source] === false ? (
             <Typography component='span' variant='body2' color='text.disabled'>
               –
@@ -288,10 +289,10 @@ const ColumnsMenu: React.FC<{
         size='small'
         variant='text'
         startIcon={<SettingsIcon />}
-        aria-label='columns'
+        aria-label={t('Columns')}
         onClick={(event) => setAnchor(event.currentTarget)}
       >
-        Manage columns
+        {t('Manage columns')}
       </Button>
       <Popover
         open={Boolean(anchor)}
@@ -302,10 +303,10 @@ const ColumnsMenu: React.FC<{
       >
         <Box sx={{ py: 1, minWidth: 260, maxHeight: '70vh', overflowY: 'auto' }}>
           <Typography variant='subtitle2' sx={{ px: 2, pb: 0.5 }}>
-            Columns
+            {t('Columns')}
           </Typography>
           <Typography variant='caption' color='text.secondary' sx={{ px: 2, display: 'block', pb: 1 }}>
-            Show, hide and drag to reorder
+            {t('Show, hide and drag to reorder')}
           </Typography>
           {configurable.map((column, index) => (
             <Box
@@ -347,18 +348,18 @@ const ColumnsMenu: React.FC<{
                 size='small'
                 checked={isColumnVisible(column, prefs)}
                 onChange={() => setPrefs(toggleColumn(prefs, column))}
-                inputProps={{ 'aria-label': `show column ${column.label}` }}
+                inputProps={{ 'aria-label': t('show column %{label}', { label: t(column.label) }) }}
                 sx={{ p: 0.5 }}
               />
               <Typography variant='body2' sx={{ ml: 0.5, flex: 1 }}>
-                {column.label}
+                {t(column.label)}
               </Typography>
             </Box>
           ))}
           <Divider sx={{ my: 1 }} />
           <Box sx={{ px: 2 }}>
             <Button variant='outlined' disabled={!changed} onClick={() => setPrefs({})}>
-              Reset to default
+              {t('Reset to default')}
             </Button>
           </Box>
         </Box>

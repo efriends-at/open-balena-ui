@@ -5,6 +5,7 @@ import ListIcon from '@mui/icons-material/List';
 import Tooltip from '@mui/material/Tooltip';
 import DeviceServices from './DeviceServices';
 import { PanelColumn } from './Panel';
+import { t } from '../i18n';
 
 export const DeviceServicesButton: React.FC<ButtonProps & { label?: string; device: any }> = ({
   label,
@@ -15,13 +16,13 @@ export const DeviceServicesButton: React.FC<ButtonProps & { label?: string; devi
 
   return (
     <>
-      <Tooltip title='Device Services'>
-        <Button aria-label='services' onClick={() => setOpen(true)} startIcon={<ListIcon />} {...props}>
+      <Tooltip title={t('Device Services')}>
+        <Button aria-label={t('Services')} onClick={() => setOpen(true)} startIcon={<ListIcon />} {...props}>
           {label}
         </Button>
       </Tooltip>
       <Dialog open={open} onClose={() => setOpen(false)} aria-labelledby='form-dialog-title'>
-        <DialogTitle id='form-dialog-title'>Device Services</DialogTitle>
+        <DialogTitle id='form-dialog-title'>{t('Device Services')}</DialogTitle>
         <DialogContent>
           <PanelColumn>
             <DeviceServices device={device} />

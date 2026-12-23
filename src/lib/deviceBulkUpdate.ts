@@ -1,4 +1,5 @@
 import semver from 'semver';
+import { t } from '../i18n';
 
 // Bulk device actions (device list toolbar): which selected devices a target applies to.
 
@@ -70,7 +71,10 @@ export const planVersionTarget = (devices: DeviceRecord[], reportedField: string
         plan.skip.push({
           id: device.id as string | number,
           name: deviceName(device),
-          reason: compareVersions(current, target) === 0 ? `already runs ${current}` : `runs newer ${current}`,
+          reason:
+            compareVersions(current, target) === 0
+              ? t('already runs %{current}', { current })
+              : t('runs newer %{current}', { current }),
         });
       } else {
         plan.apply.push(device.id as string | number);

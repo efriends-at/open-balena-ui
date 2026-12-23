@@ -10,6 +10,7 @@ import { STATUS_REFRESH_MS } from './DeviceStatusCounts';
 import { PageLoading } from './emptyAwareList';
 import { Panel } from './Panel';
 import { usePanelMaximize } from './PanelMaximize';
+import { t } from '../i18n';
 
 const DeviceMap = React.lazy(() => import('./DeviceMap'));
 
@@ -30,13 +31,13 @@ export const FleetMap: React.FC<{ fleetId: number }> = ({ fleetId }) => {
   const missing = data?.missing ?? 0;
   const estimated = data?.estimated.reduce((sum, { devices }) => sum + devices.length, 0) ?? 0;
   const notes = [
-    estimated > 0 && `${estimated} estimated from the IP address`,
-    missing > 0 && `${missing} without a location`,
+    estimated > 0 && t('%{count} estimated from the IP address', { count: estimated }),
+    missing > 0 && t('%{count} without a location', { count: missing }),
   ].filter(Boolean);
   return (
     <Panel
       icon={<MapIcon />}
-      title='Map'
+      title={t('Map')}
       disablePadding
       maximize={maximize}
       sx={{ gridColumn: '1 / -1' }}
@@ -52,7 +53,7 @@ export const FleetMap: React.FC<{ fleetId: number }> = ({ fleetId }) => {
           />
         </React.Suspense>
       ) : error ? (
-        <Alert severity='error'>Could not load the locations: {error.message}</Alert>
+        <Alert severity='error'>{t('Could not load the locations: %{error}', { error: error.message })}</Alert>
       ) : (
         <PageLoading />
       )}

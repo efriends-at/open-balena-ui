@@ -4,6 +4,7 @@
 
 import { hostStepsScript, parseHostStepLine, type HostStepEvent } from './hostSteps';
 import { isContainerName } from './remoteTarget';
+import { t } from '../i18n';
 
 // balenaOS calls its engine balena-engine (older: balena); plain docker elsewhere
 export const ENGINE_SETUP =
@@ -91,19 +92,19 @@ export const isDebugName = (value: unknown): value is string =>
 /** Why the options cannot be used, or undefined when they can. */
 export const debugOptionsProblem = (value: unknown): string | undefined => {
   const options = value as Partial<DebugContainerOptions> | undefined;
-  if (!options || typeof options !== 'object') return 'Options are missing.';
-  if (!isImageReference(options.image)) return 'Enter an image such as alpine:3.20.';
-  if (!isDebugName(options.name)) return 'Use letters, digits and . _ - for the name.';
+  if (!options || typeof options !== 'object') return t('Options are missing.');
+  if (!isImageReference(options.image)) return t('Enter an image such as alpine:3.20.');
+  if (!isDebugName(options.name)) return t('Use letters, digits and . _ - for the name.');
   const flags = ['dbus', 'dockerSocket', 'hostNetwork', 'privileged', 'keepRunning'] as const;
-  if (flags.some((flag) => typeof options[flag] !== 'boolean')) return 'Invalid options.';
+  if (flags.some((flag) => typeof options[flag] !== 'boolean')) return t('Invalid options.');
   if (!['none', 'read-only', 'read-write'].includes(options.dataPartition as string))
-    return 'Invalid data partition access.';
-  if (options.joinService !== undefined && !isContainerName(options.joinService)) return 'Invalid service.';
+    return t('Invalid data partition access.');
+  if (options.joinService !== undefined && !isContainerName(options.joinService)) return t('Invalid service.');
   if (options.joinService !== undefined && options.hostNetwork)
-    return 'A container shares either the host network or a service.';
+    return t('A container shares either the host network or a service.');
   const hours = options.lifetimeHours;
   if (typeof hours !== 'number' || !Number.isInteger(hours) || hours < 0 || hours > MAX_LIFETIME_HOURS)
-    return `The lifetime is 0 to ${MAX_LIFETIME_HOURS} hours.`;
+    return t('The lifetime is 0 to %{hours} hours.', { hours: MAX_LIFETIME_HOURS });
   return undefined;
 };
 
@@ -114,13 +115,13 @@ export const parseDebugOptions = (value: unknown): DebugContainerOptions | undef
 /** Short notes on what a debug container may access, e.g. for its row. */
 export const debugAccessSummary = (options: DebugContainerOptions): string[] => [
   ...(options.dbus ? ['D-Bus'] : []),
-  ...(options.dockerSocket ? ['engine socket'] : []),
+  ...(options.dockerSocket ? [t('engine socket')] : []),
   ...(options.dataPartition !== 'none'
-    ? [`data partition${options.dataPartition === 'read-only' ? ' (read only)' : ''}`]
+    ? [options.dataPartition === 'read-only' ? t('data partition (read only)') : t('data partition')]
     : []),
-  ...(options.hostNetwork ? ['host network'] : []),
-  ...(options.joinService ? [`shares ${options.joinService}`] : []),
-  ...(options.privileged ? ['privileged'] : []),
+  ...(options.hostNetwork ? [t('host network')] : []),
+  ...(options.joinService ? [t('shares %{service}', { service: options.joinService })] : []),
+  ...(options.privileged ? [t('privileged')] : []),
 ];
 
 const engineName = (name: string): string => `obui-debug-${name}`;
@@ -132,10 +133,10 @@ const expiryUnit = (name: string): string => `obui-debug-${name}-expire`;
 export type DebugStartStep = 'check' | 'pull' | 'start' | 'schedule-removal';
 
 export const DEBUG_START_LABEL: Record<DebugStartStep, string> = {
-  'check': 'Check the device',
-  'pull': 'Download the image',
-  'start': 'Start the container',
-  'schedule-removal': 'Schedule its removal',
+  'check': t('Check the device'),
+  'pull': t('Download the image'),
+  'start': t('Start the container'),
+  'schedule-removal': t('Schedule its removal'),
 };
 
 const isDebugStartStep = (value: string): value is DebugStartStep => value in DEBUG_START_LABEL;
@@ -319,7 +320,7 @@ export const debugContainerSelection = (name: string): string =>
 
 export const containerActionScript = (target: ControlTarget, action: ContainerAction): string => {
   if (target.kind === 'supervisor') {
-    if (action === 'remove') throw new Error('The supervisor cannot be removed.');
+    if (action === 'remove') throw new Error(t('The supervisor cannot be removed.'));
     return `systemctl ${action} balena-supervisor`;
   }
   const selection = debugContainerSelection(target.name);

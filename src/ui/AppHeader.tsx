@@ -2,6 +2,7 @@ import { AppBar as RaAppBar, AppBarProps, UserMenu } from 'react-admin';
 import { Box, Toolbar } from '@mui/material';
 import React from 'react';
 import { Breadcrumbs } from './Breadcrumbs';
+import LanguageMenu from './LanguageMenu';
 import ThemePreferenceToggle from './ThemePreferenceToggle';
 import QuietLoadingIndicator from './QuietLoadingIndicator';
 import { APP_BAR_HEIGHT } from './layoutSizes';
@@ -65,6 +66,7 @@ const AppHeader: React.FC<AppBarProps> = ({ userMenu, ...rest }) => {
           }}
         >
           <QuietLoadingIndicator sx={{ color: 'inherit' }} />
+          <LanguageMenu />
           <ThemePreferenceToggle />
           {resolvedUserMenu}
         </Box>

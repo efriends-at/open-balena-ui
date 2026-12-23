@@ -16,6 +16,7 @@ import { releaseUsage, releaseUsageMessage, runReleaseDelete } from '../lib/rele
 import versions from '../versions';
 import environment from '../lib/reactAppEnv';
 import { ConfirmationDialog } from './ConfirmationDialog';
+import { t, tn } from '../i18n';
 
 const isPinnedOnRelease = versions.resource('isPinnedOnRelease', environment.REACT_APP_OPEN_BALENA_API_VERSION);
 
@@ -60,8 +61,9 @@ export const DeleteReleaseButton: React.FC<DeleteReleaseButtonProps> = ({
     const isBulk = Boolean(selectedIds?.length);
     await runReleaseDelete({
       performDelete: () => (isBulk ? deleteReleaseBulk(selectedIds!) : deleteRelease(record)),
-      notifySuccess: () => notify('Release(s) successfully deleted', { type: 'success' }),
-      notifyFailure: (message) => notify(`Failed to delete release(s): ${message}`, { type: 'error' }),
+      notifySuccess: () => notify(t('Release(s) successfully deleted'), { type: 'success' }),
+      notifyFailure: (message) =>
+        notify(t('Failed to delete release(s): %{error}', { error: message }), { type: 'error' }),
       afterSuccess: [
         ...(isBulk ? [() => unselectAll()] : []),
         () => refresh(),
@@ -82,14 +84,22 @@ export const DeleteReleaseButton: React.FC<DeleteReleaseButtonProps> = ({
     try {
       const inUse = releaseUsageMessage(await releaseUsage(context, ids, isPinnedOnRelease));
       if (inUse) {
-        notify(`Cannot delete: release${ids.length === 1 ? ' is' : 's are'} ${inUse}`, { type: 'warning' });
+        notify(
+          tn(ids.length, 'Cannot delete: release is %{usage}', 'Cannot delete: releases are %{usage}', {
+            usage: inUse,
+          }),
+          { type: 'warning' },
+        );
         return;
       }
       setOpen(true);
     } catch (error) {
-      notify(`Could not check whether the release(s) are in use: ${(error as Error)?.message ?? error}`, {
-        type: 'error',
-      });
+      notify(
+        t('Could not check whether the release(s) are in use: %{error}', { error: (error as Error)?.message ?? error }),
+        {
+          type: 'error',
+        },
+      );
     } finally {
       setChecking(false);
     }
@@ -111,11 +121,11 @@ export const DeleteReleaseButton: React.FC<DeleteReleaseButtonProps> = ({
 
       <ConfirmationDialog
         open={open}
-        title='Delete Release(s)'
-        content='Note: this action will be irreversible'
+        title={t('Delete Release(s)')}
+        content={t('Note: this action will be irreversible')}
         onConfirm={handleSubmit}
         onClose={() => setOpen(false)}
-        confirmButtonText='Delete'
+        confirmButtonText={t('Delete')}
       />
     </>
   );

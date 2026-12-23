@@ -4,6 +4,7 @@ import { useDeleteDevice } from './device';
 import { useDeleteService } from '../lib/service';
 import { deleteAllRelated } from './delete';
 import type { OpenBalenaDataProvider } from '../dataProvider/openBalenaDataProvider';
+import { t } from '../i18n';
 
 const NAME_LENGTH = { min: 4, max: 100 };
 
@@ -11,7 +12,7 @@ const NAME_LENGTH = { min: 4, max: 100 };
 export const validateFleetName = (name: string | number): string | undefined => {
   const { length } = String(name);
   return length < NAME_LENGTH.min || length > NAME_LENGTH.max
-    ? `The name must have ${NAME_LENGTH.min} to ${NAME_LENGTH.max} characters`
+    ? t('The name must have %{min} to %{max} characters', NAME_LENGTH)
     : undefined;
 };
 

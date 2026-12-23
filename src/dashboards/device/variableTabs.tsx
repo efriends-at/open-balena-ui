@@ -9,6 +9,7 @@ import DeviceVarsWithFleet from '../../ui/DeviceVarsWithFleet';
 import JsonValueInput from '../../ui/JsonValueInput';
 import { SelectDeviceService } from '../../ui/SelectService';
 import VarNameInput from '../../ui/VarNameInput';
+import { t } from '../../i18n';
 
 // The device page's tabs with the device's own variables / tags and the fleet's.
 
@@ -16,7 +17,7 @@ import VarNameInput from '../../ui/VarNameInput';
 const DeviceEnvVarCreateForm: React.FC<Omit<SimpleFormProps, 'children'>> = (props) => (
   <SimpleForm {...props}>
     <SelectDeviceService
-      label='Service'
+      label={t('Service')}
       source='service install'
       device={useRecordContext()?.device}
       allServices={{ id: ALL_SERVICES_CHOICE, name: ALL_SERVICES }}
@@ -25,19 +26,19 @@ const DeviceEnvVarCreateForm: React.FC<Omit<SimpleFormProps, 'children'>> = (pro
       validate={required()}
     />
     <VarNameInput resource={useResourceContext() ?? deviceResource('env')} validate={required()} />
-    <JsonValueInput label='Value' source='value' validate={required()} />
+    <JsonValueInput label={t('Value')} source='value' validate={required()} />
   </SimpleForm>
 );
 
 export const DeviceConfigVars: React.FC = () => (
-  <DeviceVarsWithFleet kind='config' create={{ title: 'Create Device Config Var', form: <DeviceConfigVarForm /> }} />
+  <DeviceVarsWithFleet kind='config' create={{ title: t('Create Device Config Var'), form: <DeviceConfigVarForm /> }} />
 );
 
 export const DeviceEnvVars: React.FC = () => (
   <DeviceVarsWithFleet
     kind='env'
     create={{
-      title: 'Create Device Environment Var',
+      title: t('Create Device Environment Var'),
       form: <DeviceEnvVarCreateForm />,
       ...newDeviceEnvVar,
     }}
@@ -45,5 +46,5 @@ export const DeviceEnvVars: React.FC = () => (
 );
 
 export const DeviceTags: React.FC = () => (
-  <DeviceVarsWithFleet kind='tag' create={{ title: 'Create Device Tag', form: <DeviceTagForm /> }} />
+  <DeviceVarsWithFleet kind='tag' create={{ title: t('Create Device Tag'), form: <DeviceTagForm /> }} />
 );

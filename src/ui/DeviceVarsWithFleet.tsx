@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { FunctionField, Link, SearchInput, TextField, useRecordContext, useTranslate } from 'react-admin';
+import { FunctionField, Link, SearchInput, TextField, useRecordContext } from 'react-admin';
 import { Box, Chip } from '@mui/material';
 import { Datagrid } from './emptyAwareList';
 import MergedList from './MergedList';
@@ -14,6 +14,7 @@ import {
   hasServiceColumn,
   refId,
 } from '../lib/varOverrides';
+import { t } from '../i18n';
 
 // Device page "Config Vars", "Env Vars" and "Tags": the regular list (search, filter, columns,
 // selection, bulk delete, export) over the device's own records plus the inherited fleet records
@@ -33,14 +34,13 @@ const DeviceValueCell: React.FC<{ row: DeviceVarRow; deviceId: number; fleetId: 
   fleetId,
   create,
 }) => {
-  const translate = useTranslate();
   if (isOwnRow(row)) {
     return (
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
         <ValueChip value={row['device value']} />
         {row['fleet value'] !== undefined ? (
           <Chip
-            label='Overrides fleet'
+            label={t('Overrides fleet')}
             size='small'
             color='primary'
             variant='outlined'
@@ -58,15 +58,7 @@ const DeviceValueCell: React.FC<{ row: DeviceVarRow; deviceId: number; fleetId: 
     [fleetResource(kind).nameField]: row.name,
     ...(serviceInstallId != null ? { 'service install': serviceInstallId } : {}),
   };
-  return (
-    <CreateDialogButton
-      {...create}
-      record={record}
-      label={translate('obui.action.override', { _: 'Override' })}
-      icon={null}
-      variant='outlined'
-    />
-  );
+  return <CreateDialogButton {...create} record={record} label={t('Override')} icon={null} variant='outlined' />;
 };
 
 export const DeviceVarsWithFleet: React.FC<{ kind: DeviceVarKind; create: CreateProps }> = ({ kind, create }) => {

@@ -20,6 +20,7 @@ import environment from '../../lib/reactAppEnv';
 import { DeviceLogSelectionProvider } from '../../ui/DeviceLogSelection';
 import { PanelMaximizeProvider, usePanelMaximizeState } from '../../ui/PanelMaximize';
 import { useDocumentTitle } from '../../ui/DocumentTitle';
+import { t } from '../../i18n';
 
 export const deviceName = (record?: RaRecord): string | undefined => record?.['device name'] || record?.uuid;
 
@@ -105,7 +106,7 @@ const DashboardLayout: React.FC = () => {
                         },
                       }}
                       connectIcon={<OpenInFull fontSize='small' />}
-                      connectIconTooltip='Open Fullscreen View'
+                      connectIconTooltip={t('Open Fullscreen View')}
                     />
                     <DeviceConnect />
                   </Panel>

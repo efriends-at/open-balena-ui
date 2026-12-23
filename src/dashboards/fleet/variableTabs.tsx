@@ -19,6 +19,7 @@ import FleetVars from '../../ui/FleetVars';
 import JsonValueInput from '../../ui/JsonValueInput';
 import { SelectFleetService } from '../../ui/SelectService';
 import VarNameInput from '../../ui/VarNameInput';
+import { t } from '../../i18n';
 
 // The fleet page's tabs with the fleet's variables and tags.
 
@@ -31,7 +32,7 @@ const FleetEnvVarForm: React.FC<Omit<SimpleFormProps, 'children'>> = (props) => 
   return (
     <SimpleForm {...props}>
       <SelectFleetService
-        label='Service'
+        label={t('Service')}
         source='service'
         fleet={fleet}
         allServices={{ id: ALL_SERVICES_CHOICE, name: ALL_SERVICES }}
@@ -47,13 +48,13 @@ const FleetEnvVarForm: React.FC<Omit<SimpleFormProps, 'children'>> = (props) => 
               required(),
               unique({
                 filter: resource === fleetResource('service').resource ? { service } : { application: fleet },
-                message: 'This variable is already present for this fleet and service',
+                message: t('This variable is already present for this fleet and service'),
               }),
             ]}
           />
         )}
       </FormDataConsumer>
-      <JsonValueInput label='Value' source='value' validate={required()} />
+      <JsonValueInput label={t('Value')} source='value' validate={required()} />
     </SimpleForm>
   );
 };
@@ -66,9 +67,9 @@ export const FleetConfigVars: React.FC<TabProps> = ({ fleetId }) => (
   <FleetVars
     kind='config'
     fleetId={fleetId}
-    create={{ title: 'Create Fleet Config Var', form: <FleetConfigVarCreateForm /> }}
+    create={{ title: t('Create Fleet Config Var'), form: <FleetConfigVarCreateForm /> }}
     editForms={{
-      [fleetResource('config').resource]: { title: 'Edit Fleet Config Var', form: <FleetConfigVarEditForm /> },
+      [fleetResource('config').resource]: { title: t('Edit Fleet Config Var'), form: <FleetConfigVarEditForm /> },
     }}
   />
 );
@@ -77,10 +78,13 @@ export const FleetEnvVars: React.FC<TabProps> = ({ fleetId }) => (
   <FleetVars
     kind='env'
     fleetId={fleetId}
-    create={{ title: 'Create Fleet Environment Var', form: <FleetEnvVarForm />, ...newFleetEnvVar }}
+    create={{ title: t('Create Fleet Environment Var'), form: <FleetEnvVarForm />, ...newFleetEnvVar }}
     editForms={{
-      [fleetResource('env').resource]: { title: 'Edit Fleet Environment Var', form: <FleetEnvVarEditForm /> },
-      [fleetResource('service').resource]: { title: 'Edit Service Environment Var', form: <ServiceEnvVarEditForm /> },
+      [fleetResource('env').resource]: { title: t('Edit Fleet Environment Var'), form: <FleetEnvVarEditForm /> },
+      [fleetResource('service').resource]: {
+        title: t('Edit Service Environment Var'),
+        form: <ServiceEnvVarEditForm />,
+      },
     }}
   />
 );
@@ -89,7 +93,7 @@ export const FleetTags: React.FC<TabProps> = ({ fleetId }) => (
   <FleetVars
     kind='tag'
     fleetId={fleetId}
-    create={{ title: 'Create Fleet Tag', form: <FleetTagCreateForm /> }}
-    editForms={{ [fleetResource('tag').resource]: { title: 'Edit Fleet Tag', form: <FleetTagEditForm /> } }}
+    create={{ title: t('Create Fleet Tag'), form: <FleetTagCreateForm /> }}
+    editForms={{ [fleetResource('tag').resource]: { title: t('Edit Fleet Tag'), form: <FleetTagEditForm /> } }}
   />
 );

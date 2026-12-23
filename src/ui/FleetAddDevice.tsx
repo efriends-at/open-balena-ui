@@ -26,6 +26,7 @@ import type {
 } from '../dataProvider/openBalenaDataProvider';
 import { FLEET_FILTER } from '../lib/deviceListLink';
 import { fleetImageProgressLabel, provisioningKeyExpiry, type KeyExpiry } from '../lib/fleetAddDevice';
+import { t } from '../i18n';
 
 // Fleet "Add device" (like balenaCloud): a balenaOS image preconfigured for the fleet, or only its
 // config.json for an image flashed separately. A new device registers itself on first boot with a
@@ -88,7 +89,7 @@ const FleetAddDeviceDialog: React.FC<{ fleet?: Record<string, any>; onClose: () 
         setVersion(result.versions[0] || '');
       })
       .catch((error) => {
-        if (!controller.signal.aborted) setLoadError(errorMessage(error, 'Unable to load the balenaOS versions.'));
+        if (!controller.signal.aborted) setLoadError(errorMessage(error, t('Unable to load the balenaOS versions.')));
       });
     return () => controller.abort();
   }, [dataProvider, applicationId]);
@@ -129,9 +130,9 @@ const FleetAddDeviceDialog: React.FC<{ fleet?: Record<string, any>; onClose: () 
       const url = URL.createObjectURL(new Blob([JSON.stringify(config, null, 2)], { type: 'application/json' }));
       saveFile(url, 'config.json');
       setTimeout(() => URL.revokeObjectURL(url), 10_000);
-      notify('config.json downloaded. It contains a new provisioning key.', { type: 'info' });
+      notify(t('config.json downloaded. It contains a new provisioning key.'), { type: 'info' });
     } catch (error) {
-      setActionError(errorMessage(error, 'Unable to generate config.json.'));
+      setActionError(errorMessage(error, t('Unable to generate config.json.')));
     } finally {
       setBusy(undefined);
     }
@@ -148,13 +149,13 @@ const FleetAddDeviceDialog: React.FC<{ fleet?: Record<string, any>; onClose: () 
         status = await dataProvider.getFleetImageStatus({ id: status.id });
         setImageStatus(status);
       }
-      if (status.state === 'failed') throw new Error(status.error ?? 'The image could not be prepared.');
+      if (status.state === 'failed') throw new Error(status.error ?? t('The image could not be prepared.'));
       if (status.state === 'ready') {
         saveFile(`/fleet-image/${status.id}/download`, status.fileName);
-        notify('The image download started.', { type: 'info' });
+        notify(t('The image download started.'), { type: 'info' });
       }
     } catch (error) {
-      setActionError(errorMessage(error, 'Unable to prepare the image.'));
+      setActionError(errorMessage(error, t('Unable to prepare the image.')));
     } finally {
       setImageStatus(undefined);
       setBusy(undefined);
@@ -169,16 +170,16 @@ const FleetAddDeviceDialog: React.FC<{ fleet?: Record<string, any>; onClose: () 
       fullWidth
       onClick={(event) => event.stopPropagation()}
     >
-      <DialogTitle>{fleet ? `Add device to ${fleet['app name']}` : 'Add device'}</DialogTitle>
+      <DialogTitle>{fleet ? t('Add device to %{fleet}', { fleet: fleet['app name'] }) : t('Add device')}</DialogTitle>
       <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: '8px !important' }}>
         {fleet ? null : (
           <TextField
             select
-            label='Fleet'
+            label={t('Fleet')}
             value={selectedFleetId ?? ''}
             onChange={(event) => setSelectedFleetId(Number(event.target.value))}
             disabled={Boolean(busy)}
-            helperText='The fleet the new device joins.'
+            helperText={t('The fleet the new device joins.')}
           >
             {fleetChoices.map((candidate) => (
               <MenuItem key={candidate.id} value={Number(candidate.id)}>
@@ -190,30 +191,32 @@ const FleetAddDeviceDialog: React.FC<{ fleet?: Record<string, any>; onClose: () 
         {loadError ? <Alert severity='error'>{loadError}</Alert> : null}
         {versions && versions.length === 0 ? (
           <Alert severity='warning'>
-            No balenaOS release is known for {deviceType}. Synchronize the balenaOS catalog (Services → BalenaOS) first:
-            devices cannot report their state with an OS release openBalena does not know.
+            {t(
+              'No balenaOS release is known for %{deviceType}. Synchronize the balenaOS catalog (System → Software → BalenaOS) first: devices cannot report their state with an OS release openBalena does not know.',
+              { deviceType },
+            )}
           </Alert>
         ) : null}
 
         <TextField
           select
-          label={`balenaOS version${deviceType ? ` (${deviceType})` : ''}`}
+          label={t('balenaOS version') + (deviceType ? ` (${deviceType})` : '')}
           value={version}
           onChange={(event) => setVersion(event.target.value)}
           disabled={!versions?.length || Boolean(busy)}
-          helperText='Versions synchronized into this openBalena. The newest is preselected.'
+          helperText={t('Versions synchronized into this openBalena. The newest is preselected.')}
         >
           {(versions ?? []).map((value, index) => (
             <MenuItem key={value} value={value}>
               {value}
-              {index === 0 ? ' (recommended)' : ''}
+              {index === 0 ? t(' (recommended)') : ''}
             </MenuItem>
           ))}
         </TextField>
 
         <Box>
           <Typography variant='caption' color='text.secondary' component='div' sx={{ mb: 0.5 }}>
-            Network
+            {t('Network')}
           </Typography>
           <ToggleButtonGroup
             exclusive
@@ -222,14 +225,14 @@ const FleetAddDeviceDialog: React.FC<{ fleet?: Record<string, any>; onClose: () 
             onChange={(_event, value) => value && setNetwork(value)}
             disabled={Boolean(busy)}
           >
-            <ToggleButton value='ethernet'>Ethernet only</ToggleButton>
-            <ToggleButton value='wifi'>Wi-Fi + Ethernet</ToggleButton>
+            <ToggleButton value='ethernet'>{t('Ethernet only')}</ToggleButton>
+            <ToggleButton value='wifi'>{t('Wi-Fi + Ethernet')}</ToggleButton>
           </ToggleButtonGroup>
         </Box>
         {network === 'wifi' ? (
           <Box sx={{ display: 'flex', gap: 2 }}>
             <TextField
-              label='Wi-Fi SSID'
+              label={t('Wi-Fi SSID')}
               value={wifiSsid}
               onChange={(event) => setWifiSsid(event.target.value)}
               required
@@ -237,7 +240,7 @@ const FleetAddDeviceDialog: React.FC<{ fleet?: Record<string, any>; onClose: () 
               disabled={Boolean(busy)}
             />
             <TextField
-              label='Wi-Fi passphrase'
+              label={t('Wi-Fi passphrase')}
               type='password'
               autoComplete='new-password'
               value={wifiKey}
@@ -250,7 +253,7 @@ const FleetAddDeviceDialog: React.FC<{ fleet?: Record<string, any>; onClose: () 
 
         <Box sx={{ display: 'flex', gap: 2 }}>
           <TextField
-            label='Check for updates every (minutes)'
+            label={t('Check for updates every (minutes)')}
             type='number'
             value={pollInterval}
             onChange={(event) => setPollInterval(event.target.value)}
@@ -260,21 +263,25 @@ const FleetAddDeviceDialog: React.FC<{ fleet?: Record<string, any>; onClose: () 
           />
           <TextField
             select
-            label='Provisioning key expires'
+            label={t('Provisioning key expires')}
             value={keyExpiry}
             onChange={(event) => setKeyExpiry(event.target.value as KeyExpiry)}
             fullWidth
             disabled={Boolean(busy)}
           >
-            <MenuItem value='never'>Never</MenuItem>
-            <MenuItem value='1d'>After 1 day</MenuItem>
-            <MenuItem value='7d'>After 7 days</MenuItem>
-            <MenuItem value='30d'>After 30 days</MenuItem>
-            <MenuItem value='1y'>After 1 year</MenuItem>
+            <MenuItem value='never'>{t('Never')}</MenuItem>
+            <MenuItem value='1d'>{t('After 1 day')}</MenuItem>
+            <MenuItem value='7d'>{t('After 7 days')}</MenuItem>
+            <MenuItem value='30d'>{t('After 30 days')}</MenuItem>
+            <MenuItem value='1y'>{t('After 1 year')}</MenuItem>
           </TextField>
         </Box>
 
-        <Tooltip title='Development mode opens unauthenticated SSH and the engine on the local network. Only for devices on a trusted network.'>
+        <Tooltip
+          title={t(
+            'Development mode opens unauthenticated SSH and the engine on the local network. Only for devices on a trusted network.',
+          )}
+        >
           <FormControlLabel
             control={
               <Checkbox
@@ -283,14 +290,16 @@ const FleetAddDeviceDialog: React.FC<{ fleet?: Record<string, any>; onClose: () 
                 disabled={Boolean(busy)}
               />
             }
-            label='Development mode'
+            label={t('Development mode')}
           />
         </Tooltip>
 
         <TextField
-          label='SSH public keys (optional)'
+          label={t('SSH public keys (optional)')}
           placeholder='ssh-ed25519 AAAA... user@host'
-          helperText='One per line. Allows host OS access in the LAN on port 22222, e.g. if the device cannot reach openBalena.'
+          helperText={t(
+            'One per line. Allows host OS access in the LAN on port 22222, e.g. if the device cannot reach openBalena.',
+          )}
           value={sshKeys}
           onChange={(event) => setSshKeys(event.target.value)}
           multiline
@@ -315,14 +324,14 @@ const FleetAddDeviceDialog: React.FC<{ fleet?: Record<string, any>; onClose: () 
         ) : null}
         {actionError ? <Alert severity='error'>{actionError}</Alert> : null}
         <Typography variant='caption' color='text.secondary'>
-          Each download creates a new provisioning key for this fleet. Flash the image with balenaEtcher; the device
-          appears in the fleet after its first boot. For an image flashed separately, copy config.json onto its boot
-          partition (resin-boot / balena-boot).
+          {t(
+            'Each download creates a new provisioning key for this fleet. Flash the image with balenaEtcher; the device appears in the fleet after its first boot. For an image flashed separately, copy config.json onto its boot partition (resin-boot / balena-boot).',
+          )}
         </Typography>
       </DialogContent>
       <DialogActions>
         <Button onClick={downloadConfig} disabled={!valid || Boolean(busy)} startIcon={<DownloadIcon />}>
-          {busy === 'config' ? 'Generating…' : 'config.json'}
+          {busy === 'config' ? t('Generating…') : 'config.json'}
         </Button>
         <Button
           variant='contained'
@@ -330,7 +339,7 @@ const FleetAddDeviceDialog: React.FC<{ fleet?: Record<string, any>; onClose: () 
           disabled={!valid || Boolean(busy)}
           startIcon={<DownloadIcon />}
         >
-          {busy === 'image' ? 'Preparing…' : 'Download image'}
+          {busy === 'image' ? t('Preparing…') : t('Download image')}
         </Button>
       </DialogActions>
     </Dialog>
@@ -346,7 +355,7 @@ export const FleetAddDeviceButton: React.FC<{
   const [open, setOpen] = React.useState(false);
   return (
     <>
-      <Tooltip title='Download a preconfigured balenaOS image or config.json'>
+      <Tooltip title={t('Download a preconfigured balenaOS image or config.json')}>
         <Button
           size='small'
           variant={variant}
@@ -356,7 +365,7 @@ export const FleetAddDeviceButton: React.FC<{
             setOpen(true);
           }}
           sx={label ? undefined : { minWidth: 0 }}
-          aria-label='add device'
+          aria-label={t('add device')}
         >
           {label ?? <AddIcon fontSize='small' />}
         </Button>
@@ -386,7 +395,7 @@ export const DeviceListAddDeviceButton: React.FC = () => {
       key={filtered ? fleetId : 'all'}
       fleet={filtered ? fleet : undefined}
       variant='contained'
-      label='Add device'
+      label={t('Add device')}
     />
   );
 };

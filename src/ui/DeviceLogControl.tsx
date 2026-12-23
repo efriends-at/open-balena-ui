@@ -3,6 +3,7 @@ import { useCreate, useDelete, useGetList, useNotify, useUpdate } from 'react-ad
 import { Box, Switch, Tooltip } from '@mui/material';
 import { LOG_CONTROL_NAMES, logControlChange, logControlState } from '../lib/deviceLogControl';
 import type { ResourceRecord } from '../types/resource';
+import { t } from '../i18n';
 
 // Device summary "Logs": a switch for the supervisor's log upload (config variable
 // *_SUPERVISOR_LOG_CONTROL, like the public URL switch next to it). The supervisor picks the change
@@ -45,14 +46,22 @@ export const DeviceLogControl: React.FC<{ device: ResourceRecord; label: React.R
     const options = {
       onSuccess: () => {
         void deviceVars.refetch();
-        notify(`Log upload ${enable ? 'enabled' : 'disabled'}; the device applies it with its next update check`, {
-          type: 'success',
-        });
+        notify(
+          enable
+            ? t('Log upload enabled; the device applies it with its next update check')
+            : t('Log upload disabled; the device applies it with its next update check'),
+          {
+            type: 'success',
+          },
+        );
       },
       onError: (error: unknown) =>
-        notify(`Could not change the log upload: ${error instanceof Error ? error.message : error}`, {
-          type: 'error',
-        }),
+        notify(
+          t('Could not change the log upload: %{error}', { error: error instanceof Error ? error.message : error }),
+          {
+            type: 'error',
+          },
+        ),
     };
     const change = logControlChange(state, enable);
     const variable = state.deviceVariable as ResourceRecord | undefined;
@@ -72,10 +81,10 @@ export const DeviceLogControl: React.FC<{ device: ResourceRecord; label: React.R
   const name = (state.deviceVariable?.name as string | undefined) ?? LOG_CONTROL_NAMES[0];
   const hint =
     state.source === 'device'
-      ? `Set on this device (${name}=${String(state.deviceVariable?.value)})`
+      ? t('Set on this device (%{variable})', { variable: `${name}=${String(state.deviceVariable?.value)}` })
       : state.source === 'fleet'
-        ? `Inherited from the fleet (${name}); switching sets a device variable`
-        : 'Default: the supervisor uploads logs';
+        ? t('Inherited from the fleet (%{name}); switching sets a device variable', { name })
+        : t('Default: the supervisor uploads logs');
 
   return (
     <Box>
@@ -86,7 +95,7 @@ export const DeviceLogControl: React.FC<{ device: ResourceRecord; label: React.R
           checked={state.enabled}
           disabled={busy}
           onChange={(event) => toggle(event.target.checked)}
-          inputProps={{ 'aria-label': 'Upload device logs' }}
+          inputProps={{ 'aria-label': t('Upload device logs') }}
         />
       </Tooltip>
     </Box>

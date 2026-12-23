@@ -15,6 +15,8 @@ import {
   type SupervisorResetEvent,
   type SupervisorResetOptions,
 } from '../lib/supervisorReset';
+import { t } from '../i18n';
+import { richText } from '../i18n/richText';
 
 interface SupervisorResetDialogProps {
   device: {
@@ -32,21 +34,23 @@ interface SupervisorResetDialogProps {
 const OPTIONS: { key: keyof SupervisorResetOptions; title: string; detail: string; tag?: string }[] = [
   {
     key: 'database',
-    title: 'Supervisor database',
-    detail: 'Forgets the local state; the supervisor rebuilds it from the target release.',
+    title: t('Supervisor database'),
+    detail: t('Forgets the local state; the supervisor rebuilds it from the target release.'),
   },
   {
     key: 'containers',
-    title: 'Containers',
-    detail:
+    title: t('Containers'),
+    detail: t(
       'Removes all containers with their logs and local changes. They are created again from the images, nothing is downloaded.',
+    ),
   },
   {
     key: 'images',
-    title: 'Images',
-    tag: 'downloads everything again',
-    detail:
+    title: t('Images'),
+    tag: t('downloads everything again'),
+    detail: t(
       "Removes all images, the supervisor's included; it is installed again, then every app image is downloaded. Includes containers.",
+    ),
   },
 ];
 
@@ -99,8 +103,11 @@ export const SupervisorResetDialog: React.FC<SupervisorResetDialogProps> = ({ de
     if (succeeded(current)) {
       notify(
         downgrade
-          ? `Installing supervisor ${downgrade.version} on ${device['device name']}`
-          : `Reset the supervisor on ${device['device name']}`,
+          ? t('Installing supervisor %{version} on %{device}', {
+              version: downgrade.version,
+              device: device['device name'],
+            })
+          : t('Reset the supervisor on %{device}', { device: device['device name'] }),
         { type: 'success' },
       );
     }
@@ -108,29 +115,32 @@ export const SupervisorResetDialog: React.FC<SupervisorResetDialogProps> = ({ de
 
   return (
     <Dialog open onClose={running ? undefined : onClose} maxWidth='sm' fullWidth>
-      <DialogTitle sx={{ pb: 0.5 }}>{downgrade ? 'Downgrade supervisor' : 'Reset supervisor'}</DialogTitle>
+      <DialogTitle sx={{ pb: 0.5 }}>{downgrade ? t('Downgrade supervisor') : t('Reset supervisor')}</DialogTitle>
       <DialogContent>
         <Typography variant='body2' color='text.secondary' sx={{ mb: 2 }}>
           {device['device name']}
           {device['os version'] ? ` · ${device['os version']}` : ''}
-          {device['supervisor version'] ? ` · supervisor ${device['supervisor version']}` : ''}
+          {device['supervisor version'] ? ` · Supervisor ${device['supervisor version']}` : ''}
         </Typography>
 
         {!state && downgrade ? (
           <>
             <Typography variant='body2' sx={{ mb: 1.5 }}>
-              Install supervisor <strong>{downgrade.version}</strong> instead of{' '}
-              {device['supervisor version'] ?? 'the running one'}?
+              {richText('Install supervisor %{version} instead of %{current}?', {
+                version: <strong>{downgrade.version}</strong>,
+                current: device['supervisor version'] ?? t('the running one'),
+              })}
             </Typography>
             <Alert severity='warning'>
-              The supervisor database is reset, since an older supervisor cannot read a newer one, and the older
-              supervisor is downloaded and started. The apps may restart while it takes them over again.
+              {t(
+                'The supervisor database is reset, since an older supervisor cannot read a newer one, and the older supervisor is downloaded and started. The apps may restart while it takes them over again.',
+              )}
             </Alert>
           </>
         ) : !state ? (
           <>
             <Typography variant='body2' sx={{ mb: 1.5 }}>
-              Choose what to reset. The apps are down until the supervisor has started them again.
+              {t('Choose what to reset. The apps are down until the supervisor has started them again.')}
             </Typography>
             {OPTIONS.map((option) => (
               <OptionCard
@@ -145,11 +155,11 @@ export const SupervisorResetDialog: React.FC<SupervisorResetDialogProps> = ({ de
             ))}
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, color: 'text.secondary', mt: 0.5 }}>
               <StorageOutlinedIcon sx={{ fontSize: 16 }} />
-              <Typography variant='body2'>App volumes (persistent data) are kept.</Typography>
+              <Typography variant='body2'>{t('App volumes (persistent data) are kept.')}</Typography>
             </Box>
             {effective.images && (
               <Alert severity='error' sx={{ mt: 2 }}>
-                Every app image is downloaded again. On a cellular connection this can be several hundred MB.
+                {t('Every app image is downloaded again. On a cellular connection this can be several hundred MB.')}
               </Alert>
             )}
           </>
@@ -159,25 +169,28 @@ export const SupervisorResetDialog: React.FC<SupervisorResetDialogProps> = ({ de
             labels={STEP_LABEL}
             success={
               <>
-                Done. The supervisor now starts the apps again
-                {effective.images ? ' after downloading their images' : ''}; follow it in the logs.
+                {effective.images
+                  ? t(
+                      'Done. The supervisor now starts the apps again after downloading their images; follow it in the logs.',
+                    )
+                  : t('Done. The supervisor now starts the apps again; follow it in the logs.')}
               </>
             }
             failure={
               state.error
-                ? `The reset stopped: ${state.error}`
-                : 'A step failed. The engine and the supervisor were started again; see the output.'
+                ? t('The reset stopped: %{error}', { error: state.error })
+                : t('A step failed. The engine and the supervisor were started again; see the output.')
             }
           />
         )}
       </DialogContent>
       <DialogActions className='custom'>
         <Button variant='outlined' onClick={onClose} disabled={running}>
-          {state ? 'Close' : 'Cancel'}
+          {state ? t('Close') : t('Cancel')}
         </Button>
         {!state && (
           <Button variant='contained' color='error' onClick={start} disabled={!downgrade && !chosen}>
-            {downgrade ? 'Downgrade supervisor' : 'Reset supervisor'}
+            {downgrade ? t('Downgrade supervisor') : t('Reset supervisor')}
           </Button>
         )}
       </DialogActions>

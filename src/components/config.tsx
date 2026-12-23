@@ -5,6 +5,7 @@ import { Datagrid } from '../ui/emptyAwareList';
 import List from '../ui/AppList';
 import CopyChip from '../ui/CopyChip';
 import Row from '../ui/Row';
+import { t } from '../i18n';
 
 const searchFilters = [<SearchInput key='search' source='key@ilike' alwaysOn />];
 
@@ -38,7 +39,7 @@ export const ConfigList: React.FC = () => {
 };
 
 export const ConfigCreate: React.FC = () => (
-  <Create title='Create Config' redirect='list'>
+  <Create title={t('Create Config')} redirect='list'>
     <SimpleForm>
       <Row>
         <TextInput label='Key' source='key' size='large' />
@@ -54,7 +55,7 @@ export const ConfigCreate: React.FC = () => (
 );
 
 export const ConfigEdit: React.FC = () => (
-  <Edit title='Edit Config'>
+  <Edit title={t('Edit Config')}>
     <SimpleForm>
       <Row>
         <TextInput label='Key' source='key' size='large' />

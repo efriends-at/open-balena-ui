@@ -25,13 +25,14 @@ import {
   type FleetVarKind,
   type OverridesDataProvider,
 } from '../lib/varOverrides';
+import { t, tn } from '../i18n';
 
 const useOverridesProvider = () => useDataProvider() as unknown as OverridesDataProvider;
 
 /** Blue "<devices icon> N" badge; click opens the overrides dialog. Renders nothing without overrides. */
 export const OverridesBadge: React.FC<{ count: number; onClick: () => void }> = ({ count, onClick }) =>
   count > 0 ? (
-    <Tooltip title={`Overridden on ${count} device${count === 1 ? '' : 's'}`}>
+    <Tooltip title={tn(count, 'Overridden on %{count} device', 'Overridden on %{count} devices')}>
       <Chip
         icon={<DevicesIcon />}
         label={count}
@@ -149,19 +150,21 @@ export const DeviceOnlyVariables: React.FC<{ kind: FleetVarKind; fleetId?: numbe
     <Box sx={{ px: 2, py: 1.5, borderBottom: 1, borderColor: 'divider' }}>
       {!requested ? (
         <Button size='small' variant='outlined' startIcon={<DevicesIcon />} onClick={() => setRequested(true)}>
-          {kind === 'tag' ? 'Show tags only set on devices' : 'Show variables only set on devices'}
+          {kind === 'tag' ? t('Show tags only set on devices') : t('Show variables only set on devices')}
         </Button>
       ) : isPending ? (
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <CircularProgress size={18} />
-          <Typography variant='body2'>Loading device variables of this fleet...</Typography>
+          <Typography variant='body2'>{t('Loading device variables of this fleet...')}</Typography>
         </Box>
       ) : error ? (
-        <Alert severity='error'>Could not load device variables: {String((error as Error).message)}</Alert>
+        <Alert severity='error'>
+          {t('Could not load device variables: %{error}', { error: String((error as Error).message) })}
+        </Alert>
       ) : (
         <>
           <Typography variant='subtitle2' sx={{ mb: 1 }}>
-            Only set on devices ({data?.size ?? 0})
+            {t('Only set on devices')} ({data?.size ?? 0})
           </Typography>
           {data?.size ? (
             <Table size='small'>
@@ -170,7 +173,7 @@ export const DeviceOnlyVariables: React.FC<{ kind: FleetVarKind; fleetId?: numbe
                   <TableRow key={name}>
                     <TableCell>{name}</TableCell>
                     <TableCell>
-                      <Chip label='UNSET' size='small' color='error' variant='outlined' />
+                      <Chip label={t('UNSET')} size='small' color='error' variant='outlined' />
                     </TableCell>
                     <TableCell>
                       <OverridesBadge count={count} onClick={() => setDialogName(name)} />
@@ -182,8 +185,8 @@ export const DeviceOnlyVariables: React.FC<{ kind: FleetVarKind; fleetId?: numbe
           ) : (
             <Typography variant='body2' color='text.secondary'>
               {kind === 'tag'
-                ? 'None - every device tag of this fleet also exists as a fleet tag.'
-                : 'None - every device variable of this fleet also exists as a fleet variable.'}
+                ? t('None - every device tag of this fleet also exists as a fleet tag.')
+                : t('None - every device variable of this fleet also exists as a fleet variable.')}
             </Typography>
           )}
           <OverridesDialog

@@ -3,6 +3,7 @@ import { Create, Edit, SearchInput, SimpleForm, TextField, TextInput, Toolbar, r
 import { RowEditButton, RowDeleteButton } from '../ui/RowActions';
 import { Datagrid } from '../ui/emptyAwareList';
 import List from '../ui/AppList';
+import { t } from '../i18n';
 
 const searchFilters = [<SearchInput key='search' source='name@ilike' alwaysOn />];
 
@@ -22,7 +23,7 @@ export const PermissionList: React.FC = () => {
 };
 
 export const PermissionCreate: React.FC = () => (
-  <Create title='Create Permission'>
+  <Create title={t('Create Permission')}>
     <SimpleForm>
       <TextInput source='name' validate={required()} size='large' fullWidth={true} />
     </SimpleForm>
@@ -30,7 +31,7 @@ export const PermissionCreate: React.FC = () => (
 );
 
 export const PermissionEdit: React.FC = () => (
-  <Edit title='Edit Permission'>
+  <Edit title={t('Edit Permission')}>
     <SimpleForm>
       <TextInput source='name' validate={required()} size='large' fullWidth={true} />
     </SimpleForm>

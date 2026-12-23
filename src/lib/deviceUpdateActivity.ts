@@ -1,5 +1,6 @@
 import { relationshipId } from './deviceServicePresentation';
 import { getDeviceOsUpdateProgress, getProgressPercentage } from './deviceUpdateProgress';
+import { t } from '../i18n';
 
 // Progress bars under the device's "Updating" status: one per update that is running right now
 // (app release, Supervisor, Host OS).
@@ -72,7 +73,7 @@ export const getReleaseInstallActivity = (
     : undefined;
   return {
     kind,
-    label: kind === 'release' ? 'Release' : 'Supervisor',
+    label: kind === 'release' ? t('Release') : t('Supervisor'),
     stage: capitalize(active[0]),
     progress: progress === undefined ? undefined : Math.round(progress),
   };
@@ -97,7 +98,7 @@ export const getDeviceUpdateActivities = ({
 
   const os = getDeviceOsUpdateProgress(device);
   if (os?.status === 'active') {
-    activities.push({ kind: 'os', label: 'Host OS', stage: os.stage, progress: os.progress });
+    activities.push({ kind: 'os', label: t('Host OS'), stage: os.stage, progress: os.progress });
   }
 
   const supervisor = getReleaseInstallActivity(
@@ -113,7 +114,7 @@ export const getDeviceUpdateActivities = ({
   if (!activities.length) {
     activities.push({
       kind: 'release',
-      label: 'Update',
+      label: t('Update'),
       stage: 'Updating',
       progress: getProgressPercentage(device['overall progress']),
     });

@@ -4,6 +4,7 @@
 // one list filter value (GENERIC_FILTER), which keeps them in the URL and in saved queries; the
 // data provider expands them into its backend's filter syntax (expandGenericFilter).
 
+import { t } from '../i18n';
 import { compareValues } from './clientSort';
 
 export const GENERIC_FILTER = 'conditions@generic';
@@ -203,8 +204,8 @@ export const writeConditions = (
 /** Chip text, e.g. "Device name contains P01" / "Value is empty". */
 export const conditionLabel = (condition: Condition, fields: FilterField[] = []): string => {
   const field = fields.find((f) => f.source === condition.field);
-  const name = field?.label ?? fieldLabel(condition.field);
-  const op = operatorLabels[condition.operator];
+  const name = t(field?.label ?? fieldLabel(condition.field));
+  const op = t(operatorLabels[condition.operator]);
   return needsValue(condition.operator) ? `${name} ${op} ${String(condition.value)}` : `${name} ${op}`;
 };
 

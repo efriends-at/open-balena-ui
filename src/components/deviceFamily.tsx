@@ -17,6 +17,7 @@ import { Datagrid, PageLoading } from '../ui/emptyAwareList';
 import List from '../ui/AppList';
 import Row from '../ui/Row';
 import { useAdminAccessContext } from '../hooks/useAdminAccessContext';
+import { t } from '../i18n';
 
 const searchFilters = [<SearchInput key='search' source='#slug,name@ilike' alwaysOn />];
 
@@ -28,7 +29,7 @@ export const DeviceFamilyList: React.FC = () => {
   return (
     <List
       filters={searchFilters}
-      title='Device Families'
+      title={t('Device Families')}
       actions={canManage ? undefined : false}
       bulkActions={canManage ? undefined : false}
     >
@@ -56,7 +57,7 @@ export const DeviceFamilyList: React.FC = () => {
 };
 
 export const DeviceFamilyCreate: React.FC = () => (
-  <Create title='Create Device Family' redirect='list'>
+  <Create title={t('Create Device Family')} redirect='list'>
     <SimpleForm>
       <Row>
         <TextInput label='Slug' source='slug' size='large' />
@@ -77,7 +78,7 @@ export const DeviceFamilyCreate: React.FC = () => (
 );
 
 export const DeviceFamilyEdit: React.FC = () => (
-  <Edit title='Edit Device Family'>
+  <Edit title={t('Edit Device Family')}>
     <SimpleForm>
       <Row>
         <TextInput label='Slug' source='slug' size='large' />

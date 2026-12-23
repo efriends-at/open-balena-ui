@@ -8,6 +8,7 @@ import RemoveIcon from '@mui/icons-material/Remove';
 import { Alert, Box, Checkbox, Chip, CircularProgress, LinearProgress, Typography, useTheme } from '@mui/material';
 import { logFontFamily } from '../lib/deviceLogs';
 import { stepsProgress, type HostStepsState, type StepStatus } from '../lib/hostSteps';
+import { t, tn } from '../i18n';
 
 const StepIcon: React.FC<{ status: StepStatus }> = ({ status }) => {
   if (status === 'running') return <CircularProgress size={16} />;
@@ -65,7 +66,7 @@ export const HostStepsProgress = <S extends string>({
             </Box>
             <Typography variant='body2'>
               {labels[entry.step]}
-              {entry.status === 'skipped' ? ' (skipped)' : ''}
+              {entry.status === 'skipped' ? t(' (skipped)') : ''}
             </Typography>
           </Box>
         ))}
@@ -101,9 +102,9 @@ export const HostStepsProgress = <S extends string>({
           }}
         >
           {outputOpen ? <ExpandMoreIcon fontSize='small' /> : <ChevronRightIcon fontSize='small' />}
-          Command output
+          {t('Command output')}{' '}
           <Box component='span' sx={{ ml: 'auto', opacity: 0.7 }}>
-            {state.output.length} {state.output.length === 1 ? 'line' : 'lines'}
+            {tn(state.output.length, '%{count} line', '%{count} lines')}
           </Box>
         </Box>
         {outputOpen && (
@@ -124,7 +125,7 @@ export const HostStepsProgress = <S extends string>({
               fontFamily: logFontFamily,
             }}
           >
-            {state.output.length ? state.output.join('\n') : 'No output yet.'}
+            {state.output.length ? state.output.join('\n') : t('No output yet.')}
           </Box>
         )}
       </Box>

@@ -1,3 +1,5 @@
+import { t, tn } from '../i18n';
+
 // Read-only filesystem check of a balenaOS device's partitions (fsck -n through the host OS SSH).
 // Shared by the server (which runs the fixed script and turns its output into events) and the dialog.
 
@@ -65,10 +67,10 @@ export const INACTIVE_ROOT_MOUNT = '/mnt/sysroot/inactive';
 const ACTIVE_ROOT_MOUNTS = ['/', '/mnt/sysroot/active'];
 
 export const partitionUsage = (partition: Pick<DiskPartition, 'mountpoints'>): string | undefined => {
-  if (partition.mountpoints.some((mp) => ACTIVE_ROOT_MOUNTS.includes(mp))) return 'active root';
+  if (partition.mountpoints.some((mp) => ACTIVE_ROOT_MOUNTS.includes(mp))) return t('active root');
   if (partition.mountpoints.length && partition.mountpoints.every((mp) => mp === INACTIVE_ROOT_MOUNT))
-    return 'inactive root';
-  return partition.mountpoints.length ? 'mounted' : undefined;
+    return t('inactive root');
+  return partition.mountpoints.length ? t('mounted') : undefined;
 };
 
 export type DiskCheckEvent =
@@ -231,12 +233,17 @@ export const summarizeDiskCheck = (state: DiskCheckState, selected: readonly Dis
   const missing = withStatus('missing');
   const notes = [
     mounted.length
-      ? `${list(mounted)} ${mounted.length === 1 ? 'is' : 'are'} mounted, so ${mounted.length === 1 ? 'its' : 'their'} result is indicative only.`
+      ? tn(
+          mounted.length,
+          '%{list} is mounted, so its result is indicative only.',
+          '%{list} are mounted, so their result is indicative only.',
+          { list: list(mounted) },
+        )
       : '',
-    missing.length ? `Not found on this device: ${list(missing)}.` : '',
+    missing.length ? t('Not found on this device: %{list}.', { list: list(missing) }) : '',
   ].filter(Boolean);
 
-  if (state.error) return { severity: 'error', title: 'The check did not finish', detail: state.error };
+  if (state.error) return { severity: 'error', title: t('The check did not finish'), detail: state.error };
   if (errors.length) {
     const inactiveRoot = selected.some(
       (role) =>
@@ -246,8 +253,13 @@ export const summarizeDiskCheck = (state: DiskCheckState, selected: readonly Dis
     );
     return {
       severity: 'error',
-      title: `${list(errors)} ${errors.length === 1 ? 'has' : 'have'} filesystem errors`,
-      detail: [inactiveRoot ? 'The inactive root partition is damaged; the next OS update writes to it.' : '', ...notes]
+      title: tn(errors.length, '%{list} has filesystem errors', '%{list} have filesystem errors', {
+        list: list(errors),
+      }),
+      detail: [
+        inactiveRoot ? t('The inactive root partition is damaged; the next OS update writes to it.') : '',
+        ...notes,
+      ]
         .filter(Boolean)
         .join(' '),
     };
@@ -255,11 +267,11 @@ export const summarizeDiskCheck = (state: DiskCheckState, selected: readonly Dis
   if (failed.length) {
     return {
       severity: 'error',
-      title: `The check of ${list(failed)} failed`,
-      detail: ['See the command output.', ...notes].join(' '),
+      title: t('The check of %{list} failed', { list: list(failed) }),
+      detail: [t('See the command output.'), ...notes].join(' '),
     };
   }
   if (mounted.length)
-    return { severity: 'warning', title: 'No errors on the unmounted partitions', detail: notes.join(' ') };
-  return { severity: 'success', title: 'No filesystem errors found', detail: notes.join(' ') || undefined };
+    return { severity: 'warning', title: t('No errors on the unmounted partitions'), detail: notes.join(' ') };
+  return { severity: 'success', title: t('No filesystem errors found'), detail: notes.join(' ') || undefined };
 };

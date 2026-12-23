@@ -31,6 +31,7 @@ import {
 } from '../lib/deviceContainers';
 import { applyStepEvent, initialStepsState, type HostStepsState } from '../lib/hostSteps';
 import type { ResourceRecord } from '../types/resource';
+import { t } from '../i18n';
 
 const LIFETIMES = [1, 2, 4, 8, 24, MAX_LIFETIME_HOURS];
 
@@ -39,20 +40,20 @@ type Flag = 'dbus' | 'dockerSocket' | 'privileged';
 const FLAGS: { key: Flag; title: string; detail: string; tag?: string }[] = [
   {
     key: 'dbus',
-    title: 'Host D-Bus',
-    detail: 'NetworkManager, systemd and the other host services, e.g. with nmcli or busctl.',
+    title: t('Host D-Bus'),
+    detail: t('NetworkManager, systemd and the other host services, e.g. with nmcli or busctl.'),
   },
   {
     key: 'dockerSocket',
-    title: 'Engine socket',
-    tag: 'full control',
-    detail: 'As /var/run/docker.sock: see, start and remove the other containers.',
+    title: t('Engine socket'),
+    tag: t('full control'),
+    detail: t('As /var/run/docker.sock: see, start and remove the other containers.'),
   },
   {
     key: 'privileged',
-    title: 'Privileged',
-    tag: 'full control',
-    detail: 'All devices (/dev): serial ports, USB, I2C.',
+    title: t('Privileged'),
+    tag: t('full control'),
+    detail: t('All devices (/dev): serial ports, USB, I2C.'),
   },
 ];
 
@@ -91,7 +92,9 @@ export const DebugContainerDialog: React.FC<{
     void refresh();
     if (succeeded(current)) {
       setRecentImages(rememberImage(recentImages, options.image));
-      notify(`Started ${options.name} on ${device['device name']}`, { type: 'success' });
+      notify(t('Started %{name} on %{device}', { name: options.name, device: device['device name'] }), {
+        type: 'success',
+      });
     }
   };
 
@@ -100,7 +103,7 @@ export const DebugContainerDialog: React.FC<{
 
   return (
     <Dialog open onClose={running ? undefined : onClose} maxWidth='sm' fullWidth>
-      <DialogTitle sx={{ pb: 0.5 }}>Start container</DialogTitle>
+      <DialogTitle sx={{ pb: 0.5 }}>{t('Start container')}</DialogTitle>
       <DialogContent>
         <Typography variant='body2' color='text.secondary' sx={{ mb: 2 }}>
           {String(device['device name'])}
@@ -113,7 +116,7 @@ export const DebugContainerDialog: React.FC<{
               freeSolo
               forcePopupIcon
               options={choices.map(({ image }) => image)}
-              groupBy={(image) => choices.find((choice) => choice.image === image)?.group ?? ''}
+              groupBy={(image) => t(choices.find((choice) => choice.image === image)?.group ?? '')}
               value={options.image}
               inputValue={options.image}
               onChange={(_event, image) => set({ image: (image ?? '').trim() })}
@@ -121,12 +124,12 @@ export const DebugContainerDialog: React.FC<{
               renderInput={(params) => (
                 <TextField
                   {...params}
-                  label='Image and tag'
+                  label={t('Image and tag')}
                   error={imageError}
                   helperText={
                     imageError
-                      ? 'Enter an image such as alpine:3.20.'
-                      : "It must be built for the device's architecture. Public images only."
+                      ? t('Enter an image such as alpine:3.20.')
+                      : t("It must be built for the device's architecture. Public images only.")
                   }
                   placeholder='nicolaka/netshoot:latest'
                   autoFocus
@@ -137,12 +140,12 @@ export const DebugContainerDialog: React.FC<{
               sx={{ mt: 0.5, mb: 2 }}
             />
             <TextField
-              label='Name'
+              label={t('Name')}
               value={options.name}
               onChange={(event) => set({ name: event.target.value.trim() })}
               error={nameError}
               helperText={
-                nameError ? 'Use letters, digits and . _ -' : 'Shown in the panel, the terminal and the logs.'
+                nameError ? t('Use letters, digits and . _ -') : t('Shown in the panel, the terminal and the logs.')
               }
               fullWidth
               size='small'
@@ -150,7 +153,7 @@ export const DebugContainerDialog: React.FC<{
             />
 
             <Typography variant='subtitle2' sx={{ mb: 1 }}>
-              Access
+              {t('Access')}
             </Typography>
             {FLAGS.map((flag) => (
               <OptionCard
@@ -163,8 +166,8 @@ export const DebugContainerDialog: React.FC<{
               />
             ))}
             <OptionCard
-              title='Data partition'
-              detail='As /mnt/data-host: the app volumes and the supervisor database.'
+              title={t('Data partition')}
+              detail={t('As /mnt/data-host: the app volumes and the supervisor database.')}
               checked={options.dataPartition !== 'none'}
               onChange={(checked) => set({ dataPartition: checked ? 'read-only' : 'none' })}
             >
@@ -177,20 +180,20 @@ export const DebugContainerDialog: React.FC<{
                   onClick={(event) => event.preventDefault()}
                   sx={{ mt: 1, minWidth: 160 }}
                 >
-                  <MenuItem value='read-only'>Read only</MenuItem>
-                  <MenuItem value='read-write'>Read and write</MenuItem>
+                  <MenuItem value='read-only'>{t('Read only')}</MenuItem>
+                  <MenuItem value='read-write'>{t('Read and write')}</MenuItem>
                 </TextField>
               )}
             </OptionCard>
             <OptionCard
-              title='Host network'
-              detail='The device’s interfaces and ports, e.g. for tcpdump.'
+              title={t('Host network')}
+              detail={t('The device’s interfaces and ports, e.g. for tcpdump.')}
               checked={options.hostNetwork}
               onChange={(checked) => set({ hostNetwork: checked, ...(checked ? { joinService: undefined } : {}) })}
             />
             <OptionCard
-              title='Share a service'
-              detail='Its network and processes, to look at it from inside without changing it.'
+              title={t('Share a service')}
+              detail={t('Its network and processes, to look at it from inside without changing it.')}
               checked={options.joinService !== undefined}
               disabled={!services.length}
               onChange={(checked) =>
@@ -216,17 +219,17 @@ export const DebugContainerDialog: React.FC<{
             </OptionCard>
 
             <Typography variant='subtitle2' sx={{ mt: 2, mb: 1 }}>
-              Lifetime
+              {t('Lifetime')}
             </Typography>
             <OptionCard
-              title='Keep running'
-              detail="Runs a shell that waits, instead of the image's command (many images just exit)."
+              title={t('Keep running')}
+              detail={t("Runs a shell that waits, instead of the image's command (many images just exit).")}
               checked={options.keepRunning}
               onChange={(checked) => set({ keepRunning: checked })}
             />
             <OptionCard
-              title='Remove automatically'
-              detail='It never starts again after a reboot either way.'
+              title={t('Remove automatically')}
+              detail={t('It never starts again after a reboot either way.')}
               checked={options.lifetimeHours > 0}
               onChange={(checked) => set({ lifetimeHours: checked ? DEFAULT_DEBUG_OPTIONS.lifetimeHours : 0 })}
             >
@@ -241,7 +244,7 @@ export const DebugContainerDialog: React.FC<{
                 >
                   {LIFETIMES.map((hours) => (
                     <MenuItem key={hours} value={hours}>
-                      after {hours} h
+                      {t('after %{hours} h', { hours })}
                     </MenuItem>
                   ))}
                 </TextField>
@@ -249,7 +252,7 @@ export const DebugContainerDialog: React.FC<{
             </OptionCard>
             {(options.dockerSocket || options.privileged || options.dataPartition === 'read-write') && (
               <Alert severity='warning' sx={{ mt: 1 }}>
-                The container can change the device itself. Remove it when you are done.
+                {t('The container can change the device itself. Remove it when you are done.')}
               </Alert>
             )}
           </>
@@ -257,18 +260,24 @@ export const DebugContainerDialog: React.FC<{
           <HostStepsProgress
             state={state}
             labels={DEBUG_START_LABEL}
-            success={`${options.name} is running. Connect to it in the terminal, or follow its logs.`}
-            failure={state.error ? `The start stopped: ${state.error}` : 'A step failed; see the output.'}
+            success={t('%{name} is running. Connect to it in the terminal, or follow its logs.', {
+              name: options.name,
+            })}
+            failure={
+              state.error
+                ? t('The start stopped: %{error}', { error: state.error })
+                : t('A step failed; see the output.')
+            }
           />
         )}
       </DialogContent>
       <DialogActions className='custom'>
         <Button variant='outlined' onClick={onClose} disabled={running}>
-          {state ? 'Close' : 'Cancel'}
+          {state ? t('Close') : t('Cancel')}
         </Button>
         {!state && (
           <Button variant='contained' onClick={start} disabled={!!problem}>
-            Pull and start
+            {t('Pull and start')}
           </Button>
         )}
       </DialogActions>

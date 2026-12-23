@@ -4,7 +4,7 @@ import DnsIcon from '@mui/icons-material/Dns';
 import LayersIcon from '@mui/icons-material/Layers';
 import WarningAmberIcon from '@mui/icons-material/WarningAmber';
 import { Box, Tooltip, Typography } from '@mui/material';
-import dateFormat from 'dateformat';
+
 import * as React from 'react';
 import { Link, useStore } from 'react-admin';
 import { DEVICE_PENDING_FILTER } from '../../dataProvider/odataDataProvider';
@@ -25,7 +25,7 @@ import { countDeviceStatuses } from '../../lib/deviceStatusCounts';
 import { releaseVersionLabel } from '../../lib/releaseVersion';
 import { refId } from '../../lib/varOverrides';
 import { ChoiceButtons } from '../../ui/ChoiceButtons';
-import { formatElapsedDuration } from '../../ui/ConnectionLastConnected';
+import { formatDateTime, formatElapsedDuration } from '../../i18n/dateTime';
 import { DetailLabel } from '../../ui/DetailFields';
 import { DeviceStateText } from '../../ui/DeviceStateText';
 import { StatusBar, StatusDot } from '../../ui/DeviceStatusCounts';
@@ -39,10 +39,11 @@ import {
   useServiceStatus,
   useVpnInstances,
 } from './useDashboardData';
+import { t, tn } from '../../i18n';
 
 const Ago: React.FC<{ at: string }> = ({ at }) => (
-  <Tooltip title={dateFormat(new Date(at))} placement='top' arrow>
-    <span>{formatElapsedDuration(new Date(at))} ago</span>
+  <Tooltip title={formatDateTime(new Date(at))} placement='top' arrow>
+    <span>{t('%{duration} ago', { duration: formatElapsedDuration(new Date(at)) })}</span>
   </Tooltip>
 );
 
@@ -65,14 +66,14 @@ export const KeyFigures: React.FC = () => {
   return (
     <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: `${PAGE_GAP}px` }}>
       <KeyFigure
-        label='Devices online'
+        label={t('Devices online')}
         to={deviceListPath({ [`${deviceOnlineStatusField}@eq`]: getDeviceOnlineFilterValue(true) })}
       >
         {figure(error, summary && `${summary.online} / ${summary.total}`)}
       </KeyFigure>
-      <KeyFigure label='VPN connections'>{figure(error, summary?.vpn)}</KeyFigure>
+      <KeyFigure label={t('VPN connections')}>{figure(error, summary?.vpn)}</KeyFigure>
       <KeyFigure
-        label='On target release'
+        label={t('On target release')}
         to={
           summary && summary.onTarget < summary.targeted
             ? deviceListPath({ [DEVICE_PENDING_FILTER]: ['release'] })
@@ -81,7 +82,7 @@ export const KeyFigures: React.FC = () => {
       >
         {figure(error, summary && `${summary.onTarget} / ${summary.targeted}`)}
       </KeyFigure>
-      <KeyFigure label='New release in 24 hours'>{figure(activityError, activity?.recentlyInstalled)}</KeyFigure>
+      <KeyFigure label={t('New release in 24 hours')}>{figure(activityError, activity?.recentlyInstalled)}</KeyFigure>
     </Box>
   );
 };
@@ -91,7 +92,7 @@ const SHOWN_DEVICES = 10;
 export const AttentionPanel: React.FC = () => {
   const { data, error } = useDevices();
   return (
-    <Panel title='Needs attention' icon={<WarningAmberIcon />} disablePadding>
+    <Panel title={t('Needs attention')} icon={<WarningAmberIcon />} disablePadding>
       <Loaded data={data && devicesNeedingAttention(data)} error={error}>
         {(entries) =>
           entries.length ? (
@@ -99,12 +100,12 @@ export const AttentionPanel: React.FC = () => {
               {({ id, name, state, problems, since }) => (
                 <PanelRow key={id} end={since && <Ago at={since} />}>
                   <Link to={showPath('device', id)}>{name}</Link> <DeviceStateText state={state} />
-                  {problems.map((problem) => ` · ${problem}`)}
+                  {problems.map((problem) => ` · ${t(problem)}`)}
                 </PanelRow>
               )}
             </Limited>
           ) : (
-            <PanelNote>All devices are fine</PanelNote>
+            <PanelNote>{t('All devices are fine')}</PanelNote>
           )
         }
       </Loaded>
@@ -122,11 +123,11 @@ export const FleetStatusPanel: React.FC = () => {
       .map(([id, counts]) => ({
         id,
         counts,
-        name: String(fleets.find((fleet) => fleet.id === id)?.['app name'] ?? `Fleet ${id}`),
+        name: String(fleets.find((fleet) => fleet.id === id)?.['app name'] ?? t('Fleet %{id}', { id })),
       }))
       .sort((a, b) => b.counts.total - a.counts.total || a.name.localeCompare(b.name));
   return (
-    <Panel title='Device status by fleet' icon={<DevicesIcon />} disablePadding>
+    <Panel title={t('Device status by fleet')} icon={<DevicesIcon />} disablePadding>
       <Loaded data={rows} error={devicesError ?? fleetsError}>
         {(present) =>
           present.length ? (
@@ -140,7 +141,7 @@ export const FleetStatusPanel: React.FC = () => {
               </PanelRow>
             ))
           ) : (
-            <PanelNote>No devices</PanelNote>
+            <PanelNote>{t('No devices')}</PanelNote>
           )
         }
       </Loaded>
@@ -149,12 +150,12 @@ export const FleetStatusPanel: React.FC = () => {
 };
 
 const activityChoices: ReadonlyArray<{ value: ActivityKind | 'all'; label: string }> = [
-  { value: 'all', label: 'All' },
-  { value: 'install', label: 'Updates' },
-  { value: 'release', label: 'Releases' },
-  { value: 'variable', label: 'Variables' },
-  { value: 'device', label: 'New devices' },
-  { value: 'connection', label: 'Connections' },
+  { value: 'all', label: t('All') },
+  { value: 'install', label: t('Updates') },
+  { value: 'release', label: t('Releases') },
+  { value: 'variable', label: t('Variables') },
+  { value: 'device', label: t('New devices') },
+  { value: 'connection', label: t('Connections') },
 ];
 
 const SHOWN_ACTIVITIES = 15;
@@ -186,9 +187,9 @@ export const ActivityPanel: React.FC = () => {
   const { data, error } = useActivity();
   const [kind, setKind] = useStore<ActivityKind | 'all'>('dashboard.activity.kind', 'all');
   return (
-    <Panel title='Recent activity' icon={<HistoryIcon />} disablePadding>
+    <Panel title={t('Recent activity')} icon={<HistoryIcon />} disablePadding>
       <Box sx={{ px: 2, py: 1.5, borderBottom: 1, borderColor: 'divider', overflowX: 'auto' }}>
-        <ChoiceButtons label='activity' choices={activityChoices} value={kind} onChange={setKind} />
+        <ChoiceButtons label={t('Recent activity')} choices={activityChoices} value={kind} onChange={setKind} />
       </Box>
       <Loaded data={data} error={error}>
         {({ activities }) => {
@@ -202,7 +203,7 @@ export const ActivityPanel: React.FC = () => {
               </PanelRow>
             ))
           ) : (
-            <PanelNote>No activity</PanelNote>
+            <PanelNote>{t('No activity')}</PanelNote>
           );
         }}
       </Loaded>
@@ -211,7 +212,7 @@ export const ActivityPanel: React.FC = () => {
 };
 
 const ServiceRow: React.FC<{ name: string; ok: boolean; info: React.ReactNode }> = ({ name, ok, info }) => (
-  <PanelRow end={ok ? info : 'Not reachable'}>
+  <PanelRow end={ok ? info : t('Not reachable')}>
     <Box component='span' sx={{ display: 'inline-flex', alignItems: 'center', gap: 1 }}>
       <StatusDot color={deviceStateColor(ok ? 'operational' : 'failed')} />
       {name}
@@ -224,10 +225,10 @@ export const ServicesPanel: React.FC = () => {
   const instances = useVpnInstances();
   const devices = useDevices();
   return (
-    <Panel title='Services' icon={<DnsIcon />} disablePadding>
+    <Panel title={t('Services')} icon={<DnsIcon />} disablePadding>
       <Loaded data={services.data} error={services.error}>
         {(statuses) =>
-          statuses.map(({ name, ok, ms }) => <ServiceRow key={name} name={name} ok={ok} info={`${ms} ms`} />)
+          statuses.map(({ name, ok, ms }) => <ServiceRow key={name} name={t(name)} ok={ok} info={`${ms} ms`} />)
         }
       </Loaded>
       {/* its own answer: the VPN servers are shown even when the services could not be checked */}
@@ -241,13 +242,13 @@ export const ServicesPanel: React.FC = () => {
               servers.map(({ id, alive, devices: connected }, index) => (
                 <ServiceRow
                   key={id}
-                  name={`VPN server ${index + 1}`}
+                  name={t('VPN server %{number}', { number: index + 1 })}
                   ok={alive}
-                  info={`${connected} ${connected === 1 ? 'device' : 'devices'}`}
+                  info={tn(connected, '%{count} device', '%{count} devices')}
                 />
               ))
             ) : (
-              <ServiceRow name='VPN server' ok={false} info={null} />
+              <ServiceRow name={t('VPN server')} ok={false} info={null} />
             )
           }
         </Loaded>
@@ -283,16 +284,16 @@ export const VersionsPanel: React.FC = () => {
     const release = releases?.get(id);
     const fleetId = refId(release?.['belongs to-application']);
     const fleet = fleets?.find((entry) => entry.id === fleetId)?.['app name'];
-    return release ? [releaseVersionLabel(release), fleet].filter(Boolean).join(' · ') : `Release ${id}`;
+    return release ? [releaseVersionLabel(release), fleet].filter(Boolean).join(' · ') : t('Release %{id}', { id });
   };
   return (
-    <Panel title='Versions in use' icon={<LayersIcon />}>
+    <Panel title={t('Versions in use')} icon={<LayersIcon />}>
       <Loaded data={releases && fleets && devices} error={error ?? releasesError ?? fleetsError}>
         {(present) => (
           <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 3 }}>
-            <VersionList label='OS' versions={versionCounts(present, 'os version')} />
-            <VersionList label='Supervisor' versions={versionCounts(present, 'supervisor version')} />
-            <VersionList label='Release' versions={releaseCounts(present, releaseLabel)} />
+            <VersionList label={t('OS')} versions={versionCounts(present, 'os version')} />
+            <VersionList label={t('Supervisor')} versions={versionCounts(present, 'supervisor version')} />
+            <VersionList label={t('Release')} versions={releaseCounts(present, releaseLabel)} />
           </Box>
         )}
       </Loaded>

@@ -7,6 +7,7 @@ import { devicePendingKinds } from './DeviceFilterModal';
 import { deviceOverallStatuses } from '../lib/deviceStatus';
 import type { DeviceFilterState, OnlineStatus } from './DeviceFilterModal';
 import { getSemver } from './SemVerChip';
+import { t } from '../i18n';
 
 interface ActiveFilterChipsProps {
   filters: DeviceFilterState;
@@ -131,9 +132,9 @@ export const ActiveFilterChips: React.FC<ActiveFilterChipsProps> = ({ filters, o
   const getStatusLabel = (status: OnlineStatus): string => {
     switch (status) {
       case 'online':
-        return 'Online';
+        return t('Online');
       case 'offline':
-        return 'Offline';
+        return t('Offline');
       default:
         return '';
     }
@@ -146,9 +147,9 @@ export const ActiveFilterChips: React.FC<ActiveFilterChipsProps> = ({ filters, o
       return '';
     }
     if (releaseIds.length === 1) {
-      return labels.releaseLabels[0] || 'Loading...';
+      return labels.releaseLabels[0] || t('Loading...');
     }
-    return `${releaseIds.length} selected`;
+    return t('%{count} selected', { count: releaseIds.length });
   };
 
   return (
@@ -164,7 +165,7 @@ export const ActiveFilterChips: React.FC<ActiveFilterChipsProps> = ({ filters, o
       {/* Online Status Chip */}
       {filters.onlineStatus !== 'all' && (
         <Chip
-          label={`Status: ${getStatusLabel(filters.onlineStatus)}`}
+          label={t('Status: %{status}', { status: getStatusLabel(filters.onlineStatus) })}
           onDelete={() => onRemoveFilter('onlineStatus')}
           size='small'
           color='primary'
@@ -175,9 +176,11 @@ export const ActiveFilterChips: React.FC<ActiveFilterChipsProps> = ({ filters, o
 
       {filters.overallStatuses.length > 0 && (
         <Chip
-          label={`Device status: ${filters.overallStatuses
-            .map((value) => deviceOverallStatuses.find((status) => status.value === value)?.label ?? value)
-            .join(', ')}`}
+          label={t('Device status: %{list}', {
+            list: filters.overallStatuses
+              .map((value) => deviceOverallStatuses.find((status) => status.value === value)?.label ?? value)
+              .join(', '),
+          })}
           onDelete={() => onRemoveFilter('overallStatuses')}
           size='small'
           color='primary'
@@ -188,9 +191,11 @@ export const ActiveFilterChips: React.FC<ActiveFilterChipsProps> = ({ filters, o
 
       {filters.pending.length > 0 && (
         <Chip
-          label={`Update pending: ${filters.pending
-            .map((value) => devicePendingKinds.find((kind) => kind.value === value)?.label ?? value)
-            .join(', ')}`}
+          label={t('Update pending: %{list}', {
+            list: filters.pending
+              .map((value) => devicePendingKinds.find((kind) => kind.value === value)?.label ?? value)
+              .join(', '),
+          })}
           onDelete={() => onRemoveFilter('pending')}
           size='small'
           color='primary'
@@ -202,7 +207,7 @@ export const ActiveFilterChips: React.FC<ActiveFilterChipsProps> = ({ filters, o
       {/* Device Type Chip */}
       {filters.deviceTypeId !== null && (
         <Chip
-          label={`Type: ${labels.deviceTypeName || 'Loading...'}`}
+          label={t('Type: %{type}', { type: labels.deviceTypeName || t('Loading...') })}
           onDelete={() => onRemoveFilter('deviceTypeId')}
           size='small'
           color='primary'
@@ -214,7 +219,7 @@ export const ActiveFilterChips: React.FC<ActiveFilterChipsProps> = ({ filters, o
       {/* Fleet Chip */}
       {filters.fleetId !== null && (
         <Chip
-          label={`Fleet: ${labels.fleetName || 'Loading...'}`}
+          label={t('Fleet: %{fleet}', { fleet: labels.fleetName || t('Loading...') })}
           onDelete={() => onRemoveFilter('fleetId')}
           size='small'
           color='primary'
@@ -226,7 +231,7 @@ export const ActiveFilterChips: React.FC<ActiveFilterChipsProps> = ({ filters, o
       {/* Release Chip */}
       {nonNullReleaseIds.length > 0 && (
         <Chip
-          label={`Release: ${getReleaseChipLabel()}`}
+          label={t('Release: %{release}', { release: getReleaseChipLabel() })}
           onDelete={() => onRemoveFilter('releaseIds')}
           size='small'
           color='primary'
@@ -238,7 +243,7 @@ export const ActiveFilterChips: React.FC<ActiveFilterChipsProps> = ({ filters, o
       {/* OS Version Chip */}
       {filters.osVersion !== '' && (
         <Chip
-          label={`OS: ${filters.osVersion}`}
+          label={t('OS: %{version}', { version: filters.osVersion })}
           onDelete={() => onRemoveFilter('osVersion')}
           size='small'
           color='primary'
@@ -250,7 +255,7 @@ export const ActiveFilterChips: React.FC<ActiveFilterChipsProps> = ({ filters, o
       {/* Tag Chip */}
       {filters.tagKey !== '' && (
         <Chip
-          label={`Tag: ${filters.tagKey}${filters.tagValue !== '' ? `=${filters.tagValue}` : ''}`}
+          label={t('Tag: %{tag}', { tag: `${filters.tagKey}${filters.tagValue !== '' ? `=${filters.tagValue}` : ''}` })}
           onDelete={() => onRemoveFilter('tagKey')}
           size='small'
           color='primary'

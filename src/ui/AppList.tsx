@@ -21,6 +21,7 @@ import { GENERIC_FILTER } from '../lib/genericFilter';
 import type { ColumnSpec } from '../lib/listColumns';
 import { ListSettingsKeyContext, withConfigurableDatagrid } from './ListColumns';
 import { ColumnsButtonSlotProvider, FilterChipsSlotProvider } from './FilterChipsSlot';
+import { t } from '../i18n';
 
 // List toolbar: "Save Filters" (react-admin's FilterButton; all our filters are alwaysOn, so it only
 // offers saved queries) and one "Actions" dropdown holding everything else: the list's own actions
@@ -73,7 +74,7 @@ const ListActionsMenu: React.FC<{ base: React.ReactNode; bulk: React.ReactNode }
       {bulk ? <SelectionActions>{bulk}</SelectionActions> : null}
       {bulk ? (
         <ActionMenuItem
-          label={`Clear selection${count ? ` (${count})` : ''}`}
+          label={t('Clear selection') + (count ? ` (${count})` : '')}
           icon={<DeselectIcon />}
           disabled={count === 0}
           onClick={() => onUnselectItems()}
@@ -101,7 +102,7 @@ const saveFiltersSx = {
         backgroundColor: 'currentColor',
       },
     },
-    '&::after': { content: '"Save Filters"', fontSize: '0.8125rem', marginLeft: `${ICON_GAP}px` },
+    '&::after': { content: t(JSON.stringify(t('Save Filters'))), fontSize: '0.8125rem', marginLeft: `${ICON_GAP}px` },
   },
 };
 

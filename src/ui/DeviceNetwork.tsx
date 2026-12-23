@@ -30,6 +30,7 @@ import {
   type NetworkSample,
 } from '../lib/deviceNetwork';
 import { logFontFamily } from '../lib/deviceLogs';
+import { t } from '../i18n';
 
 const HISTORY = 60; // 2 minutes at 2 s
 
@@ -62,7 +63,7 @@ const RateChart: React.FC<{ points: Point[] }> = ({ points }) => {
       viewBox={`0 0 ${width} ${height}`}
       preserveAspectRatio='none'
       role='img'
-      aria-label='Download and upload rate of the last 2 minutes'
+      aria-label={t('Download and upload rate of the last 2 minutes')}
       sx={{ width: '100%', height, display: 'block' }}
     >
       <line x1={0} x2={width} y1={height - 1} y2={height - 1} stroke={theme.palette.divider} />
@@ -168,19 +169,19 @@ const DeviceNetwork: React.FC = () => {
   const shown = rates.filter((rate) => showAll || rate.kind !== 'internal');
   const hidden = rates.length - rates.filter((rate) => rate.kind !== 'internal').length;
   const status = !connected
-    ? 'The device is not connected'
+    ? t('The device is not connected')
     : !visible
-      ? 'Paused'
+      ? t('Paused')
       : error
         ? undefined
         : rates.length
-          ? `Live · every ${NETWORK_INTERVAL_SECONDS} s`
-          : 'Connecting…';
+          ? t('Live · every %{seconds} s', { seconds: NETWORK_INTERVAL_SECONDS })
+          : t('Connecting…');
 
   return (
     <Panel
       icon={<LanIcon />}
-      title='Network'
+      title={t('Network')}
       collapsible={{
         open,
         setOpen: (value) => {
@@ -193,7 +194,7 @@ const DeviceNetwork: React.FC = () => {
           <Chip
             size='small'
             variant='outlined'
-            color={status.startsWith('Live') ? 'success' : 'default'}
+            color={connected && visible && !error && rates.length ? 'success' : 'default'}
             label={status}
             sx={{ ml: 1 }}
           />
@@ -210,19 +211,19 @@ const DeviceNetwork: React.FC = () => {
       {error ? (
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <Typography variant='body2' color='error' sx={{ flex: 1 }}>
-            Could not read the network counters: {error}
+            {t('Could not read the network counters: %{error}', { error })}
           </Typography>
           <Button variant='outlined' onClick={() => setError(undefined)}>
-            Retry
+            {t('Retry')}
           </Button>
         </Box>
       ) : !connected ? (
         <Typography variant='body2' color='text.secondary'>
-          Network rates are read live from the device and need its VPN connection.
+          {t('Network rates are read live from the device and need its VPN connection.')}
         </Typography>
       ) : !rates.length ? (
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'text.secondary' }}>
-          <CircularProgress size={14} /> <Typography variant='body2'>Reading the network counters…</Typography>
+          <CircularProgress size={14} /> <Typography variant='body2'>{t('Reading the network counters…')}</Typography>
         </Box>
       ) : (
         <>
@@ -230,16 +231,16 @@ const DeviceNetwork: React.FC = () => {
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Total
                 icon={<ArrowDownwardIcon sx={{ color: theme.palette.info.main }} />}
-                label='Download'
+                label={t('Download')}
                 value={total.rx}
               />
               <Total
                 icon={<ArrowUpwardIcon sx={{ color: theme.palette.warning.main }} />}
-                label='Upload'
+                label={t('Upload')}
                 value={total.tx}
               />
               <Typography variant='caption' color='text.secondary'>
-                Last 2 min · physical interfaces
+                {t('Last 2 min · physical interfaces')}
               </Typography>
             </Box>
             <RateChart points={history} />
@@ -248,12 +249,12 @@ const DeviceNetwork: React.FC = () => {
           <Table size='small' sx={{ 'mt': 1.5, 'tableLayout': 'fixed', '& td, & th': { px: 1 } }}>
             <TableHead>
               <TableRow>
-                <TableCell sx={{ width: '26%' }}>Interface</TableCell>
-                <TableCell sx={{ width: '22%' }}>Address</TableCell>
-                <TableCell align='right'>↓ Rate</TableCell>
-                <TableCell align='right'>↑ Rate</TableCell>
+                <TableCell sx={{ width: '26%' }}>{t('Interface')}</TableCell>
+                <TableCell sx={{ width: '22%' }}>{t('Address')}</TableCell>
+                <TableCell align='right'>{t('↓ Rate')}</TableCell>
+                <TableCell align='right'>{t('↑ Rate')}</TableCell>
                 <TableCell align='right' sx={{ width: '26%' }}>
-                  Since boot ↓ / ↑
+                  {t('Since boot ↓ / ↑')}
                 </TableCell>
               </TableRow>
             </TableHead>
@@ -270,7 +271,7 @@ const DeviceNetwork: React.FC = () => {
                     {rate.addresses.join(', ') || '—'}
                   </TableCell>
                   <TableCell align='right' sx={{ fontVariantNumeric: 'tabular-nums' }}>
-                    {rate.up ? formatRate(rate.rxRate) : 'down'}
+                    {rate.up ? formatRate(rate.rxRate) : t('down')}
                   </TableCell>
                   <TableCell align='right' sx={{ fontVariantNumeric: 'tabular-nums' }}>
                     {rate.up ? formatRate(rate.txRate) : ''}
@@ -284,7 +285,9 @@ const DeviceNetwork: React.FC = () => {
           </Table>
           {hidden > 0 && (
             <Button variant='text' size='small' onClick={() => setShowAll((value) => !value)} sx={{ mt: 0.5 }}>
-              {showAll ? 'Hide internal interfaces' : `Show ${hidden} internal interfaces (Docker, loopback)`}
+              {showAll
+                ? t('Hide internal interfaces')
+                : t('Show %{hidden} internal interfaces (Docker, loopback)', { hidden })}
             </Button>
           )}
         </>

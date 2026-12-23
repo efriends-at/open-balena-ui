@@ -1,9 +1,10 @@
 import Tooltip from '@mui/material/Tooltip';
 import Typography, { TypographyProps } from '@mui/material/Typography';
 import React from 'react';
-import { RaRecord, useRecordContext, useTranslate } from 'react-admin';
+import { RaRecord, useRecordContext } from 'react-admin';
 import { getStringLength } from '../lib/common';
 import { getSemver } from './SemVerChip';
+import { t } from '../i18n';
 
 interface SemVerTextFieldProps extends TypographyProps {
   record?: RaRecord | Record<string, any> | null;
@@ -18,28 +19,27 @@ interface SemVerTextFieldProps extends TypographyProps {
 
 const SemVerTextField: React.FC<SemVerTextFieldProps> = ({
   record: recordProp,
-  emptyText = 'Unknown',
-  emptyCommitText = 'unknown commit',
+  emptyText = t('Unknown'),
+  emptyCommitText = t('unknown commit'),
   label,
   sortable,
   sortBy,
   filterSource: _filterSource,
   ...rest
 }) => {
-  const translate = useTranslate();
   const contextRecord = useRecordContext<RaRecord | Record<string, any>>();
   const record = recordProp ?? contextRecord;
 
   if (!record) {
     return getStringLength(emptyText) > 0 ? (
       <Typography component='span' variant='body2' {...rest}>
-        {translate(emptyText)}
+        {emptyText}
       </Typography>
     ) : null;
   }
 
   const semver = getSemver(record);
-  const commit = record['commit'] ?? translate(emptyCommitText);
+  const commit = record['commit'] ?? emptyCommitText;
 
   return (
     <Tooltip placement='top' arrow={true} title={commit}>

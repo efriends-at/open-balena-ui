@@ -2,6 +2,7 @@ import ContentCopy from '@mui/icons-material/ContentCopy';
 import { Box, Tooltip, TooltipProps, useTheme } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import React, { CSSProperties, useMemo, useState } from 'react';
+import { t } from '../i18n';
 
 interface CopyChipProps {
   style?: CSSProperties;
@@ -83,7 +84,7 @@ const CopyChip: React.FC<CopyChipProps> = ({ style, title, label, placement = 't
         </Box>
       </Tooltip>
 
-      <Tooltip title={copied ? 'Copied' : ''} placement='top' arrow={true}>
+      <Tooltip title={copied ? t('Copied') : ''} placement='top' arrow={true}>
         <ContentCopy
           className='copy-icon'
           sx={{ cursor: 'pointer', width: '13px', marginLeft: '4px', color: accentColor }}

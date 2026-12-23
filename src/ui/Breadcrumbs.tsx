@@ -16,6 +16,7 @@ import { fleetOptionsFilter } from './FleetFilterInput';
 import { MENU_WIDTH, PAGE_GAP } from './layoutSizes';
 import { RecordSwitcher } from './RecordSwitcher';
 import { useDeviceByUuid } from './useDeviceByUuid';
+import { t } from '../i18n';
 
 /**
  * Where the open page is, in the top bar: Fleets › dev01 › Devices › P01_3900003 › Env Vars. Every
@@ -37,7 +38,7 @@ const Trail: React.FC<{ crumbs: TrailCrumb[] }> = ({ crumbs }) => {
   const onNavigate = React.useContext(NavigateContext);
   return (
     <MuiBreadcrumbs
-      aria-label='Breadcrumb'
+      aria-label={t('Breadcrumb')}
       separator='›'
       maxItems={crumbs.length}
       sx={{
@@ -236,9 +237,9 @@ export const Breadcrumbs: React.FC = () => {
       </Box>
       {waiting !== undefined ? (
         <ConfirmationDialog
-          title='Leave this device?'
-          content='A terminal is connected or a file transfer is running. Leaving the page ends it.'
-          confirmButtonText='Leave'
+          title={t('Leave this device?')}
+          content={t('A terminal is connected or a file transfer is running. Leaving the page ends it.')}
+          confirmButtonText={t('Leave')}
           onClose={() => setWaiting(undefined)}
           onConfirm={() => navigate(waiting)}
         />

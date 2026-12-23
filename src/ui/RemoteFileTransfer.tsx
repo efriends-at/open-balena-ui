@@ -6,6 +6,7 @@ import { remoteTransferUrl, responseError, type RemoteTarget } from '../lib/buil
 import { isAbsoluteDevicePath, isTransferCancellation, transferFilename } from '../lib/remoteAccessUi';
 import { useRemoteActivity } from '../lib/remoteActivity';
 import { RemoteTargetSelect } from './RemoteTargetSelect';
+import { t } from '../i18n';
 
 interface SaveHandle {
   createWritable(): Promise<WritableStream<Uint8Array>>;
@@ -93,7 +94,7 @@ export const RemoteFileTransfer: React.FC<Props> = ({ token, deviceUuid, targets
           xhr.onload = () => {
             if (xhr.status >= 200 && xhr.status < 300) finish();
             else {
-              let text = `Upload failed (${xhr.status}).`;
+              let text = t('Upload failed (%{status}).', { status: xhr.status });
               try {
                 const body = JSON.parse(xhr.responseText) as { message?: unknown };
                 if (typeof body.message === 'string') text = body.message;
@@ -103,7 +104,7 @@ export const RemoteFileTransfer: React.FC<Props> = ({ token, deviceUuid, targets
               finish(new Error(text));
             }
           };
-          xhr.onerror = () => finish(new Error('Upload failed. Check your connection.'));
+          xhr.onerror = () => finish(new Error(t('Upload failed. Check your connection.')));
           xhr.onabort = () => finish(new DOMException('Cancelled', 'AbortError'));
           xhr.send(file!);
         });
@@ -117,8 +118,8 @@ export const RemoteFileTransfer: React.FC<Props> = ({ token, deviceUuid, targets
             signal: controller.signal,
           },
         );
-        if (!response.ok) throw await responseError(response, 'Download failed.');
-        if (!response.body) throw new Error('The download did not contain a stream.');
+        if (!response.ok) throw await responseError(response, t('Download failed.'));
+        if (!response.body) throw new Error(t('The download did not contain a stream.'));
         const total = Number(response.headers.get('Content-Length'));
         const stream = response.body.pipeThrough(
           new TransformStream<Uint8Array, Uint8Array>({
@@ -150,14 +151,18 @@ export const RemoteFileTransfer: React.FC<Props> = ({ token, deviceUuid, targets
         setProgress(100);
         setMessage(
           mode === 'upload'
-            ? `Uploaded ${file?.name} to ${selected.label}: ${path}`
-            : `Downloaded ${selected.label}: ${path} (${received.toLocaleString()} bytes)`,
+            ? t('Uploaded %{name} to %{label}: %{path}', { name: file?.name, label: selected.label, path })
+            : t('Downloaded %{label}: %{path} (%{size} bytes)', {
+                label: selected.label,
+                path,
+                size: received.toLocaleString(),
+              }),
         );
       }
     } catch (failure) {
       if (operation.current === controller) {
-        if (isTransferCancellation(failure, controller.signal)) setMessage('Transfer cancelled.');
-        else setError(failure instanceof Error ? failure.message : 'File transfer failed.');
+        if (isTransferCancellation(failure, controller.signal)) setMessage(t('Transfer cancelled.'));
+        else setError(failure instanceof Error ? failure.message : t('File transfer failed.'));
       }
     } finally {
       controller.abort();
@@ -173,10 +178,10 @@ export const RemoteFileTransfer: React.FC<Props> = ({ token, deviceUuid, targets
     <Box sx={{ borderTop: 1, borderColor: 'divider', px: 2, pb: 1.5, flexShrink: 0 }}>
       <Stack direction={{ xs: 'column', sm: 'row' }} alignItems={{ sm: 'center' }} spacing={1} sx={{ pt: 1 }}>
         <Stack direction='row' alignItems='center' spacing={2} sx={{ flex: 1 }}>
-          <Typography variant='subtitle2'>File transfer</Typography>
+          <Typography variant='subtitle2'>{t('File transfer')}</Typography>
           <Tabs value={mode} onChange={(_, value: 'upload' | 'download') => setMode(value)} sx={{ minHeight: 40 }}>
-            <Tab value='upload' label='Upload' disabled={active} sx={{ minHeight: 40, py: 1 }} />
-            <Tab value='download' label='Download' disabled={active} sx={{ minHeight: 40, py: 1 }} />
+            <Tab value='upload' label={t('Upload')} disabled={active} sx={{ minHeight: 40, py: 1 }} />
+            <Tab value='download' label={t('Download')} disabled={active} sx={{ minHeight: 40, py: 1 }} />
           </Tabs>
         </Stack>
         <RemoteTargetSelect
@@ -190,14 +195,14 @@ export const RemoteFileTransfer: React.FC<Props> = ({ token, deviceUuid, targets
             setProgress(undefined);
             setBytes(0);
           }}
-          ariaLabel='File transfer target'
-          label={mode === 'upload' ? 'Upload to' : 'Download from'}
+          ariaLabel={t('File transfer target')}
+          label={mode === 'upload' ? t('Upload to') : t('Download from')}
           disabled={active}
           sx={{ minWidth: 180 }}
         />
       </Stack>
       {!selected && !active && (
-        <Alert severity='warning'>The selected target is no longer running. Choose another target.</Alert>
+        <Alert severity='warning'>{t('The selected target is no longer running. Choose another target.')}</Alert>
       )}
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} alignItems={{ sm: 'flex-end' }} sx={{ mt: 1 }}>
         {mode === 'upload' && (
@@ -208,19 +213,26 @@ export const RemoteFileTransfer: React.FC<Props> = ({ token, deviceUuid, targets
             disabled={active}
             sx={{ flexShrink: 0, whiteSpace: 'nowrap' }}
           >
-            Choose file
-            <input type='file' hidden onChange={(event) => setFile(event.target.files?.[0])} />
+            {t('Choose file')} <input type='file' hidden onChange={(event) => setFile(event.target.files?.[0])} />
           </Button>
         )}
         <TextField
           size='small'
           fullWidth
-          label={`Absolute ${selected?.target === 'container' ? 'container' : 'device'} ${mode === 'upload' ? 'target' : 'source'} path`}
+          label={
+            selected?.target === 'container'
+              ? mode === 'upload'
+                ? t('Absolute container target path')
+                : t('Absolute container source path')
+              : mode === 'upload'
+                ? t('Absolute device target path')
+                : t('Absolute device source path')
+          }
           placeholder={selected?.target === 'container' ? '/tmp/file.bin' : '/mnt/data/file.bin'}
           value={path}
           disabled={active}
           error={invalid}
-          helperText={invalid ? 'Enter an absolute path starting with /' : undefined}
+          helperText={invalid ? t('Enter an absolute path starting with /') : undefined}
           sx={{ 'minWidth': 0, '& .MuiFormLabel-root': { fontSize: 12, fontWeight: 500 } }}
           onChange={(event) =>
             mode === 'upload' ? setUploadPath(event.target.value) : setDownloadPath(event.target.value)
@@ -236,7 +248,7 @@ export const RemoteFileTransfer: React.FC<Props> = ({ token, deviceUuid, targets
           }
           onClick={() => void transfer()}
         >
-          {mode === 'upload' ? 'Upload' : 'Download'}
+          {mode === 'upload' ? t('Upload') : t('Download')}
         </Button>
         {active && (
           <Button
@@ -244,10 +256,10 @@ export const RemoteFileTransfer: React.FC<Props> = ({ token, deviceUuid, targets
             color='warning'
             onClick={() => {
               operation.current?.abort();
-              setMessage('Transfer cancelled.');
+              setMessage(t('Transfer cancelled.'));
             }}
           >
-            Cancel
+            {t('Cancel')}
           </Button>
         )}
       </Stack>
@@ -257,20 +269,21 @@ export const RemoteFileTransfer: React.FC<Props> = ({ token, deviceUuid, targets
           color='text.secondary'
           sx={{ display: 'block', mt: 0.5, overflowWrap: 'anywhere' }}
         >
-          {file.name} · {file.size.toLocaleString()} bytes
+          {file.name} · {t('%{size} bytes', { size: file.size.toLocaleString() })}
         </Typography>
       )}
       {active && (
         <Box sx={{ mt: 1 }}>
           <LinearProgress variant={progress == null ? 'indeterminate' : 'determinate'} value={progress} />
           <Typography variant='caption' color='text.secondary'>
-            {bytes.toLocaleString()} bytes transferred{progress == null ? '' : ` · ${Math.round(progress)}%`}
+            {t('%{size} bytes transferred', { size: bytes.toLocaleString() })}{' '}
+            {progress == null ? '' : ` · ${Math.round(progress)}%`}
           </Typography>
         </Box>
       )}
       {mode === 'download' && !(globalThis as typeof globalThis & Picker).showSaveFilePicker && (
         <Typography variant='caption' color='text.secondary'>
-          This browser saves downloads after receiving the file in browser memory.
+          {t('This browser saves downloads after receiving the file in browser memory.')}
         </Typography>
       )}
       {error && (

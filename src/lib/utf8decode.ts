@@ -2,7 +2,7 @@ const utf8decode = (data) => {
   const extraByteMap = [1, 1, 1, 1, 2, 2, 3, 0];
   var count = data.length;
   var str = '';
-  for (var index = 0; index < count; ) {
+  for (var index = 0; index < count;) {
     var ch = data[index++];
     if (ch & 0x80) {
       var extra = extraByteMap[(ch >> 3) & 0x07];

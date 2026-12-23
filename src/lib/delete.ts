@@ -1,4 +1,5 @@
 import type { Identifier, RaRecord } from 'react-admin';
+import { t } from '../i18n';
 
 const PAGE_SIZE = 1000;
 
@@ -51,7 +52,7 @@ const uniqueRecords = (records: RaRecord[]): RaRecord[] => {
   const byId = new Map<string, RaRecord>();
   for (const record of records) {
     if (record.id == null) {
-      throw new Error('Related records must contain an id.');
+      throw new Error(t('Related records must contain an id.'));
     }
     byId.set(String(record.id), record);
   }

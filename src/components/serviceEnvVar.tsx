@@ -25,6 +25,7 @@ import Row from '../ui/Row';
 import VarNameInput from '../ui/VarNameInput';
 import FleetFilterInput from '../ui/FleetFilterInput';
 import { OverridesField } from '../ui/VarOverrides';
+import { t } from '../i18n';
 
 const searchFilters = [
   <SearchInput key='search' source='#name,value,service/service name@ilike' alwaysOn />,
@@ -76,7 +77,7 @@ export const ServiceEnvVarCreate: React.FC<CreateProps> = (props) => {
   };
 
   return (
-    <Create title='Create Service Environment Var' redirect='list' transform={processCreate} {...props}>
+    <Create title={t('Create Service Environment Var')} redirect='list' transform={processCreate} {...props}>
       <SimpleForm>
         <Row>
           <ReferenceInput
@@ -110,7 +111,7 @@ export const ServiceEnvVarCreate: React.FC<CreateProps> = (props) => {
         </Row>
 
         <VarNameInput resource='service environment variable' validate={required()} />
-        <JsonValueInput label='Value' source='value' validate={required()} />
+        <JsonValueInput label={t('Value')} source='value' validate={required()} />
       </SimpleForm>
     </Create>
   );
@@ -120,12 +121,12 @@ export const ServiceEnvVarCreate: React.FC<CreateProps> = (props) => {
 export const ServiceEnvVarEditForm: React.FC<Omit<SimpleFormProps, 'children'>> = (props) => (
   <SimpleForm {...props}>
     <VarNameInput resource='service environment variable' validate={required()} />
-    <JsonValueInput label='Value' source='value' validate={required()} />
+    <JsonValueInput label={t('Value')} source='value' validate={required()} />
   </SimpleForm>
 );
 
 export const ServiceEnvVarEdit: React.FC = () => (
-  <Edit title='Edit Service Environment Var'>
+  <Edit title={t('Edit Service Environment Var')}>
     <ServiceEnvVarEditForm />
   </Edit>
 );

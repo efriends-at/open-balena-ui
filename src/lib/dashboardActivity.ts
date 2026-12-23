@@ -7,6 +7,7 @@ import { showPath } from './detailPages';
 import { FLEET_TYPE_FILTER } from './fleetType';
 import { releaseVersionLabel } from './releaseVersion';
 import { getManyById, refId, type OverridesDataProvider } from './varOverrides';
+import { t, tParts } from '../i18n';
 
 type Row = Record<string, unknown>;
 
@@ -35,12 +36,12 @@ const BURST_MS = 10 * 60_000;
 const time = (value: unknown): number => new Date(String(value ?? '')).getTime() || 0;
 
 const deviceLink = (device: Row | undefined, id: number): ActivityLink => ({
-  text: String(device?.['device name'] || `Device ${id}`),
+  text: String(device?.['device name'] || t('Device %{id}', { id })),
   to: showPath('device', id),
 });
 
 const fleetLink = (fleet: Row | undefined, id: number): ActivityLink => ({
-  text: String(fleet?.['app name'] || `Fleet ${id}`),
+  text: String(fleet?.['app name'] || t('Fleet %{id}', { id })),
   to: showPath('application', id),
 });
 
@@ -70,11 +71,13 @@ export const installActivities = (
       key: `install:${key}`,
       at,
       kind: 'install',
-      text: [
-        deviceLink(devices.get(device), device),
-        ofFleet ? ' installed ' : ' installed Supervisor ',
-        { text: record ? releaseVersionLabel(record) : `release ${release}`, to: showPath('release', release) },
-      ],
+      text: tParts(ofFleet ? '%{device} installed %{release}' : '%{device} installed Supervisor %{release}', {
+        device: deviceLink(devices.get(device), device),
+        release: {
+          text: record ? releaseVersionLabel(record) : t('Release %{id}', { id: release }),
+          to: showPath('release', release),
+        },
+      }),
     };
   });
 };
@@ -99,12 +102,10 @@ export const releaseActivities = (releases: Row[], fleets: ById): Activity[] =>
       key: `release:${release.id}`,
       at: String(release['created at']),
       kind: 'release',
-      text: [
-        'Release ',
-        { text: releaseVersionLabel(release), to: showPath('release', Number(release.id)) },
-        ' created in ',
-        fleetLink(fleets.get(fleet), fleet),
-      ],
+      text: tParts('Release %{release} created in %{fleet}', {
+        release: { text: releaseVersionLabel(release), to: showPath('release', Number(release.id)) },
+        fleet: fleetLink(fleets.get(fleet), fleet),
+      }),
     };
   });
 
@@ -118,7 +119,10 @@ export const deviceActivities = (devices: Row[], fleets: ById): Activity[] =>
         key: `device:${id}`,
         at: String(device['created at']),
         kind: 'device',
-        text: [deviceLink(device, id), ' added to ', fleetLink(fleets.get(fleet), fleet)],
+        text: tParts('%{device} added to %{fleet}', {
+          device: deviceLink(device, id),
+          fleet: fleetLink(fleets.get(fleet), fleet),
+        }),
       },
       ...(device['last vpn event']
         ? [
@@ -126,7 +130,9 @@ export const deviceActivities = (devices: Row[], fleets: ById): Activity[] =>
               key: `connection:${id}`,
               at: String(device['last vpn event']),
               kind: 'connection' as const,
-              text: [deviceLink(device, id), connected ? ' connected to the VPN' : ' disconnected from the VPN'],
+              text: tParts(connected ? '%{device} connected to the VPN' : '%{device} disconnected from the VPN', {
+                device: deviceLink(device, id),
+              }),
             },
           ]
         : []),
@@ -157,7 +163,11 @@ export const variableActivities = (changes: VariableChange[]): Activity[] => {
     key: `variable:${owner.to}:${last}`,
     at: last,
     kind: 'variable',
-    text: [names.length === 1 ? `${names[0]} set on ` : `${names.length} variables set on `, owner],
+    text: tParts(
+      names.length === 1 ? '%{name} set on %{owner}' : '%{count} variables set on %{owner}',
+      { owner },
+      { name: names[0], count: names.length },
+    ),
     detail: names.length === 1 ? undefined : names.join(', '),
   }));
 };

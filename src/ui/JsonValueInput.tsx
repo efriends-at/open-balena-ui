@@ -2,6 +2,7 @@ import * as React from 'react';
 import { useInput, useTranslate, Validator } from 'react-admin';
 import type { TextInputProps } from 'react-admin';
 import { FormControlLabel, Checkbox, Box, TextField, useTheme } from '@mui/material';
+import { t } from '../i18n';
 
 /**
  * Detects if a string looks like JSON (starts and ends with {} or [])
@@ -27,9 +28,9 @@ const validateJsonSyntax = (value: string): string | undefined => {
     return undefined;
   } catch (e) {
     if (e instanceof SyntaxError) {
-      return `Invalid JSON: ${e.message}`;
+      return `${t('Invalid JSON')}: ${e.message}`;
     }
-    return 'Invalid JSON syntax';
+    return t('Invalid JSON syntax');
   }
 };
 
@@ -192,7 +193,7 @@ const JsonValueInput: React.FC<JsonValueInputProps> = ({
 
   // Returns the error message to display, or null if no error should be shown
   const getError = (): string | null => {
-    const isFormJsonError = error?.message?.includes('Invalid JSON');
+    const isFormJsonError = error?.message?.includes(t('Invalid JSON'));
     const hasAnyJsonError = isFormJsonError || !!jsonError;
 
     // Local JSON error in JSON mode (shows immediately, no touch required)
@@ -256,7 +257,7 @@ const JsonValueInput: React.FC<JsonValueInputProps> = ({
             }}
           />
         }
-        label='JSON Value'
+        label={t('JSON Value')}
         sx={{
           'margin': 0,
           '& .MuiFormControlLabel-label': {

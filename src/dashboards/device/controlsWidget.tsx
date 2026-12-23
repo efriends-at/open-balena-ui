@@ -21,6 +21,7 @@ import { Panel } from '../../ui/Panel';
 import { DiskCheckDialog } from '../../ui/DiskCheckDialog';
 import { WifiDeleteDialog } from '../../ui/WifiDeleteDialog';
 import { SupervisorResetDialog } from '../../ui/SupervisorResetDialog';
+import { t } from '../../i18n';
 
 type DeviceRecord = RaRecord & {
   'uuid': string;
@@ -47,75 +48,78 @@ const DeviceActionsMenu: React.FC<{
   const offline = record['is connected to vpn'] !== true;
   const applicationId = record['belongs to-application'];
   const items: { label: string; icon: React.ReactElement; danger?: boolean; onClick: () => void }[] = [
-    { label: 'Blink', icon: <LightModeIcon />, onClick: () => invokeSupervisor(record, 'blink') },
-    { label: 'Check disks', icon: <StorageIcon />, onClick: checkDisks },
+    { label: t('Blink'), icon: <LightModeIcon />, onClick: () => invokeSupervisor(record, 'blink') },
+    { label: t('Check disks'), icon: <StorageIcon />, onClick: checkDisks },
     ...(applicationId
       ? [
           {
-            label: 'Restart services',
+            label: t('Restart services'),
             icon: <ReplayIcon />,
             onClick: () =>
               confirm({
-                title: 'Restart Services',
-                content:
+                title: t('Restart Services'),
+                content: t(
                   'Restart all services of this device? The containers are restarted; their data volumes are kept.',
-                onConfirm: () => invokeSupervisor(record, `applications/${applicationId}/restart`, 'restart services'),
+                ),
+                onConfirm: () =>
+                  invokeSupervisor(record, `applications/${applicationId}/restart`, t('restart services')),
               }),
           },
         ]
       : []),
     {
-      label: 'Reboot',
+      label: t('Reboot'),
       icon: <RestartAltIcon />,
       onClick: () =>
         confirm({
-          title: 'Reboot Device',
-          content: 'Are you sure you want to reboot this device?',
+          title: t('Reboot Device'),
+          content: t('Are you sure you want to reboot this device?'),
           onConfirm: () => invokeSupervisor(record, 'reboot'),
         }),
     },
     {
-      label: 'Shutdown',
+      label: t('Shutdown'),
       icon: <PowerSettingsNewIcon />,
       onClick: () =>
         confirm({
-          title: 'Shutdown Device',
-          content: 'Are you sure you want to shut down this device?',
+          title: t('Shutdown Device'),
+          content: t('Are you sure you want to shut down this device?'),
           onConfirm: () => invokeSupervisor(record, 'shutdown'),
         }),
     },
     ...(applicationId
       ? [
           {
-            label: 'Purge data',
+            label: t('Purge data'),
             icon: <DeleteSweepIcon />,
             danger: true,
             onClick: () =>
               confirm({
-                title: 'Purge Data',
-                content:
+                title: t('Purge Data'),
+                content: t(
                   "Delete all data volumes of this device's services? The services are stopped, their volumes are removed and recreated empty, then the services start again. This cannot be undone.",
-                confirmButtonText: 'Purge data',
-                onConfirm: () => invokeSupervisor(record, `applications/${applicationId}/purge`, 'purge data'),
+                ),
+                confirmButtonText: t('Purge data'),
+                onConfirm: () => invokeSupervisor(record, `applications/${applicationId}/purge`, t('purge data')),
               }),
           },
         ]
       : []),
     {
-      label: 'Reset supervisor',
+      label: t('Reset supervisor'),
       icon: <RestoreIcon />,
       danger: true,
       onClick: resetSupervisor,
     },
     {
-      label: 'Delete WLAN',
+      label: t('Delete WLAN'),
       icon: <WifiOffIcon />,
       danger: true,
       onClick: deleteWifi,
     },
   ];
   return (
-    <Tooltip title={offline ? 'The device is not connected' : ''}>
+    <Tooltip title={offline ? t('The device is not connected') : ''}>
       <Box component='span'>
         <ActionMenu disabled={offline}>
           {items.map((item) => (
@@ -143,7 +147,7 @@ const ControlsWidget: React.FC<React.PropsWithChildren> = ({ children }) => {
     async (device: DeviceRecord, command: string, label: string = command) => {
       const session = authProvider?.getSession?.();
       if (!session?.jwt) {
-        notify('Error: Unable to execute command without a valid session', { type: 'error' });
+        notify(t('Error: Unable to execute command without a valid session'), { type: 'error' });
         return;
       }
 
@@ -156,7 +160,10 @@ const ControlsWidget: React.FC<React.PropsWithChildren> = ({ children }) => {
         } catch {
           return false;
         }
-        notify(`Executed ${label} on device ${device['device name']} through the host OS`, { type: 'success' });
+        notify(
+          t('Executed %{label} on device %{device} through the host OS', { label, device: device['device name'] }),
+          { type: 'success' },
+        );
         return true;
       };
 
@@ -188,13 +195,19 @@ const ControlsWidget: React.FC<React.PropsWithChildren> = ({ children }) => {
 
         const result = utf8decode(streamData.value);
         if (result === 'OK') {
-          notify(`Successfully executed command ${label} on device ${device['device name']}`, {
-            type: 'success',
-          });
+          notify(
+            t('Successfully executed command %{label} on device %{device}', { label, device: device['device name'] }),
+            {
+              type: 'success',
+            },
+          );
         }
       } catch (error) {
         if (await viaHostOs().catch(() => false)) return;
-        notify(`Error: Could not execute command ${label} on device ${device['device name']}`, { type: 'error' });
+        notify(
+          t('Error: Could not execute command %{label} on device %{device}', { label, device: device['device name'] }),
+          { type: 'error' },
+        );
       }
     },
     [authProvider, notify],
@@ -210,7 +223,7 @@ const ControlsWidget: React.FC<React.PropsWithChildren> = ({ children }) => {
         status={
           <DeviceFieldEditor
             source='device name'
-            title='Device name'
+            title={t('Device name')}
             currentValue={record['device name']}
             required
             iconOnly

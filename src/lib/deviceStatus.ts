@@ -1,6 +1,7 @@
 import environment from './reactAppEnv';
 import versions from '../versions';
 import { getDeviceOsUpdateProgress } from './deviceUpdateProgress';
+import { t } from '../i18n';
 
 type DeviceStatusRecord = Record<string, unknown> | null | undefined;
 
@@ -14,12 +15,12 @@ const normalizeStatus = (value: unknown): string =>
  * "inactive". The only place for these colors: fixed values, readable as text on light and dark cards.
  */
 export const deviceOverallStatuses = [
-  { value: 'operational', label: 'Operational', color: '#1E8E3E' },
-  { value: 'reduced-functionality', label: 'Reduced functionality', color: '#D9660A' },
-  { value: 'configuring', label: 'Configuring', color: '#00838F' },
-  { value: 'updating', label: 'Updating', color: '#1A73E8' },
-  { value: 'disconnected', label: 'Disconnected', color: '#D93025' },
-  { value: 'post-provisioning', label: 'Post-provisioning', color: '#8E5BD0' },
+  { value: 'operational', label: t('Operational'), color: '#1E8E3E' },
+  { value: 'reduced-functionality', label: t('Reduced functionality'), color: '#D9660A' },
+  { value: 'configuring', label: t('Configuring'), color: '#00838F' },
+  { value: 'updating', label: t('Updating'), color: '#1A73E8' },
+  { value: 'disconnected', label: t('Disconnected'), color: '#D93025' },
+  { value: 'post-provisioning', label: t('Post-provisioning'), color: '#8E5BD0' },
 ] as const;
 
 const FAILED_COLOR = '#D93025';

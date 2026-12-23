@@ -25,8 +25,9 @@ import { DeviceOnlyVariables, OverridesField } from '../ui/VarOverrides';
 import CopyChip from '../ui/CopyChip';
 import JsonValueInput from '../ui/JsonValueInput';
 import VarNameInput from '../ui/VarNameInput';
+import { t } from '../i18n';
 
-const uniqueIssueMessage = 'This ConfigVar is already present for this Fleet';
+const uniqueIssueMessage = t('This ConfigVar is already present for this Fleet');
 
 const searchFilters = [
   <SearchInput key='search' source='#name,value,application/app name@ilike' alwaysOn />,
@@ -37,8 +38,8 @@ export const FleetConfigVarList: React.FC = () => {
   return (
     <List
       filters={searchFilters}
-      title='Fleet Config Vars'
-      actions={<DialogListActions title='Create Fleet Config Var' form={<FleetConfigVarCreateForm />} />}
+      title={t('Fleet Config Vars')}
+      actions={<DialogListActions title={t('Create Fleet Config Var')} form={<FleetConfigVarCreateForm />} />}
     >
       <DeviceOnlyVariables kind='config' />
       <Datagrid size='medium' rowClick={false}>
@@ -62,7 +63,7 @@ export const FleetConfigVarList: React.FC = () => {
         <OverridesField kind='config' label='Overrides' sortBy='overrides' />
 
         <Toolbar>
-          <EditDialogButton title='Edit Fleet Config Var' form={<FleetConfigVarEditForm />} />
+          <EditDialogButton title={t('Edit Fleet Config Var')} form={<FleetConfigVarEditForm />} />
           <RowDeleteButton />
         </Toolbar>
       </Datagrid>
@@ -101,13 +102,13 @@ export const FleetConfigVarCreateForm: React.FC<Omit<SimpleFormProps, 'children'
           />
         )}
       </FormDataConsumer>
-      <JsonValueInput label='Value' source='value' validate={required()} />
+      <JsonValueInput label={t('Value')} source='value' validate={required()} />
     </SimpleForm>
   );
 };
 
 export const FleetConfigVarCreate: React.FC = () => (
-  <Create title='Create Fleet Config Var' redirect='list'>
+  <Create title={t('Create Fleet Config Var')} redirect='list'>
     <FleetConfigVarCreateForm />
   </Create>
 );
@@ -126,12 +127,12 @@ export const FleetConfigVarEditForm: React.FC<Omit<SimpleFormProps, 'children'>>
     </ReferenceInput>
 
     <VarNameInput resource='application config variable' validate={required()} />
-    <JsonValueInput label='Value' source='value' validate={required()} />
+    <JsonValueInput label={t('Value')} source='value' validate={required()} />
   </SimpleForm>
 );
 
 export const FleetConfigVarEdit: React.FC = () => (
-  <Edit title='Edit Fleet Config Var'>
+  <Edit title={t('Edit Fleet Config Var')}>
     <FleetConfigVarEditForm />
   </Edit>
 );

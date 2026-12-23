@@ -26,15 +26,17 @@ import { usePartialList } from './usePartialList';
 import versions from '../versions';
 import environment from '../lib/reactAppEnv';
 import { deviceOverallStatuses } from '../lib/deviceStatus';
+import { t } from '../i18n';
+import { dateLocale } from '../i18n/dateTime';
 
 const applicationClass = versions.optionalField('applicationIsOfClass', environment.REACT_APP_OPEN_BALENA_API_VERSION);
 
 export type OnlineStatus = 'all' | 'online' | 'offline';
 
 export const devicePendingKinds = [
-  { value: 'release', label: 'Release' },
-  { value: 'os', label: 'Host OS' },
-  { value: 'supervisor', label: 'Supervisor' },
+  { value: 'release', label: t('Release') },
+  { value: 'os', label: t('Host OS') },
+  { value: 'supervisor', label: t('Supervisor') },
 ] as const;
 export type PendingKind = (typeof devicePendingKinds)[number]['value'];
 
@@ -545,7 +547,7 @@ export const DeviceFilterModal: React.FC<DeviceFilterModalProps> = ({
 
   return (
     <Dialog open={open} onClose={onClose} maxWidth='xs' fullWidth>
-      <DialogTitle>Filter Devices</DialogTitle>
+      <DialogTitle>{t('Filter Devices')}</DialogTitle>
 
       <DialogContent>
         {isLoading ? (
@@ -557,19 +559,19 @@ export const DeviceFilterModal: React.FC<DeviceFilterModalProps> = ({
             {/* Online Status */}
             <FormControl fullWidth size='small'>
               <InputLabel shrink sx={{ position: 'relative', transform: 'none', mb: 0.5 }}>
-                Online Status
+                {t('Online Status')}
               </InputLabel>
               <RadioGroup row value={localFilters.onlineStatus} onChange={handleOnlineStatusChange}>
-                <FormControlLabel value='all' control={<Radio size='small' />} label='All' />
-                <FormControlLabel value='online' control={<Radio size='small' />} label='Online' />
-                <FormControlLabel value='offline' control={<Radio size='small' />} label='Offline' />
+                <FormControlLabel value='all' control={<Radio size='small' />} label={t('All')} />
+                <FormControlLabel value='online' control={<Radio size='small' />} label={t('Online')} />
+                <FormControlLabel value='offline' control={<Radio size='small' />} label={t('Offline')} />
               </RadioGroup>
             </FormControl>
 
             {/* Device status (balenaCloud status values) */}
             <FormControl fullWidth size='small'>
               <InputLabel shrink sx={{ position: 'relative', transform: 'none', mb: 0.5 }}>
-                Device Status
+                {t('Device Status')}
               </InputLabel>
               <Box sx={{ display: 'flex', flexWrap: 'wrap' }}>
                 {deviceOverallStatuses.map((status) => (
@@ -592,7 +594,7 @@ export const DeviceFilterModal: React.FC<DeviceFilterModalProps> = ({
             {/* Pending updates */}
             <FormControl fullWidth size='small'>
               <InputLabel shrink sx={{ position: 'relative', transform: 'none', mb: 0.5 }}>
-                Update Pending
+                {t('Update Pending')}
               </InputLabel>
               <Box sx={{ display: 'flex', flexWrap: 'wrap' }}>
                 {devicePendingKinds.map((kind) => (
@@ -614,15 +616,15 @@ export const DeviceFilterModal: React.FC<DeviceFilterModalProps> = ({
             {/* Device Type & Fleet */}
             <Box sx={{ display: 'flex', gap: 2 }}>
               <FormControl fullWidth size='small'>
-                <InputLabel id='device-type-label'>Device Type</InputLabel>
+                <InputLabel id='device-type-label'>{t('Device Type')}</InputLabel>
                 <Select
                   labelId='device-type-label'
                   value={localFilters.deviceTypeId ?? ''}
-                  label='Device Type'
+                  label={t('Device Type')}
                   onChange={handleDeviceTypeChange}
                 >
                   <MenuItem value=''>
-                    <em>All Device Types</em>
+                    <em>{t('All Device Types')}</em>
                   </MenuItem>
                   {deviceTypes.map((dt) => (
                     <MenuItem key={dt.id} value={dt.id}>
@@ -634,15 +636,15 @@ export const DeviceFilterModal: React.FC<DeviceFilterModalProps> = ({
 
               {listFleetId === null ? (
                 <FormControl fullWidth size='small'>
-                  <InputLabel id='fleet-label'>Fleet</InputLabel>
+                  <InputLabel id='fleet-label'>{t('Fleet')}</InputLabel>
                   <Select
                     labelId='fleet-label'
                     value={localFilters.fleetId ?? ''}
-                    label='Fleet'
+                    label={t('Fleet')}
                     onChange={handleFleetChange}
                   >
                     <MenuItem value=''>
-                      <em>All Fleets</em>
+                      <em>{t('All Fleets')}</em>
                     </MenuItem>
                     {fleets.map((fleet) => (
                       <MenuItem key={fleet.id} value={fleet.id}>
@@ -658,7 +660,7 @@ export const DeviceFilterModal: React.FC<DeviceFilterModalProps> = ({
             <FormControl fullWidth size='small'>
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 0.5 }}>
                 <InputLabel shrink sx={{ position: 'relative', transform: 'none', overflow: 'visible' }}>
-                  Running Release
+                  {t('Running Release')}
                 </InputLabel>
                 <Box sx={{ display: 'flex', gap: 1 }}>
                   <Button
@@ -667,7 +669,7 @@ export const DeviceFilterModal: React.FC<DeviceFilterModalProps> = ({
                     onClick={handleSelectAllReleases}
                     disabled={allReleasesSelected}
                   >
-                    Select All
+                    {t('Select All')}
                   </Button>
                   <Button
                     size='small'
@@ -675,7 +677,7 @@ export const DeviceFilterModal: React.FC<DeviceFilterModalProps> = ({
                     onClick={handleSelectNoneReleases}
                     disabled={noReleasesSelected}
                   >
-                    Select None
+                    {t('Select None')}
                   </Button>
                 </Box>
               </Box>
@@ -695,7 +697,7 @@ export const DeviceFilterModal: React.FC<DeviceFilterModalProps> = ({
               >
                 {filteredReleases.length === 0 ? (
                   <Typography variant='body2' color='text.secondary' sx={{ p: 1 }}>
-                    {releasesFetching ? 'Loading releases...' : 'No releases available'}
+                    {releasesFetching ? t('Loading releases...') : t('No releases available')}
                   </Typography>
                 ) : (
                   <>
@@ -714,7 +716,9 @@ export const DeviceFilterModal: React.FC<DeviceFilterModalProps> = ({
                             primary={getSemver(release)}
                             secondary={
                               release['created at']
-                                ? 'Released on ' + new Date(release['created at']).toLocaleDateString()
+                                ? t('Released on %{date}', {
+                                    date: new Date(release['created at']).toLocaleDateString(dateLocale),
+                                  })
                                 : ''
                             }
                           />
@@ -732,8 +736,11 @@ export const DeviceFilterModal: React.FC<DeviceFilterModalProps> = ({
                         variant='outlined'
                       >
                         {releasesFetching
-                          ? 'Loading...'
-                          : `Load More (${accumulatedReleases.length} of ${releasesTotal})`}
+                          ? t('Loading...')
+                          : t('Load More (%{count} of %{total})', {
+                              count: accumulatedReleases.length,
+                              total: releasesTotal,
+                            })}
                       </Button>
                     )}
                   </>
@@ -752,13 +759,13 @@ export const DeviceFilterModal: React.FC<DeviceFilterModalProps> = ({
               inputValue={osVersionSearch}
               loading={devicesLoading}
               noOptionsText={
-                osVersionSearch.length < 3 ? 'Type at least 3 characters to search' : 'No OS versions found'
+                osVersionSearch.length < 3 ? t('Type at least 3 characters to search') : t('No OS versions found')
               }
               renderInput={(params) => (
                 <TextField
                   {...params}
-                  label='Operating System'
-                  placeholder='Search OS versions...'
+                  label={t('Operating System')}
+                  placeholder={t('Search OS versions...')}
                   InputLabelProps={{ sx: { overflow: 'visible' } }}
                   InputProps={{
                     ...params.InputProps,
@@ -776,18 +783,18 @@ export const DeviceFilterModal: React.FC<DeviceFilterModalProps> = ({
             {/* Tag */}
             <Box sx={{ display: 'flex', gap: 2 }}>
               <FormControl fullWidth size='small'>
-                <InputLabel id='tag-name-label'>Tag Name</InputLabel>
+                <InputLabel id='tag-name-label'>{t('Tag Name')}</InputLabel>
                 <Select
                   labelId='tag-name-label'
                   value={localFilters.tagKey}
-                  label='Tag Name'
+                  label={t('Tag Name')}
                   onChange={(event: SelectChangeEvent<string>) =>
                     // Reset the value when the tag name changes
                     setLocalFilters((prev) => ({ ...prev, tagKey: event.target.value, tagValue: '' }))
                   }
                 >
                   <MenuItem value=''>
-                    <em>Any Tag</em>
+                    <em>{t('Any Tag')}</em>
                   </MenuItem>
                   {tagKeyOptions.map((tagKey) => (
                     <MenuItem key={tagKey} value={tagKey}>
@@ -808,8 +815,8 @@ export const DeviceFilterModal: React.FC<DeviceFilterModalProps> = ({
                 renderInput={(params) => (
                   <TextField
                     {...params}
-                    label='Tag Value'
-                    placeholder='Any value'
+                    label={t('Tag Value')}
+                    placeholder={t('Any value')}
                     InputLabelProps={{ sx: { overflow: 'visible' } }}
                   />
                 )}
@@ -821,14 +828,14 @@ export const DeviceFilterModal: React.FC<DeviceFilterModalProps> = ({
 
       <DialogActions sx={{ px: 3, pb: 2 }}>
         <Button variant='outlined' onClick={handleReset}>
-          Reset
+          {t('Reset')}
         </Button>
         <Box sx={{ flex: 1 }} />
         <Button onClick={onClose} variant='outlined' size='medium'>
-          Cancel
+          {t('Cancel')}
         </Button>
         <Button onClick={handleApply} variant='contained' size='medium'>
-          Apply Filters
+          {t('Apply Filters')}
         </Button>
       </DialogActions>
     </Dialog>

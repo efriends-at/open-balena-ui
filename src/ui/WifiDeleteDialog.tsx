@@ -16,6 +16,8 @@ import { Dialog, DialogTitle } from './AppDialog';
 import { useNotify } from 'react-admin';
 import { useRemoteDevice } from './useRemoteDevice';
 import type { WifiState } from '../lib/deviceWifi';
+import { t } from '../i18n';
+import { richText } from '../i18n/richText';
 
 interface WifiDeleteDialogProps {
   device: { 'uuid': string; 'device name': string };
@@ -60,15 +62,24 @@ export const WifiDeleteDialog: React.FC<WifiDeleteDialogProps> = ({ device, onCl
       const result = await request({ action: 'delete', connection: connection.uuid });
       notify(
         result?.disconnected
-          ? `Deleted WLAN "${connection.name}" on ${device['device name']}; the device dropped the connection`
-          : `Deleted WLAN "${connection.name}" on ${device['device name']}`,
+          ? t('Deleted WLAN "%{name}" on %{device}; the device dropped the connection', {
+              name: connection.name,
+              device: device['device name'],
+            })
+          : t('Deleted WLAN "%{name}" on %{device}', { name: connection.name, device: device['device name'] }),
         { type: 'success' },
       );
       onClose();
     } catch (failure) {
-      notify(`Error: Could not delete the WLAN on ${device['device name']}: ${(failure as Error).message}`, {
-        type: 'error',
-      });
+      notify(
+        t('Error: Could not delete the WLAN on %{device}: %{error}', {
+          device: device['device name'],
+          error: (failure as Error).message,
+        }),
+        {
+          type: 'error',
+        },
+      );
       setDeleting(false);
     }
   };
@@ -77,27 +88,31 @@ export const WifiDeleteDialog: React.FC<WifiDeleteDialogProps> = ({ device, onCl
 
   return (
     <Dialog open onClose={deleting ? undefined : onClose} maxWidth='sm' fullWidth>
-      <DialogTitle>Delete WLAN</DialogTitle>
+      <DialogTitle>{t('Delete WLAN')}</DialogTitle>
       {/* a fixed size: loading and the result must not resize the dialog */}
       <DialogContent sx={{ minHeight: 160 }}>
         {error ? (
-          <Alert severity='error'>Could not read the WLAN of the device: {error}</Alert>
+          <Alert severity='error'>{t('Could not read the WLAN of the device: %{error}', { error })}</Alert>
         ) : !state ? (
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             <CircularProgress size={16} />
-            <Typography variant='body2'>Reading the active WLAN…</Typography>
+            <Typography variant='body2'>{t('Reading the active WLAN…')}</Typography>
           </Box>
         ) : !state.active.length ? (
-          <DialogContentText>This device has no active WLAN.</DialogContentText>
+          <DialogContentText>{t('This device has no active WLAN.')}</DialogContentText>
         ) : (
           <>
             <DialogContentText>
-              Delete the WLAN configuration of this device? It disconnects from the network and forgets its credentials,
-              also after a reboot. This cannot be undone.
+              {t(
+                'Delete the WLAN configuration of this device? It disconnects from the network and forgets its credentials, also after a reboot. This cannot be undone.',
+              )}
             </DialogContentText>
             {state.active.length === 1 ? (
               <Typography variant='body2' sx={{ mt: 2 }}>
-                <strong>{connection?.name}</strong> on {connection?.device}
+                {richText('%{name} on %{device}', {
+                  name: <strong>{connection?.name}</strong>,
+                  device: connection?.device,
+                })}
               </Typography>
             ) : (
               <RadioGroup value={selected ?? ''} onChange={(event) => setSelected(event.target.value)} sx={{ mt: 1 }}>
@@ -106,18 +121,20 @@ export const WifiDeleteDialog: React.FC<WifiDeleteDialogProps> = ({ device, onCl
                     key={wifi.uuid}
                     value={wifi.uuid}
                     control={<Radio size='small' />}
-                    label={`${wifi.name} on ${wifi.device}`}
+                    label={t('%{name} on %{device}', { name: wifi.name, device: wifi.device })}
                   />
                 ))}
               </RadioGroup>
             )}
             {onlyUplink ? (
               <Alert severity='error' sx={{ mt: 2 }}>
-                The device has no other network connection. It goes offline and can then only be reached on site.
+                {t('The device has no other network connection. It goes offline and can then only be reached on site.')}
               </Alert>
             ) : (
               <Alert severity='info' sx={{ mt: 2 }}>
-                The device stays online through {state.otherUplinks.map((uplink) => uplink.device).join(', ')}.
+                {t('The device stays online through %{list}.', {
+                  list: state.otherUplinks.map((uplink) => uplink.device).join(', '),
+                })}
               </Alert>
             )}
           </>
@@ -125,11 +142,11 @@ export const WifiDeleteDialog: React.FC<WifiDeleteDialogProps> = ({ device, onCl
       </DialogContent>
       <DialogActions className='custom'>
         <Button variant='outlined' onClick={onClose} disabled={deleting}>
-          Cancel
+          {t('Cancel')}
         </Button>
         {!!state?.active.length && (
           <Button variant='contained' onClick={remove} disabled={deleting || !connection}>
-            {deleting ? <CircularProgress size={24} sx={{ color: 'white' }} /> : 'Delete WLAN'}
+            {deleting ? <CircularProgress size={24} sx={{ color: 'white' }} /> : t('Delete WLAN')}
           </Button>
         )}
       </DialogActions>

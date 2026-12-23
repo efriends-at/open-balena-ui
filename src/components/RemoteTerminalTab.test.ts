@@ -8,6 +8,7 @@ import * as jsxRuntime from 'react/jsx-runtime';
 import ts from 'typescript';
 import * as builtInRemoteAccess from '../lib/builtInRemoteAccess';
 import * as remoteAccessUi from '../lib/remoteAccessUi';
+import * as i18n from '../i18n';
 
 type Element = ReactElement<Record<string, any>>;
 const elements = (value: unknown): Element[] => {
@@ -145,6 +146,7 @@ const terminalHarness = () => {
   vm.runInNewContext(outputText, {
     exports,
     require: (name: string) => {
+      if (name === '../i18n') return i18n;
       assert.ok(name in modules, `Unexpected import: ${name}`);
       return modules[name];
     },

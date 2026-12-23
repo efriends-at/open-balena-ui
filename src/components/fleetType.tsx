@@ -16,6 +16,7 @@ import List from '../ui/AppList';
 import type { FunctionFieldProps, RaRecord } from 'react-admin';
 import Row from '../ui/Row';
 import { useAdminAccessContext } from '../hooks/useAdminAccessContext';
+import { t } from '../i18n';
 
 type BooleanBinaryFieldProps = Omit<FunctionFieldProps<RaRecord>, 'render'>;
 
@@ -69,7 +70,7 @@ export const FleetTypeList: React.FC = () => {
 };
 
 export const FleetTypeCreate: React.FC = () => (
-  <Create title='Create Fleet Type'>
+  <Create title={t('Create Fleet Type')}>
     <SimpleForm>
       <Row>
         <TextInput source='slug' size='large' />
@@ -80,7 +81,7 @@ export const FleetTypeCreate: React.FC = () => (
 );
 
 export const FleetTypeEdit: React.FC = () => (
-  <Edit title='Edit Fleet Type'>
+  <Edit title={t('Edit Fleet Type')}>
     <SimpleForm>
       <Row>
         <TextInput source='slug' size='large' />

@@ -9,6 +9,7 @@ import Tooltip from '@mui/material/Tooltip';
 import DeviceConnect from './DeviceConnect';
 import { useRecordContext } from 'react-admin';
 import type { ResourceRecord } from '../types/resource';
+import { t } from '../i18n';
 
 const styles: {
   dialog: SxProps<Theme>;
@@ -40,7 +41,7 @@ interface DeviceConnectButtonProps extends Omit<ButtonProps, 'children' | 'onCli
 export const DeviceConnectButton: React.FC<DeviceConnectButtonProps> = ({
   record: recordProp,
   connectIcon,
-  connectIconTooltip = 'Connect',
+  connectIconTooltip = t('Connect'),
   label,
   ...buttonProps
 }) => {
@@ -60,7 +61,7 @@ export const DeviceConnectButton: React.FC<DeviceConnectButtonProps> = ({
   return (
     <>
       <Tooltip title={connectIconTooltip}>
-        <Button aria-label='connect' onClick={() => setOpen(true)} startIcon={icon} {...buttonProps}>
+        <Button aria-label={t('Connect')} onClick={() => setOpen(true)} startIcon={icon} {...buttonProps}>
           {label ?? null}
         </Button>
       </Tooltip>

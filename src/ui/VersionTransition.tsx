@@ -2,6 +2,7 @@ import * as React from 'react';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import { Box, Stack, Tooltip } from '@mui/material';
 import DeviceUpdateStatusIcon, { type DeviceUpdateStatus } from './DeviceUpdateStatusIcon';
+import { t } from '../i18n';
 
 /**
  * What a device runs and, while it is not there yet, where it is going: "icon current → target".
@@ -38,7 +39,7 @@ export const VersionTransition: React.FC<{
     {target ? (
       // the arrow stays with the target when the line wraps
       <Box component='span' sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5 }}>
-        <ArrowForwardIcon fontSize='small' sx={{ color: 'text.secondary' }} aria-label='updating to' />
+        <ArrowForwardIcon fontSize='small' sx={{ color: 'text.secondary' }} aria-label={t('updating to')} />
         {target}
       </Box>
     ) : null}

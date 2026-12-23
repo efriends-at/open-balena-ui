@@ -1,6 +1,7 @@
 import { Alert, Box, Button } from '@mui/material';
 import * as React from 'react';
 import { PageLoading } from '../../ui/emptyAwareList';
+import { t } from '../../i18n';
 
 /** One line of a panel: what it is, and at the right end its value. */
 export const PanelRow: React.FC<React.PropsWithChildren<{ end?: React.ReactNode }>> = ({ end, children }) => (
@@ -39,7 +40,7 @@ export const Loaded = <T,>({
   if (error) {
     return (
       <Alert severity='error' sx={{ m: 2 }}>
-        Could not load the data: {error.message}
+        {t('Could not load the data: %{error}', { error: error.message })}
       </Alert>
     );
   }
@@ -62,7 +63,7 @@ export const Limited = <T,>({
       {(all ? items : items.slice(0, limit)).map(children)}
       {!all && items.length > limit && (
         <Button size='small' onClick={() => setAll(true)}>
-          Show all {items.length}
+          {t('Show all %{count}', { count: items.length })}
         </Button>
       )}
     </>

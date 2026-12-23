@@ -11,6 +11,7 @@ import {
   type FleetVarKind,
   type OverridesDataProvider,
 } from './varOverrides';
+import { t } from '../i18n';
 
 export interface FleetVarScope {
   /** 'env' includes the variables of single services */
@@ -60,8 +61,4 @@ export const newFleetEnvVar = newEnvVar({
 
 /** Text of the delete confirmation for a fleet's variables or tags. */
 export const deleteFleetVarsMessage = (kind: FleetVarKind, what: string): string =>
-  `Delete ${what} of this fleet? ${
-    kind === 'tag'
-      ? 'Tags set on its devices stay.'
-      : 'Its devices no longer get the value; values set on the devices themselves stay.'
-  }`;
+  `${t('Delete %{what} of this fleet?', { what })} ${kind === 'tag' ? t('Tags set on its devices stay.') : t('Its devices no longer get the value; values set on the devices themselves stay.')}`;

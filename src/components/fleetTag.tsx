@@ -25,8 +25,9 @@ import { DeviceOnlyVariables, OverridesField } from '../ui/VarOverrides';
 import CopyChip from '../ui/CopyChip';
 import Row from '../ui/Row';
 import { TagValueInput } from '../ui/TagValueInput';
+import { t } from '../i18n';
 
-const uniqueIssueMessage = 'This Tag is already present for this Fleet';
+const uniqueIssueMessage = t('This Tag is already present for this Fleet');
 
 const searchFilters = [
   <SearchInput key='search' source='#tag key,value,application/app name@ilike' alwaysOn />,
@@ -37,8 +38,8 @@ export const FleetTagList: React.FC = () => {
   return (
     <List
       filters={searchFilters}
-      title='Fleet Tags'
-      actions={<DialogListActions title='Create Fleet Tag' form={<FleetTagCreateForm />} />}
+      title={t('Fleet Tags')}
+      actions={<DialogListActions title={t('Create Fleet Tag')} form={<FleetTagCreateForm />} />}
     >
       <DeviceOnlyVariables kind='tag' />
       <Datagrid size='medium' rowClick={false}>
@@ -62,7 +63,7 @@ export const FleetTagList: React.FC = () => {
         <OverridesField kind='tag' label='Overrides' sortBy='overrides' />
 
         <Toolbar>
-          <EditDialogButton title='Edit Fleet Tag' form={<FleetTagEditForm />} />
+          <EditDialogButton title={t('Edit Fleet Tag')} form={<FleetTagEditForm />} />
           <RowDeleteButton />
         </Toolbar>
       </Datagrid>
@@ -112,7 +113,7 @@ export const FleetTagCreateForm: React.FC<Omit<SimpleFormProps, 'children'>> = (
 };
 
 export const FleetTagCreate: React.FC = () => (
-  <Create title='Create Fleet Tag' redirect='list'>
+  <Create title={t('Create Fleet Tag')} redirect='list'>
     <FleetTagCreateForm />
   </Create>
 );
@@ -137,7 +138,7 @@ export const FleetTagEditForm: React.FC<Omit<SimpleFormProps, 'children'>> = (pr
 );
 
 export const FleetTagEdit: React.FC = () => (
-  <Edit title='Edit Fleet Tag'>
+  <Edit title={t('Edit Fleet Tag')}>
     <FleetTagEditForm />
   </Edit>
 );

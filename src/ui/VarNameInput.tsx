@@ -3,6 +3,7 @@ import { sanitizeInputRestProps, useInput } from 'react-admin';
 import type { AutocompleteInputProps } from 'react-admin';
 import { Autocomplete, AutocompleteRenderInputParams, TextField, useTheme } from '@mui/material';
 import { usePartialList } from './usePartialList';
+import { t } from '../i18n';
 
 /**
  * Props for VarNameInput component.
@@ -27,7 +28,7 @@ export interface VarNameInputProps extends Omit<AutocompleteInputProps, 'choices
 const VarNameInput: React.FC<VarNameInputProps> = ({
   resource,
   nameField = 'name',
-  label = 'Name',
+  label = t('Name'),
   source = 'name',
   sx,
   helperText,

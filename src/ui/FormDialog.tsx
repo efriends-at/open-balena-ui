@@ -16,6 +16,7 @@ import { Button, CircularProgress, DialogContent } from '@mui/material';
 import { Dialog, DialogTitle } from './AppDialog';
 import AddIcon from '@mui/icons-material/Add';
 import EditIcon from '@mui/icons-material/Edit';
+import { t } from '../i18n';
 
 // Create / edit a record in a popup instead of navigating to the full create/edit page (like
 // balenaCloud's variable dialogs). `form` is the resource's <SimpleForm> element; it gets a
@@ -39,7 +40,7 @@ const WatchResource: React.FC<{ resourceOf: ResourceOf; onChange: (resource: str
 const DialogToolbar: React.FC<React.PropsWithChildren<{ onClose: () => void }>> = ({ onClose, children }) => (
   <Toolbar sx={{ justifyContent: 'flex-end', gap: 1, background: 'none' }}>
     <Button variant='outlined' onClick={onClose}>
-      Close
+      {t('Close')}
     </Button>
     <SaveButton />
     {children}
@@ -98,12 +99,12 @@ export const CreateDialogButton: React.FC<{
   /** button icon; null for a text-only button */
   icon?: React.ReactNode;
   variant?: 'text' | 'outlined' | 'contained';
-}> = ({ resource, record, title, form, transform, onSaved, label = 'Create', icon, variant = 'text' }) => {
+}> = ({ resource, record, title, form, transform, onSaved, label = t('Create'), icon, variant = 'text' }) => {
   const contextResource = useResourceContext();
   const [enteredResource, setEnteredResource] = React.useState<string>();
   const [open, setOpen] = React.useState(false);
   const close = () => setOpen(false);
-  const onSuccess = useAfterSave(close, 'Element created', onSaved);
+  const onSuccess = useAfterSave(close, t('Element created'), onSaved);
   const resourceOf = typeof resource === 'function' ? resource : undefined;
   return (
     <>
@@ -153,14 +154,14 @@ export const EditDialogButton: React.FC<{
   const contextResource = useResourceContext();
   const [open, setOpen] = React.useState(false);
   const close = () => setOpen(false);
-  const onSuccess = useAfterSave(close, 'Element updated');
+  const onSuccess = useAfterSave(close, t('Element updated'));
   if (!record) return null;
   return (
     <>
       <Button
         size='small'
         variant='outlined'
-        aria-label='edit'
+        aria-label={t('Edit')}
         onClick={(event) => {
           event.stopPropagation();
           setOpen(true);

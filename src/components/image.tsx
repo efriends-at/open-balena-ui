@@ -1,4 +1,4 @@
-import dateFormat from 'dateformat';
+import { formatDateTime } from '../i18n/dateTime';
 import * as React from 'react';
 import {
   FunctionField,
@@ -52,7 +52,7 @@ export const ImageList: React.FC = () => {
         <FunctionField
           label='Push Date'
           sortBy='push timestamp'
-          render={(record) => `${dateFormat(new Date(record['push timestamp']))}`}
+          render={(record) => formatDateTime(new Date(record['push timestamp']))}
         />
       </Datagrid>
     </List>

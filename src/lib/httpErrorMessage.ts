@@ -1,4 +1,6 @@
-export const PERMISSION_HINT = 'Ensure you have the appropriate permissions.';
+import { t } from '../i18n';
+
+export const PERMISSION_HINT = t('Ensure you have the appropriate permissions.');
 
 export const withPermissionHint = (message: string, status?: number): string => {
   if (status !== 401 || message.includes(PERMISSION_HINT)) {

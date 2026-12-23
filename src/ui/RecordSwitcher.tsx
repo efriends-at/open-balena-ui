@@ -14,6 +14,7 @@ import {
 import type { RaRecord, SortPayload } from 'react-admin';
 import { Link } from 'react-router-dom';
 import { usePartialList } from './usePartialList';
+import { t } from '../i18n';
 
 const SHOWN = 50;
 const SEARCH_DELAY_MS = 250;
@@ -71,18 +72,18 @@ const SwitcherList: React.FC<RecordSwitcherProps & { onClose: () => void }> = ({
   );
   const focusEntry = () => list.current?.querySelector<HTMLElement>('a')?.focus();
   const note = error
-    ? `Could not load: ${error.message}`
+    ? t('Could not load: %{error}', { error: error.message })
     : !isPending && !data.length
-      ? 'No data'
+      ? t('No data')
       : total > data.length
-        ? `${data.length} of ${total} shown. Search to find the others.`
+        ? t('%{count} of %{total} shown. Search to find the others.', { count: data.length, total })
         : undefined;
   return (
     <Box sx={{ width: 320, display: 'flex', flexDirection: 'column', maxHeight: 420 }}>
       <TextField
         autoFocus
         size='small'
-        placeholder={`Search ${name}`}
+        placeholder={t('Search %{name}', { name })}
         value={text}
         onChange={(event) => setText(event.target.value)}
         onKeyDown={(event) => {
@@ -90,10 +91,12 @@ const SwitcherList: React.FC<RecordSwitcherProps & { onClose: () => void }> = ({
           event.preventDefault();
           focusEntry();
         }}
-        slotProps={{ htmlInput: { 'aria-label': `Search ${name}` } }}
+        slotProps={{ htmlInput: { 'aria-label': t('Search %{name}', { name }) } }}
         sx={{ m: 1, flexShrink: 0 }}
       />
-      {isPending ? <CircularProgress size={22} aria-label='Loading' sx={{ mx: 'auto', my: 2, flexShrink: 0 }} /> : null}
+      {isPending ? (
+        <CircularProgress size={22} aria-label={t('Loading')} sx={{ mx: 'auto', my: 2, flexShrink: 0 }} />
+      ) : null}
       <MenuList ref={list} dense disablePadding sx={{ overflowY: 'auto', minHeight: 0 }}>
         {data.map((record) => (
           <MenuItem
@@ -124,7 +127,7 @@ const SwitcherList: React.FC<RecordSwitcherProps & { onClose: () => void }> = ({
 export const RecordSwitcher: React.FC<RecordSwitcherProps> = (props) => {
   const [anchor, setAnchor] = React.useState<HTMLElement | null>(null);
   const close = () => setAnchor(null);
-  const label = `Switch ${props.name}`;
+  const label = t('Switch %{name}', { name: t(props.name) });
   return (
     <>
       <Tooltip title={label}>

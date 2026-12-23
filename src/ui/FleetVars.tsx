@@ -8,6 +8,7 @@ import { ValueChip } from './ValueChip';
 import { DeviceOnlyVariables, OverridesOf } from './VarOverrides';
 import { deleteFleetVarsMessage, type FleetVarRow, type FleetVarScope } from '../lib/fleetVarRows';
 import { fleetResource, hasServiceColumn } from '../lib/varOverrides';
+import { t, tn } from '../i18n';
 
 /**
  * Fleet page "Config Vars", "Env Vars" and "Tags": the regular list over the fleet's own records,
@@ -36,7 +37,14 @@ export const FleetVars: React.FC<
       bulkActions={
         <DeleteSelectedRecords
           noun={noun}
-          content={(count) => deleteFleetVarsMessage(kind, `the ${count} selected ${noun}${count === 1 ? '' : 's'}`)}
+          content={(count) =>
+            deleteFleetVarsMessage(
+              kind,
+              kind === 'tag'
+                ? tn(count, 'the %{count} selected tag', 'the %{count} selected tags')
+                : tn(count, 'the %{count} selected variable', 'the %{count} selected variables'),
+            )
+          }
         />
       }
     >
@@ -56,7 +64,15 @@ export const FleetVars: React.FC<
           recordOf={(row) => row.ref}
           editForms={editForms}
           noun={noun}
-          content={(row) => deleteFleetVarsMessage(kind, `the ${noun} ${row.name} = "${row.value}"`)}
+          content={(row) =>
+            deleteFleetVarsMessage(
+              kind,
+              t(kind === 'tag' ? 'the tag %{name} = "%{value}"' : 'the variable %{name} = "%{value}"', {
+                name: row.name,
+                value: row.value,
+              }),
+            )
+          }
         />
       </Datagrid>
     </MergedList>

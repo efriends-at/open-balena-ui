@@ -24,6 +24,7 @@ import { DialogListActions, EditDialogButton } from '../ui/FormDialog';
 import VarNameInput from '../ui/VarNameInput';
 import SelectDevice from '../ui/SelectDevice';
 import { SelectDeviceService } from '../ui/SelectService';
+import { t } from '../i18n';
 
 const searchFilters = [
   <SearchInput
@@ -38,11 +39,11 @@ export const DeviceServiceVarList: React.FC = () => {
   const modifyDeviceServiceVar = useModifyDeviceServiceVar();
   return (
     <List
-      title='Device Service Vars'
+      title={t('Device Service Vars')}
       filters={searchFilters}
       actions={
         <DialogListActions
-          title='Create Device Service Var'
+          title={t('Create Device Service Var')}
           form={<DeviceServiceVarCreateForm />}
           transform={createDeviceServiceVar}
         />
@@ -71,7 +72,7 @@ export const DeviceServiceVarList: React.FC = () => {
 
         <Toolbar>
           <EditDialogButton
-            title='Edit Device Service Var'
+            title={t('Edit Device Service Var')}
             form={<DeviceServiceVarEditForm />}
             transform={modifyDeviceServiceVar}
           />
@@ -86,13 +87,13 @@ export const DeviceServiceVarList: React.FC = () => {
 const DeviceServiceVarCreateForm: React.FC<Omit<SimpleFormProps, 'children'>> = (props) => (
   <SimpleForm {...props}>
     <Row>
-      <SelectDevice label='Device' source='device' validate={required()} />
+      <SelectDevice label={t('Device')} source='device' validate={required()} />
 
       <FormDataConsumer>
         {({ formData, ...rest }) =>
           formData['device'] && (
             <SelectDeviceService
-              label='Service'
+              label={t('Service')}
               source='service install'
               device={formData.device}
               fullWidth={true}
@@ -104,7 +105,7 @@ const DeviceServiceVarCreateForm: React.FC<Omit<SimpleFormProps, 'children'>> = 
     </Row>
 
     <VarNameInput resource='device service environment variable' validate={required()} />
-    <JsonValueInput label='Value' source='value' validate={required()} />
+    <JsonValueInput label={t('Value')} source='value' validate={required()} />
   </SimpleForm>
 );
 
@@ -112,7 +113,12 @@ export const DeviceServiceVarCreate: React.FC = (props) => {
   const createDeviceServiceVar = useCreateDeviceServiceVar();
 
   return (
-    <Create title='Create Device Service Var' redirect={useReturnTo()} transform={createDeviceServiceVar} {...props}>
+    <Create
+      title={t('Create Device Service Var')}
+      redirect={useReturnTo()}
+      transform={createDeviceServiceVar}
+      {...props}
+    >
       <DeviceServiceVarCreateForm />
     </Create>
   );
@@ -121,14 +127,14 @@ export const DeviceServiceVarCreate: React.FC = (props) => {
 export const DeviceServiceVarEditForm: React.FC<Omit<SimpleFormProps, 'children'>> = (props) => (
   <SimpleForm {...props}>
     <Row>
-      <SelectDevice label='Device' source='device' validate={required()} />
+      <SelectDevice label={t('Device')} source='device' validate={required()} />
 
       <FormDataConsumer>
         {({ formData, ...rest }) => {
           return (
             (formData['device'] || formData['service install']) && (
               <SelectDeviceService
-                label='Service'
+                label={t('Service')}
                 source='service install'
                 device={formData.device}
                 validate={required()}
@@ -140,7 +146,7 @@ export const DeviceServiceVarEditForm: React.FC<Omit<SimpleFormProps, 'children'
     </Row>
 
     <VarNameInput resource='device service environment variable' validate={required()} />
-    <JsonValueInput label='Value' source='value' validate={required()} />
+    <JsonValueInput label={t('Value')} source='value' validate={required()} />
   </SimpleForm>
 );
 
@@ -148,7 +154,7 @@ export const DeviceServiceVarEdit: React.FC = () => {
   const modifyDeviceServiceVar = useModifyDeviceServiceVar();
 
   return (
-    <Edit redirect={useReturnTo()} transform={modifyDeviceServiceVar} title='Edit Device Service Var'>
+    <Edit redirect={useReturnTo()} transform={modifyDeviceServiceVar} title={t('Edit Device Service Var')}>
       <DeviceServiceVarEditForm />
     </Edit>
   );

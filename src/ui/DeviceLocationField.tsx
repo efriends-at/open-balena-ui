@@ -7,6 +7,7 @@ import { refId } from '../lib/varOverrides';
 import type { ResourceRecord } from '../types/resource';
 import { DetailField } from './DetailFields';
 import { FieldEditor } from './FieldEditor';
+import { t } from '../i18n';
 
 /** The device's location (its tag, else the fleet's), with a link to the map; editing sets the device's tag. */
 export const DeviceLocationField: React.FC<{ device: ResourceRecord }> = ({ device }) => {
@@ -21,13 +22,15 @@ export const DeviceLocationField: React.FC<{ device: ResourceRecord }> = ({ devi
     <DetailField
       label={
         <>
-          Location
+          {t('Location')}{' '}
           {data !== undefined && (
             <FieldEditor
               source='location'
-              title='Location'
+              title={t('Location')}
               currentValue={data?.source === 'device' ? data.value : ''}
-              notice='Latitude and longitude in degrees, e.g. 48.2082, 16.3738. Empty: the location of the fleet, if it has one.'
+              notice={t(
+                'Latitude and longitude in degrees, e.g. 48.2082, 16.3738. Empty: the location of the fleet, if it has one.',
+              )}
               validate={validateLocation}
               saveValue={(value) => saveDeviceLocation(dataProvider, deviceId, value == null ? null : String(value))}
               iconOnly
@@ -41,12 +44,12 @@ export const DeviceLocationField: React.FC<{ device: ResourceRecord }> = ({ devi
           <Link href={openStreetMapUrl(data.location)} target='_blank' rel='noreferrer'>
             {data.value}
           </Link>
-          {data.source === 'fleet' && ' (fleet)'}
+          {data.source === 'fleet' && t(' (fleet)')}
         </>
       ) : error ? (
-        'Unavailable'
+        t('Unavailable')
       ) : data === undefined ? null : (
-        data?.value || 'Not set'
+        data?.value || t('Not set')
       )}
     </DetailField>
   );

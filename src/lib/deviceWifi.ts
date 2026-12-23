@@ -1,3 +1,5 @@
+import { t } from '../i18n';
+
 // Delete the device's active WLAN (NetworkManager connection) through the host OS SSH.
 // balenaOS keeps the connection profiles in NetworkManager's keyfiles; `nmcli connection delete`
 // deactivates the connection and removes its file, so it stays gone after a reboot.
@@ -16,7 +18,7 @@ export const isConnectionUuid = (value: unknown): value is string => typeof valu
 
 // Only an UUID that passed isConnectionUuid reaches the script.
 export const wifiDeleteScript = (uuid: string): string => {
-  if (!isConnectionUuid(uuid)) throw new Error('Invalid connection UUID');
+  if (!isConnectionUuid(uuid)) throw new Error(t('Invalid connection UUID'));
   return `nmcli connection delete uuid ${uuid}`;
 };
 

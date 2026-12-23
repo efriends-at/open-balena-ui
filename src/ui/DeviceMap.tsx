@@ -6,6 +6,7 @@ import 'leaflet/dist/leaflet.css';
 import 'leaflet.markercluster/dist/MarkerCluster.css';
 import * as React from 'react';
 import type { EstimatedArea, LocatedDevice, MapDevice } from '../lib/deviceLocation';
+import { t } from '../i18n';
 import { deviceOverallStatuses, deviceStateColor, worstDeviceStatus } from '../lib/deviceStatus';
 
 // Devices as points in their status color on OpenStreetMap; close ones are one ring with their number, its colors are
@@ -32,7 +33,7 @@ const COUNT = 24;
 type DeviceMarker = L.Marker & { deviceStatus: string };
 
 const statusLabel = (status: string): string =>
-  deviceOverallStatuses.find(({ value }) => value === status)?.label ?? 'Unknown';
+  deviceOverallStatuses.find(({ value }) => value === status)?.label ?? t('Unknown');
 
 const icon = (size: number, className: string, style: Partial<CSSStyleDeclaration>, text = '') => {
   const element = document.createElement('div');
@@ -95,8 +96,8 @@ const estimatedArea = (area: EstimatedArea, open: (id: number) => void): L.Layer
     dashArray: '5 5',
     fillOpacity: 0.18,
   });
-  const about = `Estimated from the IP address: around ${place}, about ± ${radiusKm} km`;
-  const names = devices.length > 10 ? [`${devices.length} devices`] : devices.map(deviceLabel);
+  const about = t('Estimated from the IP address: around %{place}, about ± %{radius} km', { place, radius: radiusKm });
+  const names = devices.length > 10 ? [t('%{count} devices', { count: devices.length })] : devices.map(deviceLabel);
   circle.bindTooltip(lines([about, ...names]), { sticky: true });
   if (devices.length === 1) return circle.on('click', () => open(devices[0].id));
   circle.bindPopup(deviceMenu(devices, open), { maxHeight: 220 });

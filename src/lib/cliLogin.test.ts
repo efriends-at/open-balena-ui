@@ -3,8 +3,7 @@ import test from 'node:test';
 import { allowedCliCallback, isTokenExpired, parseCliCallback } from './cliLogin';
 
 // what balena CLI 25 opens: encodeURIComponent(callback) with '%' -> '%25'
-const cliPath = (callback: string): string =>
-  `/login/cli/${encodeURIComponent(callback).replace(/%/g, '%25')}`;
+const cliPath = (callback: string): string => `/login/cli/${encodeURIComponent(callback).replace(/%/g, '%25')}`;
 
 test('parses the path the balena CLI opens', () => {
   assert.equal(parseCliCallback(cliPath('http://127.0.0.1:59664/auth'))?.href, 'http://127.0.0.1:59664/auth');

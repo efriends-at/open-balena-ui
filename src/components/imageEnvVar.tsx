@@ -18,12 +18,13 @@ import CopyChip from '../ui/CopyChip';
 import ReleaseImageInput from '../ui/ReleaseImageInput';
 import Row from '../ui/Row';
 import SemVerChip from '../ui/SemVerChip';
+import { t } from '../i18n';
 
 const searchFilters = [<SearchInput key='search' source='#name,value@ilike' alwaysOn />];
 
 export const ImageEnvVarList: React.FC = () => {
   return (
-    <List filters={searchFilters} title='Image Environment Vars'>
+    <List filters={searchFilters} title={t('Image Environment Vars')}>
       <Datagrid size='medium' rowClick={false}>
         <TextField label='Name' source='name' />
 
@@ -70,7 +71,7 @@ export const ImageEnvVarList: React.FC = () => {
 };
 
 export const ImageEnvVarCreate: React.FC = () => (
-  <Create title='Create Image Environment Var' redirect='list'>
+  <Create title={t('Create Image Environment Var')} redirect='list'>
     <SimpleForm>
       <ReleaseImageInput />
 
@@ -83,7 +84,7 @@ export const ImageEnvVarCreate: React.FC = () => (
 );
 
 export const ImageEnvVarEdit: React.FC = () => (
-  <Edit title='Edit Image Environment Var'>
+  <Edit title={t('Edit Image Environment Var')}>
     <SimpleForm>
       <ReleaseImageInput />
 

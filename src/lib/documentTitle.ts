@@ -1,5 +1,7 @@
 // Browser window titles: "<what you look at> - openBalena", derived from the route and the menu labels.
 
+import { t } from '../i18n';
+
 export const APP_TITLE = 'openBalena';
 
 export type AdminRoute =
@@ -60,10 +62,10 @@ export const routeTitle = (
   label: string | undefined,
   record: Record<string, unknown> | null | undefined,
 ): string => {
-  if (route.kind === 'dashboard') return formatDocumentTitle('Status');
+  if (route.kind === 'dashboard') return formatDocumentTitle(t('Status'));
   if (route.kind === 'other' || !label) return formatDocumentTitle();
   if (route.view === 'list') return formatDocumentTitle(label);
-  if (route.view === 'create') return formatDocumentTitle(`${label} › Create`);
+  if (route.view === 'create') return formatDocumentTitle(`${label} › ${t('Create')}`);
   const name = recordDisplayName(record) ?? `${label} #${route.id}`;
-  return formatDocumentTitle(route.view === 'edit' ? `${name} › Edit` : name);
+  return formatDocumentTitle(route.view === 'edit' ? `${name} › ${t('Edit')}` : name);
 };

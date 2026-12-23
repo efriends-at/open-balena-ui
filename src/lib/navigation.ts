@@ -1,4 +1,5 @@
 import type * as React from 'react';
+import { t } from '../i18n';
 
 // Where a list belongs, read from the `options` of the resources in App.tsx: the side menu, the tabs
 // above the lists, the breadcrumbs and the window titles all come from there.
@@ -43,13 +44,13 @@ export const listUrl = (resource: string): string => `/${encodeURIComponent(reso
 
 const menuLabel = (definitions: Definitions, name: string): string => {
   const { menuLabel: own, label } = optionsOf(definitions, name);
-  return own ?? label ?? name;
+  return t(own ?? label ?? name);
 };
 
 /** Name of a resource in titles, with its list where the label alone is ambiguous: "Devices › Config Vars". */
 export const resourceLabel = (definitions: Definitions, name: string): string => {
   const { label = name, tabOf } = optionsOf(definitions, name);
-  return tabOf ? `${resourceLabel(definitions, tabOf)} › ${label}` : label;
+  return tabOf ? `${resourceLabel(definitions, tabOf)} › ${t(label)}` : t(label);
 };
 
 /** The menu groups around an entry, outermost first. */
@@ -64,7 +65,7 @@ export const listTabsOf = (definitions: Definitions, name: string): { name: stri
   const main = optionsOf(definitions, name).tabOf ?? name;
   const tabs = Object.keys(definitions).filter((other) => optionsOf(definitions, other).tabOf === main);
   return tabs.length
-    ? [main, ...tabs].map((tab) => ({ name: tab, label: optionsOf(definitions, tab).label ?? tab }))
+    ? [main, ...tabs].map((tab) => ({ name: tab, label: t(optionsOf(definitions, tab).label ?? tab) }))
     : [];
 };
 
@@ -76,7 +77,7 @@ const groupCrumb = (definitions: Definitions, name: string): Crumb => {
 /** The way to a list: System › Software › Releases › Tags. */
 export const listCrumbs = (definitions: Definitions, name: string): Crumb[] => {
   const { tabOf, label = name } = optionsOf(definitions, name);
-  if (tabOf) return [...listCrumbs(definitions, tabOf), { label, to: listUrl(name) }];
+  if (tabOf) return [...listCrumbs(definitions, tabOf), { label: t(label), to: listUrl(name) }];
   const groups = menuGroupsOf(definitions, name).map((group) => groupCrumb(definitions, group));
   // a group that opens this very list is already the list's crumb: "Fleets", not "Fleets › All Fleets"
   if (groups[groups.length - 1]?.to === listUrl(name)) return groups;

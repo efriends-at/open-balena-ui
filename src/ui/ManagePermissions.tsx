@@ -11,6 +11,7 @@ import {
   type ListedPermission,
 } from '../lib/permissionsNormalizer';
 import { useAssignedIds } from './useAssignedIds';
+import { t } from '../i18n';
 
 interface PermissionRecord extends RaRecord {
   name: string; // e.g. 'resin.device.read?actor eq @__ACTOR_ID'
@@ -131,14 +132,14 @@ export const ManagePermissions: React.FC<ManagePermissionsProps> = ({ source, re
 
   return (
     <Box sx={{ width: 800, maxWidth: '100%' }}>
-      <strong style={{ margin: '40px 0 10px', display: 'block' }}>Permissions</strong>
+      <strong style={{ margin: '40px 0 10px', display: 'block' }}>{t('Permissions')}</strong>
 
       <GenericTransferList
         options={permissionOptions}
         value={selectedKeys}
         onChange={(keys) => setIds(idsOf(keys.map(String)))}
-        availableLabel='Available'
-        selectedLabel='Selected'
+        availableLabel={t('Available')}
+        selectedLabel={t('Selected')}
         listWidth={360}
         listHeight={400}
         onListScroll={() => setActiveTooltipKey(null)}

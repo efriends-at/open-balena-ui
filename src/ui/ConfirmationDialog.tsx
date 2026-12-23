@@ -1,6 +1,7 @@
 import { Box, Button, CircularProgress, DialogActions, DialogContent, DialogContentText } from '@mui/material';
 import { Dialog, DialogTitle } from './AppDialog';
 import React, { useState } from 'react';
+import { t } from '../i18n';
 
 export interface ConfirmationDialogProps {
   open?: boolean;
@@ -31,7 +32,7 @@ export const ConfirmationDialog: React.FC<ConfirmationDialogProps> = ({
 
       <DialogActions className='custom'>
         <Button variant='outlined' onClick={onClose} disabled={isLoading}>
-          Cancel
+          {t('Cancel')}
         </Button>
 
         <Button
@@ -47,7 +48,7 @@ export const ConfirmationDialog: React.FC<ConfirmationDialogProps> = ({
             }
           }}
         >
-          {isLoading ? <CircularProgress size={24} sx={{ color: 'white' }} /> : confirmButtonText || 'Confirm'}
+          {isLoading ? <CircularProgress size={24} sx={{ color: 'white' }} /> : confirmButtonText || t('Confirm')}
         </Button>
       </DialogActions>
     </Dialog>

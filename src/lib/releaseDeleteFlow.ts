@@ -1,3 +1,5 @@
+import { t, tn } from '../i18n';
+
 export interface ReleaseDeleteFlow {
   /** Performs the deletion (single release or bulk). */
   performDelete: () => Promise<unknown>;
@@ -20,7 +22,7 @@ export const runReleaseDelete = async ({
   try {
     await performDelete();
   } catch (error) {
-    notifyFailure(error instanceof Error ? error.message : 'Unknown error');
+    notifyFailure(error instanceof Error ? error.message : t('Unknown error'));
     return false;
   }
 
@@ -81,8 +83,8 @@ export const releaseUsage = async (
 
 export const releaseUsageMessage = ({ devices, fleets }: ReleaseUsage): string | undefined => {
   const parts = [
-    devices ? `${devices} device${devices === 1 ? '' : 's'}` : '',
-    fleets ? `${fleets} fleet${fleets === 1 ? '' : 's'} (target release)` : '',
+    devices ? tn(devices, '%{count} device', '%{count} devices') : '',
+    fleets ? tn(fleets, '%{count} fleet (target release)', '%{count} fleets (target release)') : '',
   ].filter(Boolean);
-  return parts.length ? `still in use by ${parts.join(' and ')}` : undefined;
+  return parts.length ? t('still in use by %{list}', { list: parts.join(t(' and ')) }) : undefined;
 };

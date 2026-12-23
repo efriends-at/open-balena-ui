@@ -12,6 +12,7 @@ import { detailPageOf } from '../lib/detailPages';
 import { parseAdminRoute } from '../lib/documentTitle';
 import { type Definitions, listUrl, menuGroupsOf } from '../lib/navigation';
 import { useAdminAccessContext } from '../hooks/useAdminAccessContext';
+import { t } from '../i18n';
 
 const StyledMenu = styled('div')(({ theme }) => {
   const isDark = theme.palette.mode === 'dark';
@@ -111,9 +112,9 @@ const TreeMenu: React.FC = () => {
   const [sidebarIsOpen] = useSidebarState();
   const { context: accessContext, error: accessError, isPending: accessPending } = useAdminAccessContext();
   const authMode = accessPending
-    ? 'Loading…'
+    ? t('Loading…')
     : accessError
-      ? 'Unavailable'
+      ? t('Unavailable')
       : accessContext?.enforcementEnabled
         ? 'RBAC'
         : 'Legacy';
@@ -160,7 +161,7 @@ const TreeMenu: React.FC = () => {
       key={name}
       className={isActive ? 'menu-entry-active' : undefined}
       to={to}
-      primaryText={options?.menuLabel ?? options?.label ?? name}
+      primaryText={t(options?.menuLabel ?? options?.label ?? name)}
       leftIcon={Icon ? <Icon /> : undefined}
       sx={indent(level)}
     />
@@ -174,7 +175,7 @@ const TreeMenu: React.FC = () => {
       return (
         <CustomMenuItem
           key={name}
-          name={options.label ?? name}
+          name={t(options.label ?? name)}
           icon={Icon ? <Icon /> : <></>}
           isOpen={openGroups.includes(name)}
           sidebarIsOpen={sidebarIsOpen}
@@ -193,10 +194,10 @@ const TreeMenu: React.FC = () => {
       </div>
 
       <div className='menu-entries'>{renderEntries(undefined, 0)}</div>
-      <div className='menu-environment' aria-label='System version information'>
+      <div className='menu-environment' aria-label={t('System version information')}>
         <div>ob-ui: {environment.REACT_APP_OPEN_BALENA_UI_VERSION ?? packageMetadata.version}</div>
-        <div>ob-api: {environment.REACT_APP_OPEN_BALENA_API_VERSION ?? 'Unavailable'}</div>
-        <div>auth mode: {authMode}</div>
+        <div>ob-api: {environment.REACT_APP_OPEN_BALENA_API_VERSION ?? t('Unavailable')}</div>
+        <div>{t('auth mode: %{mode}', { mode: authMode })}</div>
       </div>
     </StyledMenu>
   );

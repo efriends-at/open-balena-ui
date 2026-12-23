@@ -1,5 +1,6 @@
 import React from 'react';
 import { deviceLogServiceEvent, type DeviceLogServiceSelection } from '../lib/deviceServicePresentation';
+import { t } from '../i18n';
 
 interface LogSelection {
   selected: DeviceLogServiceSelection[];
@@ -35,6 +36,6 @@ export const DeviceLogSelectionProvider: React.FC<React.PropsWithChildren<{ devi
 
 export const useDeviceLogSelection = (): LogSelection => {
   const selection = React.useContext(SelectionContext);
-  if (!selection) throw new Error('Device log controls require a device log selection provider.');
+  if (!selection) throw new Error(t('Device log controls require a device log selection provider.'));
   return selection;
 };

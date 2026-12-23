@@ -1,14 +1,16 @@
+import { t } from '../i18n';
+
 // The states the supervisor reports for a service, and the engine for a container, in five groups:
 // the device page shows a group's symbol, the state itself in the symbol's tooltip.
 
 export type StateGroup = 'running' | 'working' | 'ready' | 'stopped' | 'failed';
 
 export const STATE_GROUPS: { group: StateGroup; label: string }[] = [
-  { group: 'running', label: 'Running' },
-  { group: 'working', label: 'Working (download, start, stop…)' },
-  { group: 'ready', label: 'Ready' },
-  { group: 'stopped', label: 'Stopped' },
-  { group: 'failed', label: 'Failed' },
+  { group: 'running', label: t('Running') },
+  { group: 'working', label: t('Working (download, start, stop…)') },
+  { group: 'ready', label: t('Ready') },
+  { group: 'stopped', label: t('Stopped') },
+  { group: 'failed', label: t('Failed') },
 ];
 
 const GROUP_OF: Record<string, StateGroup> = {
@@ -46,7 +48,9 @@ export const stateGroup = (status: unknown, exitCode?: number): StateGroup => {
 /** "Running", "Awaiting handover", "Exited (code 137)". */
 export const stateLabel = (status: unknown, exitCode?: number): string => {
   const state = String(status ?? '').trim();
-  if (!state) return 'Unknown';
-  const label = state[0].toUpperCase() + state.slice(1).toLowerCase();
-  return state.toLowerCase() === 'exited' && exitCode ? `${label} (code ${exitCode})` : label;
+  if (!state) return t('Unknown');
+  const label = t(state[0].toUpperCase() + state.slice(1).toLowerCase());
+  return state.toLowerCase() === 'exited' && exitCode
+    ? t('%{state} (code %{code})', { state: label, code: exitCode })
+    : label;
 };

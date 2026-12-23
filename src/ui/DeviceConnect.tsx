@@ -15,6 +15,7 @@ import {
 import type { ResourceRecord } from '../types/resource';
 import { EmbeddedFrame } from './EmbeddedFrame';
 import BuiltInDeviceConnect from './BuiltInDeviceConnect';
+import { t } from '../i18n';
 
 interface DeviceConnectProps {
   record?: ResourceRecord;
@@ -45,7 +46,7 @@ const LegacyDeviceConnect: React.FC<DeviceConnectProps> = ({ record: recordProp 
 
   const upsertUserPublicKey = async (publicKeySsh: string): Promise<void> => {
     if (!userId) {
-      throw new Error('User identifier not available');
+      throw new Error(t('User identifier not available'));
     }
 
     const keyTitle = 'open-balena-remote';
@@ -86,13 +87,13 @@ const LegacyDeviceConnect: React.FC<DeviceConnectProps> = ({ record: recordProp 
       const username = typeof user.data.username === 'string' ? user.data.username : '';
       const nextUrl = addDeviceConnectionCredentials(targets, target.id, remoteOrigin, username, sshKeys.privateKeySsh);
       if (!nextUrl) {
-        notify('Error: Invalid device connection target', { type: 'error' });
+        notify(t('Error: Invalid device connection target'), { type: 'error' });
         return;
       }
       setIframeUrl(nextUrl);
     })().catch((error: unknown) => {
       console.error(error);
-      notify(error instanceof Error ? error.message : 'Unable to connect to the device', { type: 'error' });
+      notify(error instanceof Error ? error.message : t('Unable to connect to the device'), { type: 'error' });
     });
   };
 
@@ -116,7 +117,7 @@ const LegacyDeviceConnect: React.FC<DeviceConnectProps> = ({ record: recordProp 
     const remoteBaseUrl = parseRemoteBaseUrl(environment.REACT_APP_OPEN_BALENA_REMOTE_URL);
     if (!remoteBaseUrl) {
       setLoaded(true);
-      notify('Device connections are unavailable because the remote access URL is not configured safely.', {
+      notify(t('Device connections are unavailable because the remote access URL is not configured safely.'), {
         type: 'error',
       });
       return;
@@ -131,7 +132,7 @@ const LegacyDeviceConnect: React.FC<DeviceConnectProps> = ({ record: recordProp 
           jwt: sessionJwt,
         });
         const hostTargets: DeviceConnectionTarget[] = hostUrl
-          ? [{ id: 'host:ssh', label: 'host - SSH', url: hostUrl }]
+          ? [{ id: 'host:ssh', label: t('host - SSH'), url: hostUrl }]
           : [];
         const installs = await dataProvider.getList<ResourceRecord>('image install', {
           pagination: { page: 1, perPage: 1000 },
@@ -241,7 +242,9 @@ const LegacyDeviceConnect: React.FC<DeviceConnectProps> = ({ record: recordProp 
         setTargets([...hostTargets, ...applicationTargets.flat()]);
       } catch (error) {
         console.error(error);
-        notify(error instanceof Error ? error.message : 'Unable to load device connection targets', { type: 'error' });
+        notify(error instanceof Error ? error.message : t('Unable to load device connection targets'), {
+          type: 'error',
+        });
       } finally {
         setLoaded(true);
       }
@@ -272,14 +275,14 @@ const LegacyDeviceConnect: React.FC<DeviceConnectProps> = ({ record: recordProp 
             },
           }}
         >
-          <strong style={{ flex: 1 }}>Connect</strong>
+          <strong style={{ flex: 1 }}>{t('Connect')}</strong>
 
           <SelectInput
             source='container'
             disabled={targets.length === 0}
             choices={targets}
             defaultValue='default'
-            emptyText='Select Service'
+            emptyText={t('Select Service')}
             emptyValue='default'
             optionText='label'
             optionValue='id'
@@ -299,7 +302,9 @@ export const DeviceConnect: React.FC<DeviceConnectProps> = ({ record: recordProp
 
   if (!environment.REACT_APP_OPEN_BALENA_REMOTE_URL) {
     if (!environment.REACT_APP_OPEN_BALENA_BUILT_IN_REMOTE_ENABLED) {
-      return <Alert severity='info'>Built-in remote access is not configured on this open-balena-ui server.</Alert>;
+      return (
+        <Alert severity='info'>{t('Built-in remote access is not configured on this open-balena-ui server.')}</Alert>
+      );
     }
     return record ? <BuiltInDeviceConnect record={record} /> : null;
   }

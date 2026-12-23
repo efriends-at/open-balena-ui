@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import * as React from 'react';
 import { useDataProvider, useNotify } from 'react-admin';
 import type { AdminAccessContext, OpenBalenaDataProvider } from '../dataProvider/openBalenaDataProvider';
+import { t } from '../i18n';
 
 interface AdminAccessContextState {
   context?: AdminAccessContext;
@@ -35,7 +36,7 @@ export const useAdminAccessContext = ({
   const error = query.error
     ? query.error instanceof Error
       ? query.error
-      : new Error('Unable to determine administrator access.')
+      : new Error(t('Unable to determine administrator access.'))
     : undefined;
   React.useEffect(() => {
     if (error) notify(error.message, { type: 'error' });

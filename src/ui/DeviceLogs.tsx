@@ -50,6 +50,7 @@ import { DeviceLogFilters } from './DeviceLogFilters';
 import { useDeviceLogSelection } from './DeviceLogSelection';
 import { ServiceBadge } from './ServiceBadge';
 import { useDeviceServicePresentation } from './useDeviceServicePresentation';
+import { t } from '../i18n';
 
 type DeviceRecord = ResourceRecord & { uuid: string };
 
@@ -66,7 +67,7 @@ const SourceMenu: React.FC<{ label: string; choices: DeviceLogServiceSelection[]
         indeterminate={count > 0 && !all}
         disabled={!choices.length}
         inputProps={{
-          'aria-label': `Toggle all ${label} logs`,
+          'aria-label': t('Toggle all %{label} logs', { label }),
           'aria-checked': count > 0 && !all ? 'mixed' : all,
         }}
         onChange={() =>
@@ -84,7 +85,7 @@ const SourceMenu: React.FC<{ label: string; choices: DeviceLogServiceSelection[]
         size='small'
         variant='text'
         endIcon={<ExpandMoreIcon />}
-        aria-label={`${label} log sources`}
+        aria-label={t('%{label} log sources', { label })}
         aria-haspopup='menu'
         aria-expanded={Boolean(anchor)}
         onClick={(event) => setAnchor(event.currentTarget)}
@@ -99,7 +100,7 @@ const SourceMenu: React.FC<{ label: string; choices: DeviceLogServiceSelection[]
             setAnchor(null);
           }}
         >
-          Select Container (clear selection)
+          {t('Select Container (clear selection)')}
         </MenuItem>
         {choices.map((choice) => {
           const checked = selected.some(({ serviceId }) => serviceId === choice.serviceId);
@@ -197,7 +198,7 @@ export const DeviceLogs: React.FC = () => {
     const poll = async () => {
       try {
         const token = authProvider?.getSession().jwt;
-        if (!token) throw new Error('Unable to fetch logs without a valid session.');
+        if (!token) throw new Error(t('Unable to fetch logs without a valid session.'));
         const response = await fetch(`${environment.REACT_APP_OPEN_BALENA_API_URL}/device/v2/${uuid}/logs`, {
           headers: { Authorization: `Bearer ${token}` },
           signal: controller.signal,
@@ -211,7 +212,9 @@ export const DeviceLogs: React.FC = () => {
       } catch (failure) {
         if (controller.signal.aborted) return;
         const message = withPermissionHint(
-          `Could not get device logs: ${failure instanceof Error ? failure.message : 'Unknown error'}`,
+          t('Could not get device logs: %{error}', {
+            error: failure instanceof Error ? failure.message : t('Unknown error'),
+          }),
           failure instanceof HttpError ? failure.status : undefined,
         );
         if (message !== lastFailure) console.error('Device log polling failed:', failure);
@@ -286,19 +289,19 @@ export const DeviceLogs: React.FC = () => {
   return (
     <Panel
       icon={<ArticleOutlinedIcon />}
-      title='Logs'
+      title={t('Logs')}
       collapsible={collapsible}
       disablePadding
       maximize={maximize}
       actions={
         <>
-          <SourceMenu label='App' choices={appChoices} />
-          <SourceMenu label='Containers' choices={containerChoices} />
-          <SourceMenu label='Supervisor' choices={supervisorChoices} />
-          <Tooltip title={`${showTimestamps ? 'Hide' : 'Show'} timestamps`}>
+          <SourceMenu label={t('App')} choices={appChoices} />
+          <SourceMenu label={t('Containers')} choices={containerChoices} />
+          <SourceMenu label={t('Supervisor')} choices={supervisorChoices} />
+          <Tooltip title={showTimestamps ? t('Hide timestamps') : t('Show timestamps')}>
             <IconButton
               size='small'
-              aria-label='Show timestamps'
+              aria-label={t('Show timestamps')}
               aria-pressed={showTimestamps}
               color={showTimestamps ? 'primary' : 'default'}
               onClick={() => setShowTimestamps(!showTimestamps)}
@@ -306,11 +309,11 @@ export const DeviceLogs: React.FC = () => {
               <AccessTimeIcon fontSize='small' />
             </IconButton>
           </Tooltip>
-          <Tooltip title='Download displayed logs'>
+          <Tooltip title={t('Download displayed logs')}>
             <span>
               <IconButton
                 size='small'
-                aria-label='Download displayed logs'
+                aria-label={t('Download displayed logs')}
                 disabled={!visible.length}
                 onClick={download}
               >
@@ -318,11 +321,11 @@ export const DeviceLogs: React.FC = () => {
               </IconButton>
             </span>
           </Tooltip>
-          <Tooltip title='Clear logs; show only subsequent entries'>
+          <Tooltip title={t('Clear logs; show only subsequent entries')}>
             <span>
               <IconButton
                 size='small'
-                aria-label='Clear logs'
+                aria-label={t('Clear logs')}
                 disabled={!active}
                 onClick={() => {
                   follow.current = true;
@@ -336,8 +339,12 @@ export const DeviceLogs: React.FC = () => {
         </>
       }
     >
-      {presentation.error && <Alert severity='error'>Unable to load log sources: {presentation.error.message}</Alert>}
-      {presentation.isPending && <LinearProgress aria-label='Loading log sources' />}
+      {presentation.error && (
+        <Alert severity='error'>
+          {t('Unable to load log sources: %{error}', { error: presentation.error.message })}
+        </Alert>
+      )}
+      {presentation.isPending && <LinearProgress aria-label={t('Loading log sources')} />}
       {error && <Alert severity='error'>{error}</Alert>}
       {/* search and filters inside the dark log terminal, as in balenaCloud */}
       <Box sx={{ backgroundColor: background }}>
@@ -352,7 +359,7 @@ export const DeviceLogs: React.FC = () => {
       <Box
         ref={logsContainerRef}
         role='log'
-        aria-label='Device log contents'
+        aria-label={t('Device log contents')}
         aria-live='off'
         onScroll={(event) => {
           const element = event.currentTarget;
@@ -377,9 +384,9 @@ export const DeviceLogs: React.FC = () => {
         }}
       >
         {!active ? (
-          <Typography variant='body2'>No services selected. Select a log source to see logs.</Typography>
+          <Typography variant='body2'>{t('No services selected. Select a log source to see logs.')}</Typography>
         ) : !visible.length ? (
-          <Typography variant='body2'>No matching logs.</Typography>
+          <Typography variant='body2'>{t('No matching logs.')}</Typography>
         ) : (
           visible.map((entry) => (
             <Box key={entry.key}>

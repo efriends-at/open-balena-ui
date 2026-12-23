@@ -5,6 +5,7 @@ import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 import environment from '../lib/reactAppEnv';
 import { DEFAULT_PUBLIC_URL_TAG, devicePublicUrl, publicUrlState } from '../lib/devicePublicUrl';
 import type { ResourceRecord } from '../types/resource';
+import { t } from '../i18n';
 
 // Device summary "Public Device URL": a switch that sets the device's public-url tag (like
 // balenaCloud's public device URL toggle) and a link to the URL while it is enabled. Hidden when
@@ -53,12 +54,17 @@ export const DevicePublicUrl: React.FC<{ device: ResourceRecord; label: React.Re
     const options = {
       onSuccess: () => {
         void deviceTags.refetch();
-        notify(`Public device URL ${enabled ? 'enabled' : 'disabled'}`, { type: 'success' });
+        notify(enabled ? t('Public device URL enabled') : t('Public device URL disabled'), { type: 'success' });
       },
       onError: (error: unknown) =>
-        notify(`Could not change the public device URL: ${error instanceof Error ? error.message : error}`, {
-          type: 'error',
-        }),
+        notify(
+          t('Could not change the public device URL: %{error}', {
+            error: error instanceof Error ? error.message : error,
+          }),
+          {
+            type: 'error',
+          },
+        ),
     };
     if (deviceTag) {
       update('device tag', { id: deviceTag.id, data: { value }, previousData: deviceTag }, options);
@@ -69,8 +75,8 @@ export const DevicePublicUrl: React.FC<{ device: ResourceRecord; label: React.Re
 
   const hint =
     state.source === 'fleet'
-      ? `Inherited from the fleet tag ${tagKey}; switching sets a device tag`
-      : `Sets the device tag ${tagKey}`;
+      ? t('Inherited from the fleet tag %{tag}; switching sets a device tag', { tag: tagKey })
+      : t('Sets the device tag %{tag}', { tag: tagKey });
 
   return (
     <Box>
@@ -82,7 +88,7 @@ export const DevicePublicUrl: React.FC<{ device: ResourceRecord; label: React.Re
             checked={state.enabled}
             disabled={busy}
             onChange={(event) => toggle(event.target.checked)}
-            inputProps={{ 'aria-label': 'Public device URL' }}
+            inputProps={{ 'aria-label': t('Public device URL') }}
           />
         </Tooltip>
         {state.enabled && url ? (
@@ -94,7 +100,7 @@ export const DevicePublicUrl: React.FC<{ device: ResourceRecord; label: React.Re
               href={url}
               target='_blank'
               rel='noopener noreferrer'
-              aria-label='Open public device URL'
+              aria-label={t('Open public device URL')}
             >
               <OpenInNewIcon fontSize='small' />
             </IconButton>

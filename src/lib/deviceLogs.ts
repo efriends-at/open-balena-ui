@@ -1,5 +1,6 @@
 import type { DeviceLogServiceSelection } from './deviceServicePresentation';
 import { matchesDeviceServiceLog } from './deviceServicePresentation';
+import { t } from '../i18n';
 
 export const logFontFamily = 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
 export const logPollIntervalMs = 2000;
@@ -137,19 +138,19 @@ export const logSeverity = (entry: DeviceLogEntry): 'error' | 'warning' | 'info'
 };
 
 export const parseDeviceLogs = (value: unknown): DeviceLogEntry[] => {
-  if (!Array.isArray(value)) throw new Error('The logs endpoint returned an invalid log list.');
+  if (!Array.isArray(value)) throw new Error(t('The logs endpoint returned an invalid log list.'));
   return value.map((row: unknown) => {
-    if (!row || typeof row !== 'object') throw new Error('The logs endpoint returned an invalid log entry.');
+    if (!row || typeof row !== 'object') throw new Error(t('The logs endpoint returned an invalid log entry.'));
     const entry = row as Record<string, unknown>;
     if (
       (typeof entry.timestamp !== 'number' && typeof entry.timestamp !== 'string') ||
       typeof entry.message !== 'string'
     )
-      throw new Error('The logs endpoint returned an invalid log entry.');
+      throw new Error(t('The logs endpoint returned an invalid log entry.'));
     const timestamp = new Date(entry.timestamp);
-    if (!Number.isFinite(timestamp.getTime())) throw new Error('The logs endpoint returned an invalid timestamp.');
+    if (!Number.isFinite(timestamp.getTime())) throw new Error(t('The logs endpoint returned an invalid timestamp.'));
     if (entry.serviceId != null && (!Number.isSafeInteger(Number(entry.serviceId)) || Number(entry.serviceId) <= 0))
-      throw new Error('The logs endpoint returned an invalid service identifier.');
+      throw new Error(t('The logs endpoint returned an invalid service identifier.'));
     return {
       timestamp: timestamp.toISOString(),
       message: entry.message,

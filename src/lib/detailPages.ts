@@ -1,20 +1,22 @@
+import { t } from '../i18n';
+
 // The pages of one record (fleet, device, release): their addresses and tabs. A tab's `path` is the
 // last part of the address; the numbers are older addresses that stay valid.
 
 export const fleetTabs = {
-  summary: { label: 'Summary' },
-  devices: { label: 'Devices', path: 'devices' },
-  releases: { label: 'Releases', path: 'releases' },
-  configVars: { label: 'Config Vars', path: '1' },
-  envVars: { label: 'Env Vars', path: '2' },
-  tags: { label: 'Tags', path: '3' },
+  summary: { label: t('Summary') },
+  devices: { label: t('Devices'), path: 'devices' },
+  releases: { label: t('Releases'), path: 'releases' },
+  configVars: { label: t('Config Vars'), path: '1' },
+  envVars: { label: t('Env Vars'), path: '2' },
+  tags: { label: t('Tags'), path: '3' },
 } as const;
 
 export const deviceTabs = {
-  summary: { label: 'Summary' },
-  configVars: { label: 'Config Vars', path: '1' },
-  envVars: { label: 'Env Vars', path: '2' },
-  tags: { label: 'Tags', path: '3' },
+  summary: { label: t('Summary') },
+  configVars: { label: t('Config Vars'), path: '1' },
+  envVars: { label: t('Env Vars'), path: '2' },
+  tags: { label: t('Tags'), path: '3' },
 } as const;
 
 type Tabs = Record<string, { label: string; path?: string }>;

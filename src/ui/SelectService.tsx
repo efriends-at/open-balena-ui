@@ -4,6 +4,7 @@ import type { DataProvider, Identifier, SelectInputProps } from 'react-admin';
 import { useQuery } from '@tanstack/react-query';
 import { getAll } from '../lib/clientSort';
 import { getManyById, refId } from '../lib/varOverrides';
+import { t } from '../i18n';
 
 // Choice of a service: of those installed on a device (the value is the service install) or of a
 // fleet's (the value is the service).
@@ -30,7 +31,9 @@ const loadDeviceServices = async (dataProvider: DataProvider, device: Identifier
     const service = services.get(refId(install['installs-service']) ?? -1);
     if (!service) return [];
     const fleet = fleets.get(refId(service.application) ?? -1);
-    return [{ id: install.id, name: `${fleet?.['app name'] ?? 'Unknown'}: ${service['service name'] ?? 'Unknown'}` }];
+    return [
+      { id: install.id, name: `${fleet?.['app name'] ?? t('Unknown')}: ${service['service name'] ?? t('Unknown')}` },
+    ];
   });
 };
 
@@ -54,7 +57,7 @@ const SelectServiceOf: React.FC<
   });
 
   const services = allServices ? [allServices, ...availableServices] : availableServices;
-  const choices = services.length ? services : [{ id: 0, name: '(No services installed)', disabled: true }];
+  const choices = services.length ? services : [{ id: 0, name: t('(No services installed)'), disabled: true }];
 
   // until the owner and its services are known: a disabled field in the same place
   return <SelectInput choices={choices} isPending={!owner || isLoading} {...rest} />;

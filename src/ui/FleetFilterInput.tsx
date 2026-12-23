@@ -2,6 +2,7 @@ import * as React from 'react';
 import { AutocompleteInput, ReferenceInput } from 'react-admin';
 import versions from '../versions';
 import environment from '../lib/reactAppEnv';
+import { t } from '../i18n';
 
 const applicationClass = versions.optionalField('applicationIsOfClass', environment.REACT_APP_OPEN_BALENA_API_VERSION);
 
@@ -41,7 +42,7 @@ export const FleetFilterInput: React.FC<FleetFilterInputProps> = ({ source = 'ap
       optionText='app name'
       size='small'
       filterToQuery={(searchText) => (searchText ? { 'app name@ilike': searchText } : {})}
-      TextFieldProps={{ placeholder: 'Fleet', hiddenLabel: true }}
+      TextFieldProps={{ placeholder: t('Fleet'), hiddenLabel: true }}
       sx={{ mt: 0, minWidth: 240 }}
     />
   </ReferenceInput>

@@ -31,10 +31,11 @@ import { applicationClass, fleetClasses } from '../ui/fieldChoices';
 import { FleetTargetRelease } from '../ui/FleetTargetRelease';
 import { DialogListActions } from '../ui/FormDialog';
 import { FleetAddDeviceRecordButton } from '../ui/FleetAddDevice';
+import { t } from '../i18n';
 
 const CustomBulkActionButtons: React.FC<{ disabled?: boolean }> = (props) => (
   <DeleteFleetButton size='small' variant='outlined' {...props}>
-    Delete
+    {t('Delete')}
   </DeleteFleetButton>
 );
 
@@ -46,7 +47,7 @@ export const FleetList: React.FC = () => {
   return (
     <List
       filters={searchFilters}
-      actions={<DialogListActions title='Create Fleet' form={<FleetCreateForm />} />}
+      actions={<DialogListActions title={t('Create Fleet')} form={<FleetCreateForm />} />}
       bulkActions={<CustomBulkActionButtons />}
     >
       <Datagrid
@@ -194,7 +195,7 @@ const FleetCreateForm: React.FC<Omit<SimpleFormProps, 'children'>> = (props) => 
 };
 
 export const FleetCreate: React.FC<CreateProps> = (props) => (
-  <Create title='Create Fleet' redirect='list' {...props}>
+  <Create title={t('Create Fleet')} redirect='list' {...props}>
     <FleetCreateForm />
   </Create>
 );

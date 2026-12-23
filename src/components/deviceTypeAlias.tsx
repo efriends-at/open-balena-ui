@@ -17,6 +17,7 @@ import { Datagrid, PageLoading } from '../ui/emptyAwareList';
 import List from '../ui/AppList';
 import Row from '../ui/Row';
 import { useAdminAccessContext } from '../hooks/useAdminAccessContext';
+import { t } from '../i18n';
 
 const searchFilters = [<SearchInput key='search' source='is referenced by-alias@ilike' alwaysOn />];
 
@@ -28,7 +29,7 @@ export const DeviceTypeAliasList: React.FC = () => {
   return (
     <List
       filters={searchFilters}
-      title='Device Type Aliases'
+      title={t('Device Type Aliases')}
       actions={canManage ? undefined : false}
       bulkActions={canManage ? undefined : false}
     >
@@ -51,7 +52,7 @@ export const DeviceTypeAliasList: React.FC = () => {
 };
 
 export const DeviceTypeAliasCreate: React.FC = () => (
-  <Create title='Create Device Type Alias' redirect='list'>
+  <Create title={t('Create Device Type Alias')} redirect='list'>
     <SimpleForm
       sx={{
         '.MuiFormControl-root': {
@@ -77,7 +78,7 @@ export const DeviceTypeAliasCreate: React.FC = () => (
 );
 
 export const DeviceTypeAliasEdit: React.FC = () => (
-  <Edit title='Edit Device Type Alias'>
+  <Edit title={t('Edit Device Type Alias')}>
     <SimpleForm
       sx={{
         '.MuiFormControl-root': {

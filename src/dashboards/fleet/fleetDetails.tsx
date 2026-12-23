@@ -17,6 +17,7 @@ import {
 } from '../../ui/fieldChoices';
 import { FleetTargetRelease } from '../../ui/FleetTargetRelease';
 import { getSemver } from '../../ui/SemVerChip';
+import { t } from '../../i18n';
 
 /** One detail with its edit pencil. */
 const EditableField: React.FC<
@@ -50,15 +51,15 @@ const EditableReference: React.FC<
   >
 > = ({ reference, nameField, link, loadChoices = loadRecordChoices(reference, nameField), ...field }) => (
   <EditableField {...field} loadChoices={loadChoices}>
-    <ReferenceField source={field.source} reference={reference} link={link} emptyText='None'>
+    <ReferenceField source={field.source} reference={reference} link={link} emptyText={t('None')}>
       <TextField source={nameField} sx={{ fontSize: 'inherit' }} />
     </ReferenceField>
   </EditableField>
 );
 
 const yesNo: Choice[] = [
-  { id: 'true', name: 'Yes' },
-  { id: 'false', name: 'No' },
+  { id: 'true', name: t('Yes') },
+  { id: 'false', name: t('No') },
 ];
 
 const EditableYesNo: React.FC<{ label: string; source: string }> = ({ label, source }) => {
@@ -82,7 +83,7 @@ const LATEST = 'latest';
 const loadTargetChoices = async (dataProvider: OpenBalenaDataProvider, fleet: ResourceRecord): Promise<Choice[]> => {
   const releases = await loadReleases(dataProvider, fleet.id);
   return [
-    { id: LATEST, name: 'Track latest release', updateData: trackLatestData(releases) },
+    { id: LATEST, name: t('Track latest release'), updateData: trackLatestData(releases) },
     ...releases.map((release) => ({
       id: release.id,
       name: getSemver(release),
@@ -101,7 +102,7 @@ const FleetDetails: React.FC = () => {
   return (
     <DetailGrid>
       <EditableReference
-        label='Organization'
+        label={t('Organization')}
         source='organization'
         reference='organization'
         nameField='name'
@@ -109,16 +110,16 @@ const FleetDetails: React.FC = () => {
         required
       />
 
-      <EditableField label='Slug' source='slug' required>
+      <EditableField label={t('Slug')} source='slug' required>
         <CopyChip title={String(record.slug ?? '')} label={String(record.slug ?? '')} />
       </EditableField>
 
-      <DetailField label='UUID'>
+      <DetailField label={t('UUID')}>
         <CopyChip title={uuid} label={uuid.slice(0, 7)} />
       </DetailField>
 
       <EditableReference
-        label='Device Type'
+        label={t('Device Type')}
         source='is for-device type'
         reference='device type'
         nameField='slug'
@@ -127,7 +128,7 @@ const FleetDetails: React.FC = () => {
       />
 
       <EditableField
-        label='Target Release'
+        label={t('Target Release')}
         source={fleetPinField}
         currentValue={record[TRACK_LATEST_FIELD] ? LATEST : (record[fleetPinField] as number | null)}
         required
@@ -136,12 +137,12 @@ const FleetDetails: React.FC = () => {
         <FleetTargetRelease />
       </EditableField>
 
-      <DetailField label='Created'>
+      <DetailField label={t('Created')}>
         <DateField source='created at' showTime sx={{ fontSize: 'inherit' }} />
       </DetailField>
 
       <EditableReference
-        label='Fleet Type'
+        label={t('Fleet Type')}
         source='application type'
         reference='application type'
         nameField='name'
@@ -150,13 +151,13 @@ const FleetDetails: React.FC = () => {
       />
 
       {applicationClass ? (
-        <EditableField label='Class' source={applicationClass} required loadChoices={async () => fleetClasses}>
+        <EditableField label={t('Class')} source={applicationClass} required loadChoices={async () => fleetClasses}>
           {fleetClasses.find(({ id }) => id === fleetClass)?.name ?? fleetClass}
         </EditableField>
       ) : null}
 
       <EditableReference
-        label='Depends on Fleet'
+        label={t('Depends on Fleet')}
         source='depends on-application'
         reference='application'
         nameField='app name'
@@ -165,9 +166,9 @@ const FleetDetails: React.FC = () => {
         }
       />
 
-      <EditableYesNo label='Host' source='is host' />
-      <EditableYesNo label='Archived' source='is archived' />
-      <EditableYesNo label='Public' source='is public' />
+      <EditableYesNo label={t('Host')} source='is host' />
+      <EditableYesNo label={t('Archived')} source='is archived' />
+      <EditableYesNo label={t('Public')} source='is public' />
     </DetailGrid>
   );
 };

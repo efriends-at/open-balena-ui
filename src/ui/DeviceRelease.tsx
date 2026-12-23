@@ -10,6 +10,7 @@ import { DeviceRefreshContext } from './DeviceRefreshContext';
 import ReleaseChip from './ReleaseChip';
 import TargetReleaseChip from './TargetReleaseChip';
 import VersionTransition from './VersionTransition';
+import { t } from '../i18n';
 
 const isPinnedOnRelease = versions.resource('isPinnedOnRelease', environment.REACT_APP_OPEN_BALENA_API_VERSION);
 
@@ -25,7 +26,7 @@ export const DeviceRelease: React.FC<{ device: Record<string, any> }> = ({ devic
   const runningId = relationshipId(device['is running-release']);
   const running = runningId === undefined ? undefined : <ReleaseChip release={runningId} />;
   // without the fleet the target is unknown: show what runs, not a wrong target
-  if (needsFleet && !fleet) return isPending || running ? (running ?? null) : <>Unknown</>;
+  if (needsFleet && !fleet) return isPending || running ? (running ?? null) : <>{t('Unknown')}</>;
 
   const { targetReleaseId, origin } = resolveDeviceTargetRelease({
     record: device,
@@ -46,8 +47,8 @@ export const DeviceRelease: React.FC<{ device: Record<string, any> }> = ({ devic
       status={updating ? 'updating' : 'outdated'}
       detail={
         updating
-          ? 'Release update running'
-          : `Release update pending${isDeviceOnline(device) ? '' : ' (device offline)'}`
+          ? t('Release update running')
+          : t('Release update pending') + (isDeviceOnline(device) ? '' : t(' (device offline)'))
       }
     />
   );

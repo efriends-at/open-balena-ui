@@ -25,6 +25,7 @@ import Row from '../ui/Row';
 import type { AdminAccessContext } from '../dataProvider/openBalenaDataProvider';
 import { useAdminAccessContext } from '../hooks/useAdminAccessContext';
 import { refSort } from '../lib/clientSort';
+import { t } from '../i18n';
 
 export const canManageUserKey = (record: RaRecord | undefined): boolean => typeof record?.['public key'] === 'string';
 export const canManageAllUserKeys = (context: AdminAccessContext): boolean =>
@@ -34,7 +35,7 @@ const UserKeyActions: React.FC = () => {
   const record = useRecordContext();
 
   if (!canManageUserKey(record)) {
-    return <>Read only</>;
+    return <>{t('Read only')}</>;
   }
 
   return (
@@ -75,7 +76,7 @@ export const UserKeysList: React.FC = () => {
             return typeof publicKey === 'string' ? (
               <CopyChip title={publicKey} label={`${publicKey.slice(0, 70)}...`} />
             ) : (
-              'Hidden'
+              t('Hidden')
             );
           }}
         />
@@ -118,7 +119,7 @@ export const UserKeysCreate: React.FC = () => {
 
   return (
     <Create
-      title='Create SSH Key'
+      title={t('Create SSH Key')}
       redirect='list'
       transform={(data) => ({ ...data, user: canManageAllKeys ? data.user : identity.id })}
     >
@@ -127,7 +128,7 @@ export const UserKeysCreate: React.FC = () => {
           {canManageAllKeys ? (
             <UserKeyOwnerInput />
           ) : (
-            <MuiTextField label='User' value={identity.fullName ?? identity.id} disabled fullWidth />
+            <MuiTextField label={t('User')} value={identity.fullName ?? identity.id} disabled fullWidth />
           )}
           <TextInput label='Title' source='title' validate={required()} size='large' />
         </Row>
@@ -145,7 +146,7 @@ const UserKeyEditForm: React.FC = () => {
     return null;
   }
   if (!canManageUserKey(record)) {
-    return <Alert severity='warning'>You can only edit your own SSH keys.</Alert>;
+    return <Alert severity='warning'>{t('You can only edit your own SSH keys.')}</Alert>;
   }
 
   return (
@@ -162,7 +163,7 @@ const UserKeyEditForm: React.FC = () => {
 };
 
 export const UserKeysEdit: React.FC = () => (
-  <Edit title='Edit SSH Key'>
+  <Edit title={t('Edit SSH Key')}>
     <UserKeyEditForm />
   </Edit>
 );

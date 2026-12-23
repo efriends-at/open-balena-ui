@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { Identifier, useNotify, useRecordContext, useRefresh } from 'react-admin';
 import { useDeleteDevice, useDeleteDeviceBulk } from '../lib/device';
 import { ConfirmationDialog } from './ConfirmationDialog';
+import { t } from '../i18n';
 
 export interface DeleteDeviceButtonProps {
   /** disabled without a selection (list toolbars) */
@@ -41,10 +42,10 @@ export const DeleteDeviceButton: React.FC<DeleteDeviceButtonProps> = ({
       if (selectedIds) await deleteDeviceBulk(selectedIds);
       else await deleteDevice(record);
       onDeleted?.();
-      notify('Device(s) successfully deleted', { type: 'success' });
+      notify(t('Device(s) successfully deleted'), { type: 'success' });
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Unknown error';
-      notify(`Failed to delete device(s): ${message}`, { type: 'error' });
+      const message = error instanceof Error ? error.message : t('Unknown error');
+      notify(t('Failed to delete device(s): %{error}', { error: message }), { type: 'error' });
     }
     setOpen(false);
     refresh();
@@ -52,7 +53,7 @@ export const DeleteDeviceButton: React.FC<DeleteDeviceButtonProps> = ({
 
   return (
     <>
-      <Tooltip title='Delete'>
+      <Tooltip title={t('Delete')}>
         <Button
           onClick={() => setOpen(true)}
           disabled={disabledProp}
@@ -69,11 +70,11 @@ export const DeleteDeviceButton: React.FC<DeleteDeviceButtonProps> = ({
 
       <ConfirmationDialog
         open={open}
-        title='Delete Device(s)'
-        content='Note: this action will be irreversible'
+        title={t('Delete Device(s)')}
+        content={t('Note: this action will be irreversible')}
         onConfirm={handleSubmit}
         onClose={() => setOpen(false)}
-        confirmButtonText='Delete'
+        confirmButtonText={t('Delete')}
       />
     </>
   );

@@ -3,6 +3,7 @@ import type { ResourceRecord } from '../types/resource';
 import type { RemoteTarget } from './builtInRemoteAccess';
 import { isContainerName } from './remoteTarget';
 import { getProgressPercentage } from './deviceUpdateProgress';
+import { t } from '../i18n';
 
 export const deviceLogServiceEvent = 'open-balena-ui:select-device-log-service';
 
@@ -161,7 +162,7 @@ export const presentDeviceServices = ({
     return {
       ...install,
       serviceId,
-      serviceName: typeof name === 'string' && name ? name : 'Unknown service',
+      serviceName: typeof name === 'string' && name ? name : t('Unknown service'),
     };
   });
   const forRelease = (
@@ -225,7 +226,7 @@ export const deviceServiceTerminalTargets = (
 ): RemoteTarget[] => {
   const targetIds = new Set<string>();
   return [
-    { id: 'host', label: 'Host OS', target: 'host' as const },
+    { id: 'host', label: t('Host OS'), target: 'host' as const },
     ...services.flatMap((service) => {
       const name = service.serviceName;
       const id = `container:${service.serviceGroup === 'supervisor' ? 'supervisor:' : ''}${name}`;

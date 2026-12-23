@@ -20,6 +20,7 @@ import { DeviceServiceVarEditForm } from '../components/deviceServiceVar';
 import { DeviceTagForm } from '../components/deviceTag';
 import { useModifyDeviceServiceVar } from '../lib/deviceServiceVar';
 import { deleteOverrides } from '../lib/varOverrides';
+import { t, tn } from '../i18n';
 
 // Edit and delete for lists merged from several resources (MergedList). A row's id is
 // `<resource>:<id>` of the record behind it, so a selection can span the resources.
@@ -28,17 +29,27 @@ import { deleteOverrides } from '../lib/varOverrides';
 export type EditForms = Record<string, { title: string; form: React.ReactElement }>;
 
 const deviceEditForms: EditForms = {
-  'device environment variable': { title: 'Edit Device Environment Var', form: <DeviceEnvVarForm /> },
-  'device config variable': { title: 'Edit Device Config Var', form: <DeviceConfigVarForm /> },
-  'device service environment variable': { title: 'Edit Device Service Var', form: <DeviceServiceVarEditForm /> },
-  'device tag': { title: 'Edit Device Tag', form: <DeviceTagForm /> },
+  'device environment variable': { title: t('Edit Device Environment Var'), form: <DeviceEnvVarForm /> },
+  'device config variable': { title: t('Edit Device Config Var'), form: <DeviceConfigVarForm /> },
+  'device service environment variable': { title: t('Edit Device Service Var'), form: <DeviceServiceVarEditForm /> },
+  'device tag': { title: t('Edit Device Tag'), form: <DeviceTagForm /> },
 };
+
+/** What is deleted. */
+type Noun = 'variable' | 'tag' | 'override';
+
+const countOf = (noun: Noun, count: number): string =>
+  noun === 'variable'
+    ? tn(count, '%{count} variable', '%{count} variables')
+    : noun === 'tag'
+      ? tn(count, '%{count} tag', '%{count} tags')
+      : tn(count, '%{count} override', '%{count} overrides');
 
 /** The confirmation of a delete button; deletes the records and refreshes everything showing them. */
 const DeleteConfirmation: React.FC<{
   ids: string[];
-  /** what is deleted, e.g. "override" */
-  noun: string;
+
+  noun: Noun;
   content: string;
   open: boolean;
   onClose: () => void;
@@ -52,9 +63,9 @@ const DeleteConfirmation: React.FC<{
     try {
       await deleteOverrides(dataProvider, ids);
       onSelect(selectedIds.filter((id) => !ids.includes(String(id))));
-      notify(ids.length === 1 ? `1 ${noun} deleted` : `${ids.length} ${noun}s deleted`, { type: 'success' });
+      notify(t('%{records} deleted', { records: countOf(noun, ids.length) }), { type: 'success' });
     } catch (error) {
-      notify(`Could not delete: ${(error as Error)?.message ?? error}`, { type: 'error' });
+      notify(t('Could not delete: %{error}', { error: (error as Error)?.message ?? error }), { type: 'error' });
     } finally {
       // also after an error: some of them may be gone
       refresh();
@@ -64,9 +75,9 @@ const DeleteConfirmation: React.FC<{
   return (
     <ConfirmationDialog
       open={open}
-      title={ids.length === 1 ? `Delete ${noun}?` : `Delete ${ids.length} ${noun}s?`}
+      title={t('Delete %{records}?', { records: countOf(noun, ids.length) })}
       content={content}
-      confirmButtonText='Delete'
+      confirmButtonText={t('Delete')}
       onConfirm={onConfirm}
       onClose={onClose}
     />
@@ -75,7 +86,7 @@ const DeleteConfirmation: React.FC<{
 
 /** The list's "Delete" action for the selected rows. */
 export const DeleteSelectedRecords: React.FC<{
-  noun: string;
+  noun: Noun;
   content: (count: number) => string;
   disabled?: boolean;
 }> = ({ noun, content, disabled }) => {
@@ -83,7 +94,13 @@ export const DeleteSelectedRecords: React.FC<{
   const [open, setOpen] = React.useState(false);
   return (
     <>
-      <ActionMenuItem label='Delete' icon={<DeleteIcon />} danger disabled={disabled} onClick={() => setOpen(true)} />
+      <ActionMenuItem
+        label={t('Delete')}
+        icon={<DeleteIcon />}
+        danger
+        disabled={disabled}
+        onClick={() => setOpen(true)}
+      />
       <DeleteConfirmation
         ids={selectedIds.map(String)}
         noun={noun}
@@ -106,7 +123,7 @@ export const RecordRowActions = <Row extends RaRecord>({
   recordOf: (row: Row) => { resource: string; id: number } | undefined;
   /** default: of a device's records */
   editForms?: EditForms;
-  noun: string;
+  noun: Noun;
   content: (row: Row) => string;
 }) => {
   const row = useRecordContext<Row>();
@@ -128,7 +145,7 @@ export const RecordRowActions = <Row extends RaRecord>({
         size='small'
         variant='outlined'
         color='error'
-        aria-label='delete'
+        aria-label={t('Delete')}
         sx={{ minWidth: 0 }}
         onClick={() => setConfirming(true)}
       >

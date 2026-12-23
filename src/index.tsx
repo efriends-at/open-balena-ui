@@ -7,6 +7,7 @@ import process from 'process';
 import { Buffer } from 'buffer';
 import './index.css';
 import App from './App';
+import { language } from './i18n';
 
 if (typeof globalThis.process === 'undefined') {
   (globalThis as typeof globalThis & { process: typeof process }).process = process;
@@ -21,6 +22,8 @@ if (typeof globalThis.Buffer === 'undefined') {
 if (window.location.hash.startsWith('#/')) {
   window.history.replaceState(window.history.state, '', window.location.hash.slice(1));
 }
+
+document.documentElement.lang = language;
 
 const container = document.getElementById('root');
 

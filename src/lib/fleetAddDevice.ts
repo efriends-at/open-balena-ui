@@ -1,4 +1,5 @@
 import type { FleetImageStatus } from '../dataProvider/openBalenaDataProvider';
+import { t } from '../i18n';
 
 export type KeyExpiry = 'never' | '1d' | '7d' | '30d' | '1y';
 
@@ -12,11 +13,14 @@ export const provisioningKeyExpiry = (expiry: KeyExpiry, now: number = Date.now(
 const megabytes = (bytes: number): string => `${Math.round(bytes / (1024 * 1024))} MB`;
 
 export const fleetImageProgressLabel = (status: Pick<FleetImageStatus, 'state' | 'progress'>): string => {
-  if (status.state === 'ready') return 'Image ready, starting the download…';
-  if (status.state === 'failed') return 'The image could not be prepared.';
+  if (status.state === 'ready') return t('Image ready, starting the download…');
+  if (status.state === 'failed') return t('The image could not be prepared.');
   const progress = status.progress;
-  if (!progress) return 'Preparing the image…';
+  if (!progress) return t('Preparing the image…');
   return progress.total
-    ? `Downloading the balenaOS base image: ${megabytes(progress.received)} of ${megabytes(progress.total)}`
-    : `Downloading the balenaOS base image: ${megabytes(progress.received)}`;
+    ? t('Downloading the balenaOS base image: %{received} of %{total}', {
+        received: megabytes(progress.received),
+        total: megabytes(progress.total),
+      })
+    : t('Downloading the balenaOS base image: %{received}', { received: megabytes(progress.received) });
 };

@@ -4,6 +4,7 @@ import { Dialog, DialogTitle } from './AppDialog';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useCreatePath, useResourceContext, useResourceDefinitions } from 'react-admin';
 import { resourceLabel } from '../lib/navigation';
+import { t } from '../i18n';
 
 // Every resource's create and edit page opens as a popup over the resource's list instead of a page
 // of its own. The URL stays the same (/fleet/create, /fleet/3), so every existing link, button and
@@ -54,7 +55,7 @@ const routeDialog = (Page: PageComponent, Background: PageComponent | undefined,
           disableScrollLock
         >
           <DialogTitle>
-            {mode === 'create' ? 'Create' : 'Edit'} · {label}
+            {mode === 'create' ? t('Create') : t('Edit')} · {label}
           </DialogTitle>
           <DialogContent sx={{ p: 0 }}>
             <Page {...props} />

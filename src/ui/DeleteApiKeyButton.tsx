@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { Identifier, useNotify, useRecordContext, useUnselectAll, useRefresh } from 'react-admin';
 import { useDeleteApiKey, useDeleteApiKeyBulk } from '../lib/apiKey';
 import { ConfirmationDialog } from './ConfirmationDialog';
+import { t } from '../i18n';
 
 interface DeleteApiKeyButtonProps {
   /** disabled without a selection (list toolbars) */
@@ -39,10 +40,10 @@ export const DeleteApiKeyButton: React.FC<DeleteApiKeyButtonProps> = ({
       } else {
         await deleteApiKey(record);
       }
-      notify('API Key(s) successfully deleted', { type: 'success' });
+      notify(t('API Key(s) successfully deleted'), { type: 'success' });
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Unknown error';
-      notify(`Failed to delete API Key(s): ${message}`, { type: 'error' });
+      const message = error instanceof Error ? error.message : t('Unknown error');
+      notify(t('Failed to delete API Key(s): %{error}', { error: message }), { type: 'error' });
     }
     setOpen(false);
     refresh();
@@ -64,11 +65,11 @@ export const DeleteApiKeyButton: React.FC<DeleteApiKeyButtonProps> = ({
 
       <ConfirmationDialog
         open={open}
-        title='Delete API Key(s)'
-        content='Note: this action will be irreversible'
+        title={t('Delete API Key(s)')}
+        content={t('Note: this action will be irreversible')}
         onConfirm={handleSubmit}
         onClose={() => setOpen(false)}
-        confirmButtonText='Delete'
+        confirmButtonText={t('Delete')}
       />
     </>
   );

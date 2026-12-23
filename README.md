@@ -502,6 +502,13 @@ VNC Services:
 **Note**: The port specified above is a host container port, so the service needs to be mapped to a host port matching
 the port specified in the label in your `docker-compose` file.
 
+## Language
+
+The interface is available in English (default) and German. The language is chosen in the top bar or on the login page
+and kept in the cookie `obui_language`; a change reloads the page. Texts of the API, the devices and raw field names
+stay English. In the code, the English text is the key: `t('Save')`, `tn(count, '%{count} device', '%{count} devices')`;
+the German texts are in `src/i18n/german.ts`, and `npm test` lists the ones that are missing.
+
 ## Dashboard URL Routes
 
 `open-balena-ui` includes routes that conform to the standard balena convention that you will see when running

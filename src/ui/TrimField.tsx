@@ -49,7 +49,7 @@ export const TrimField: React.FC<TrimFieldProps> = ({
   );
 
   if (!text && !source) {
-    throw new Error(`Missing mandatory prop: text or source`);
+    throw new Error('Missing mandatory prop: text or source');
   }
 
   return (

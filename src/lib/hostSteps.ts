@@ -1,3 +1,5 @@
+import { t } from '../i18n';
+
 // A job of fixed host OS steps, run as one shell script over SSH: every step reports its start and
 // exit code on a marked line, so the browser can show each step's progress and the output between.
 
@@ -84,7 +86,10 @@ export const applyStepEvent = <S extends string>(
     case 'done':
       return {
         ...set(event.step, event.code === 0 ? 'done' : 'failed'),
-        output: event.code === 0 ? state.output : [...state.output, `${labels[event.step]}: exit code ${event.code}`],
+        output:
+          event.code === 0
+            ? state.output
+            : [...state.output, t('%{step}: exit code %{code}', { step: labels[event.step], code: event.code })],
       };
     case 'skip':
       return set(event.step, 'skipped');

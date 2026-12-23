@@ -4,6 +4,7 @@ import { useNotify } from 'react-admin';
 import type { ContainerAction, ControlTarget, DeviceContainer } from '../lib/deviceContainers';
 import type { ResourceRecord } from '../types/resource';
 import { useRemoteDevice } from './useRemoteDevice';
+import { t } from '../i18n';
 
 const containersKey = (uuid: string | undefined) => ['deviceContainers', uuid] as const;
 
@@ -51,9 +52,13 @@ export const useContainerControl = (device: ResourceRecord) => {
       setBusy(true);
       try {
         await remote.json('/remote/containers', { action, target });
-        notify(`${label}: ${action === 'remove' ? 'removed' : `${action} done`}`, { type: 'success' });
+        notify(`${label}: ${action === 'remove' ? t('removed') : t('%{action} done', { action })}`, {
+          type: 'success',
+        });
       } catch (error) {
-        notify(`Could not ${action} ${label}: ${(error as Error).message}`, { type: 'error' });
+        notify(t('Could not %{action} %{label}: %{error}', { action, label, error: (error as Error).message }), {
+          type: 'error',
+        });
       } finally {
         setBusy(false);
         void refresh();

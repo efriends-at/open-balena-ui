@@ -1,3 +1,5 @@
+import { t } from '../i18n';
+
 // debug: a debug container an admin started on the device (deviceContainers)
 export type ContainerKind = 'service' | 'supervisor' | 'debug';
 
@@ -13,13 +15,13 @@ export const isContainerName = (value: unknown): value is string =>
   typeof value === 'string' && /^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$/.test(value);
 
 export const parseContainerSelector = (container: unknown, containerKind?: unknown): ContainerSelector => {
-  if (!isContainerName(container)) throw new Error('Invalid container name.');
+  if (!isContainerName(container)) throw new Error(t('Invalid container name.'));
   // Legacy clients reserved this name for Supervisor; explicit service selectors never do.
   const kind =
     containerKind === undefined ? (container === 'balena_supervisor' ? 'supervisor' : 'service') : containerKind;
-  if (kind !== 'service' && kind !== 'supervisor' && kind !== 'debug') throw new Error('Invalid container kind.');
+  if (kind !== 'service' && kind !== 'supervisor' && kind !== 'debug') throw new Error(t('Invalid container kind.'));
   if (kind === 'supervisor' && container !== 'balena_supervisor')
-    throw new Error('The Supervisor selector requires balena_supervisor.');
+    throw new Error(t('The Supervisor selector requires balena_supervisor.'));
   return { container, containerKind: kind };
 };
 
@@ -30,10 +32,10 @@ export const parseRemoteTarget = (
 ): RemoteTargetSelection => {
   if (target === 'host') {
     if (container !== undefined || containerKind !== undefined)
-      throw new Error('Host targets cannot specify a container or container kind.');
+      throw new Error(t('Host targets cannot specify a container or container kind.'));
     return { target: 'host' };
   }
-  if (target !== 'container') throw new Error('Invalid remote target.');
+  if (target !== 'container') throw new Error(t('Invalid remote target.'));
   return { target: 'container', ...parseContainerSelector(container, containerKind) };
 };
 

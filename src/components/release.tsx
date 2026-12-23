@@ -25,6 +25,7 @@ import SemVerTextField from '../ui/SemVerTextField';
 import FleetTypeFilter from '../ui/FleetTypeFilter';
 import FleetFilterInput from '../ui/FleetFilterInput';
 import { FLEET_TYPE_FILTER, fleetTypeLabels, fleetTypeOf } from '../lib/fleetType';
+import { t } from '../i18n';
 
 // Fleet dropdown like the device list's; it offers the applications of the selected fleet type
 // (Fleet / OS / Supervisor / Block), or all of them for "All".
@@ -77,7 +78,7 @@ const ReleaseVersionField: React.FC<{
   const record = useRecordContext();
   if (!record) return null;
   return (
-    <Link to={`/release/${record.id}/show`} title='Show the release details'>
+    <Link to={`/release/${record.id}/show`} title={t('Show the release details')}>
       <SemVerTextField record={record} />
     </Link>
   );
@@ -96,7 +97,7 @@ const ReleaseBulkActionButtons: React.FC<{ disabled?: boolean }> = ({ disabled }
       selectedIds={selectedIds}
       redirect={false}
     >
-      Delete
+      {t('Delete')}
     </DeleteReleaseButton>
   );
 };

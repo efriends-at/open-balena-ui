@@ -22,6 +22,7 @@ import { useReturnTo } from '../ui/returnTo';
 import { DialogListActions, EditDialogButton } from '../ui/FormDialog';
 import VarNameInput from '../ui/VarNameInput';
 import FleetFilterInput from '../ui/FleetFilterInput';
+import { t } from '../i18n';
 
 const searchFilters = [
   <SearchInput key='search' source='#name,value,device/device name@ilike' alwaysOn />,
@@ -32,8 +33,8 @@ export const DeviceEnvVarList: React.FC = () => {
   return (
     <List
       filters={searchFilters}
-      title='Device Environment Vars'
-      actions={<DialogListActions title='Create Device Environment Var' form={<DeviceEnvVarForm />} />}
+      title={t('Device Environment Vars')}
+      actions={<DialogListActions title={t('Create Device Environment Var')} form={<DeviceEnvVarForm />} />}
     >
       <Datagrid size='medium' rowClick={false}>
         <TextField label='Name' source='name' />
@@ -45,7 +46,7 @@ export const DeviceEnvVarList: React.FC = () => {
         {deviceValueColumns('env')}
 
         <Toolbar>
-          <EditDialogButton title='Edit Device Environment Var' form={<DeviceEnvVarForm />} />
+          <EditDialogButton title={t('Edit Device Environment Var')} form={<DeviceEnvVarForm />} />
           <RowDeleteButton redirect={false} />
         </Toolbar>
       </Datagrid>
@@ -72,18 +73,18 @@ export const DeviceEnvVarForm: React.FC<Omit<SimpleFormProps, 'children'>> = (pr
       />
     </ReferenceInput>
     <VarNameInput resource='device environment variable' validate={required()} />
-    <JsonValueInput label='Value' source='value' validate={required()} />
+    <JsonValueInput label={t('Value')} source='value' validate={required()} />
   </SimpleForm>
 );
 
 export const DeviceEnvVarCreate: React.FC = () => (
-  <Create title='Create Device Environment Var' redirect={useReturnTo()}>
+  <Create title={t('Create Device Environment Var')} redirect={useReturnTo()}>
     <DeviceEnvVarForm />
   </Create>
 );
 
 export const DeviceEnvVarEdit: React.FC = () => (
-  <Edit redirect={useReturnTo()} title='Edit Device Environment Var'>
+  <Edit redirect={useReturnTo()} title={t('Edit Device Environment Var')}>
     <DeviceEnvVarForm />
   </Edit>
 );

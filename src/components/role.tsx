@@ -5,6 +5,7 @@ import { Datagrid } from '../ui/emptyAwareList';
 import List from '../ui/AppList';
 import { useModifyRole } from '../lib/role';
 import ManagePermissions from '../ui/ManagePermissions';
+import { t } from '../i18n';
 
 const searchFilters = [<SearchInput key='search' source='name@ilike' alwaysOn />];
 
@@ -23,7 +24,7 @@ export const RoleList: React.FC = () => {
 };
 
 export const RoleCreate: React.FC = () => (
-  <Create title='Create Role'>
+  <Create title={t('Create Role')}>
     <SimpleForm>
       <TextInput source='name' validate={required()} size='large' fullWidth={true} />
     </SimpleForm>
@@ -35,7 +36,7 @@ export const RoleEdit: React.FC = () => {
 
   return (
     <Edit
-      title='Edit Role'
+      title={t('Edit Role')}
       transform={modifyRole}
       sx={{
         '> div > div': {

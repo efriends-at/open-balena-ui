@@ -9,6 +9,7 @@ import { FilterChips } from './FilterChipsSlot';
 import { FLEET_FILTER, OVERALL_STATUS_FILTER } from '../lib/deviceListLink';
 import { pointlessWhenEmpty } from '../lib/genericFilter';
 import { deviceOnlineStatusField, getDeviceOnlineFilterValue, parseDeviceOnlineFilterValue } from '../lib/deviceStatus';
+import { t } from '../i18n';
 
 const onlineStatusFilter = `${deviceOnlineStatusField}@eq`;
 const tagFilter = 'device tag@any';
@@ -33,7 +34,7 @@ const DeviceFilterButton: React.FC<{
       color={hasActiveFilters ? 'primary' : 'inherit'}
       disabled={pointlessWhenEmpty({ total, isPending }, hasActiveFilters)}
     >
-      Filter
+      {t('Filter')}
     </Button>
   );
 };
@@ -62,7 +63,7 @@ const OnlineOnlyButton: React.FC = () => {
       onClick={toggleOnlineOnly}
       disabled={pointlessWhenEmpty({ total, isPending }, onlineOnly)}
     >
-      Online only
+      {t('Online only')}
     </Button>
   );
 };

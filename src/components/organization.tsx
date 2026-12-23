@@ -16,6 +16,7 @@ import { Datagrid, PageLoading } from '../ui/emptyAwareList';
 import List from '../ui/AppList';
 import { useAdminAccessContext } from '../hooks/useAdminAccessContext';
 import { countSort } from '../lib/clientSort';
+import { t } from '../i18n';
 
 const searchFilters = [<SearchInput key='search' source='name@ilike' alwaysOn />];
 
@@ -55,7 +56,7 @@ export const OrganizationList: React.FC = () => {
 };
 
 export const OrganizationCreate: React.FC = () => (
-  <Create title='Create Org'>
+  <Create title={t('Create Org')}>
     <SimpleForm>
       <TextInput source='name' validate={required()} size='large' fullWidth={true} />
       <TextInput source='handle' validate={required()} size='large' fullWidth={true} />
@@ -64,7 +65,7 @@ export const OrganizationCreate: React.FC = () => (
 );
 
 export const OrganizationEdit: React.FC = () => (
-  <Edit title='Edit Org'>
+  <Edit title={t('Edit Org')}>
     <SimpleForm>
       <TextInput source='name' validate={required()} size='large' fullWidth={true} />
       <TextInput source='handle' validate={required()} size='large' fullWidth={true} />

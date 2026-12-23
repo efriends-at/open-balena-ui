@@ -1,6 +1,7 @@
 import * as React from 'react';
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
 import { Box, Button, Popover, Tooltip } from '@mui/material';
+import { t } from '../i18n';
 
 /**
  * The "Actions" dropdown of lists and of the device page. Its entries are buttons (ActionMenuItem,
@@ -23,7 +24,7 @@ export const ActionMenu: React.FC<React.PropsWithChildren<{ disabled?: boolean }
         aria-expanded={Boolean(anchor)}
         onClick={(event) => setAnchor(event.currentTarget)}
       >
-        Actions
+        {t('Actions')}
       </Button>
       <Popover
         open={Boolean(anchor)}

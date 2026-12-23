@@ -1,6 +1,7 @@
 import { Box, LinearProgress, Typography } from '@mui/material';
 import React from 'react';
 import type { DeviceUpdateActivity } from '../lib/deviceUpdateActivity';
+import { t } from '../i18n';
 
 // Progress bars under the "Updating" status of the device summary, one per running update.
 export const DeviceUpdateProgress: React.FC<{ activities: DeviceUpdateActivity[] }> = ({ activities }) => {
@@ -10,11 +11,11 @@ export const DeviceUpdateProgress: React.FC<{ activities: DeviceUpdateActivity[]
       {activities.map((activity) => (
         <Box key={activity.kind} sx={{ mt: 0.5 }}>
           <Typography component='div' variant='caption' color='text.secondary' sx={{ lineHeight: 1.4 }}>
-            {activity.label}: {activity.stage}
+            {activity.label}: {t(activity.stage)}
             {activity.progress !== undefined ? ` · ${activity.progress}%` : ''}
           </Typography>
           <LinearProgress
-            aria-label={`${activity.label} update progress`}
+            aria-label={t('%{label} update progress', { label: activity.label })}
             variant={activity.progress === undefined ? 'indeterminate' : 'determinate'}
             value={activity.progress}
           />

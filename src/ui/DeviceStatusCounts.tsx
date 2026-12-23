@@ -7,6 +7,7 @@ import { deviceListPathForFleet } from '../lib/deviceListLink';
 import { deviceOverallStatuses, type DeviceOverallStatus } from '../lib/deviceStatus';
 import { loadDeviceStatusCounts, noDevices, type DeviceStatusCounts } from '../lib/deviceStatusCounts';
 import { PageEmpty, PageLoading } from './emptyAwareList';
+import { t } from '../i18n';
 
 // How many devices of a fleet are in which status: as columns of the fleet list and as a bar on the
 // fleet page. Every number links to these devices.
@@ -107,7 +108,11 @@ export const FleetDeviceTotal: React.FC<{ fleetId: number }> = ({ fleetId }) => 
 export const FleetDeviceStatus: React.FC<{ fleetId: number }> = ({ fleetId }) => {
   const { data, error } = useDeviceStatusCounts(fleetId);
   if (!data) {
-    return error ? <Alert severity='error'>Could not load the devices: {error.message}</Alert> : <PageLoading />;
+    return error ? (
+      <Alert severity='error'>{t('Could not load the devices: %{error}', { error: error.message })}</Alert>
+    ) : (
+      <PageLoading />
+    );
   }
   const counts = data.get(fleetId);
   return counts ? <StatusBar fleetId={fleetId} counts={counts} /> : <PageEmpty />;

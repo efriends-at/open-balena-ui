@@ -4,11 +4,12 @@ import MenuItem from '@mui/material/MenuItem';
 import Select from '@mui/material/Select';
 import * as React from 'react';
 import { AutocompleteInput, ReferenceInput, useListContext } from 'react-admin';
+import { t } from '../i18n';
 
 const actorTypeOptions = [
-  { id: 'user', name: 'User', reference: 'user', optionText: 'username' },
-  { id: 'device', name: 'Device', reference: 'device', optionText: 'device name' },
-  { id: 'fleet', name: 'Fleet', reference: 'application', optionText: 'app name' },
+  { id: 'user', name: t('User'), reference: 'user', optionText: 'username' },
+  { id: 'device', name: t('Device'), reference: 'device', optionText: 'device name' },
+  { id: 'fleet', name: t('Fleet'), reference: 'application', optionText: 'app name' },
 ] as const;
 
 type ActorType = (typeof actorTypeOptions)[number]['id'] | '';
@@ -16,7 +17,7 @@ type ActorType = (typeof actorTypeOptions)[number]['id'] | '';
 export interface ActorFilterProps {
   /** The source field to filter on (defaults to 'is of-actor') */
   source?: string;
-  /** Label for the type selector (defaults to 'Assigned To') */
+  /** Label for the type selector (defaults to t('Assigned To')) */
   label?: string;
   /** Whether this filter should always be visible */
   alwaysOn?: boolean;
@@ -24,7 +25,7 @@ export interface ActorFilterProps {
 
 const ActorFilter: React.FC<ActorFilterProps> = ({
   source = 'is of-actor',
-  label = 'Assigned To',
+  label = t('Assigned To'),
   // alwaysOn is used by react-admin's List component to determine filter visibility
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   alwaysOn,
@@ -63,7 +64,7 @@ const ActorFilter: React.FC<ActorFilterProps> = ({
           onChange={(e) => handleTypeChange(e.target.value as ActorType)}
         >
           <MenuItem value=''>
-            <em>Any</em>
+            <em>{t('Any')}</em>
           </MenuItem>
           {actorTypeOptions.map((opt) => (
             <MenuItem key={opt.id} value={opt.id}>
@@ -80,7 +81,7 @@ const ActorFilter: React.FC<ActorFilterProps> = ({
             label={false}
             helperText={false}
             size='small'
-            TextFieldProps={{ placeholder: `Select ${selectedTypeConfig.name}`, hiddenLabel: true }}
+            TextFieldProps={{ placeholder: t('Select %{name}', { name: selectedTypeConfig.name }), hiddenLabel: true }}
             sx={{ minWidth: 200, mt: 0 }}
             filterToQuery={(searchText) => ({
               [`${selectedTypeConfig.optionText}@ilike`]: searchText,

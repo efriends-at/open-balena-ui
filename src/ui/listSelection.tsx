@@ -14,6 +14,7 @@ import {
 import { Box, Checkbox, Link, TableCell, TableHead, TableRow, Typography } from '@mui/material';
 import { DIRECT_DB_RESOURCES } from '../dataProvider/openBalenaDataProvider';
 import { ODATA_RESOURCES } from '../dataProvider/odataDataProvider';
+import { t } from '../i18n';
 
 // Selecting rows across pages. The header checkbox selects the page first (and shows a half state
 // while more rows exist on other pages); a second click selects every row of the list (all pages,
@@ -82,7 +83,7 @@ export const useListSelection = (rowRule?: RowRule) => {
       if (state) state.current.allIds = ids;
       onSelect(ids);
     } catch (error) {
-      notify(`Could not select all rows: ${(error as Error).message}`, { type: 'error' });
+      notify(t('Could not select all rows: %{error}', { error: (error as Error).message }), { type: 'error' });
     } finally {
       setLoading(false);
     }
@@ -122,10 +123,10 @@ export const SelectionDatagridHeader: React.FC<DatagridHeaderProps> = (props) =>
   // expandable rows keep react-admin's header (expand-all button); none of our lists has them
   if (hasExpand) return <DatagridHeader {...props} />;
   const label = selection.allSelected
-    ? 'Clear selection'
+    ? t('Clear selection')
     : selection.pageSelected
-      ? `Select all ${selection.total ?? ''} rows`
-      : 'Select this page';
+      ? t('Select all %{count} rows', { count: selection.total ?? '' })
+      : t('Select this page');
   return (
     <TableHead className={[className, DatagridClasses.thead].filter(Boolean).join(' ')}>
       <TableRow className={`${DatagridClasses.row} ${DatagridClasses.headerRow}`}>
@@ -169,7 +170,7 @@ export const SelectionSummary: React.FC = () => {
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, whiteSpace: 'nowrap' }}>
       <Typography variant='body2' color='text.secondary'>
         {selection.count}
-        {selection.total != null ? `/${selection.total}` : ''} selected
+        {selection.total != null ? `/${selection.total}` : ''} {t('selected')}
       </Typography>
       <Link
         component='button'
@@ -178,7 +179,7 @@ export const SelectionSummary: React.FC = () => {
         disabled={selection.loading}
         onClick={selection.allSelected ? selection.clear : () => void selection.selectAll()}
       >
-        {selection.allSelected ? 'Clear' : 'Select all'}
+        {selection.allSelected ? t('Clear') : t('Select all')}
       </Link>
     </Box>
   );

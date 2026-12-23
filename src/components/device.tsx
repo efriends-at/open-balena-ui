@@ -54,6 +54,7 @@ import { FLEET_FILTER } from '../lib/deviceListLink';
 import { CreateDialogButton } from '../ui/FormDialog';
 import { HeartbeatStatusIcon, VpnStatusIcon } from '../ui/DeviceConnectivityStatusIcon';
 import { getDeviceListUpdateProgress } from '../lib/deviceUpdateActivity';
+import { t } from '../i18n';
 
 const isPinnedOnRelease = versions.resource('isPinnedOnRelease', environment.REACT_APP_OPEN_BALENA_API_VERSION);
 const applicationClass = versions.optionalField('applicationIsOfClass', environment.REACT_APP_OPEN_BALENA_API_VERSION);
@@ -69,7 +70,7 @@ const ListUpdateProgress: React.FC<{ record: Record<string, any> }> = ({ record 
       sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75, ml: 1, verticalAlign: 'middle' }}
     >
       <LinearProgress
-        aria-label='Update progress'
+        aria-label={t('Update progress')}
         variant={progress === undefined ? 'indeterminate' : 'determinate'}
         value={progress}
         sx={{ width: 60 }}
@@ -131,7 +132,7 @@ const CustomBulkActionButtons: React.FC<DeleteDeviceButtonProps> = (props) => {
       onDeleted={() => onUnselectItems()}
       {...props}
     >
-      Delete
+      {t('Delete')}
     </DeleteDeviceButton>
   );
 };
@@ -167,8 +168,8 @@ const DeviceListActions = () => {
     <TopToolbar>
       <DeviceListAddDeviceButton />
       <CreateDialogButton
-        label='Register device'
-        title='Register Device'
+        label={t('Register device')}
+        title={t('Register Device')}
         form={<DeviceCreateForm />}
         // the list of one fleet: registered there
         record={filter?.[FLEET_FILTER] ? { 'belongs to-application': filter[FLEET_FILTER] } : undefined}
@@ -195,7 +196,7 @@ export const DeviceList: React.FC<ListProps<any> & { fleetId?: number }> = ({ fl
       })}
       filters={fleetId == null ? deviceFilters : deviceFilters.filter((filter) => !isFleetFilter(filter))}
       // the device filter dialog covers the device-specific filters; this one any other field
-      genericFilterLabel='Field filter'
+      genericFilterLabel={t('Field filter')}
       actions={<DeviceListActions />}
       bulkActions={DeviceBulkActionButtons}
       // keep the toolbar (Add device / Register device) when a fleet has no devices yet, instead
@@ -341,7 +342,7 @@ const DeviceCreateForm: React.FC<Omit<SimpleFormProps, 'children'>> = (props) =>
       </FormDataConsumer>
     </Row>
 
-    <SelectOperatingSystem label='Target OS' source='should be operated by-release' />
+    <SelectOperatingSystem label={t('Target OS')} source='should be operated by-release' />
   </SimpleForm>
 );
 
@@ -356,7 +357,7 @@ export const DeviceCreate: React.FC = () => {
   };
 
   return (
-    <Create title='Create Device' transform={createDevice} mutationOptions={{ onSuccess }}>
+    <Create title={t('Create Device')} transform={createDevice} mutationOptions={{ onSuccess }}>
       <DeviceCreateForm />
     </Create>
   );

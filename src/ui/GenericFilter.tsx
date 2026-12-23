@@ -33,6 +33,7 @@ import {
 } from '../lib/genericFilter';
 import { columnFilterFields, isColumnVisible, type ColumnSpec } from '../lib/listColumns';
 import { useListColumns } from './ListColumns';
+import { t } from '../i18n';
 
 // "Filter" button + active condition chips for every list (added by AppList). The dialog edits a
 // list of field ▸ operator ▸ value conditions; the fields come from the records the list shows.
@@ -71,18 +72,18 @@ const useFields = (resource: string, declared: ColumnSpec[] | undefined, conditi
     const shown = columnFilterFields(
       columns.filter((c) => visible.has(c.key)),
       seen,
-    ).map((f) => ({ ...f, group: 'Shown columns' }));
+    ).map((f) => ({ ...f, group: t('Shown columns') }));
     const hidden = columnFilterFields(
       columns.filter((c) => !visible.has(c.key)),
       seen,
     )
       .filter((f) => !shown.some((s) => s.source === f.source))
-      .map((f) => ({ ...f, group: 'Hidden columns' }));
+      .map((f) => ({ ...f, group: t('Hidden columns') }));
     return [...shown, ...hidden];
   }, [declared, columns, seen, prefs]);
   const missing = conditions
     .filter((c) => !options.some((o) => o.source === c.field))
-    .map((c) => ({ ...fieldOf(seen, c.field), ...(declared ? { group: 'Hidden columns' } : {}) }));
+    .map((c) => ({ ...fieldOf(seen, c.field), ...(declared ? { group: t('Hidden columns') } : {}) }));
   return [...options, ...missing];
 };
 
@@ -97,14 +98,14 @@ const ValueInput: React.FC<{ field: FilterField; draft: Draft; onChange: (text: 
       <TextField
         select
         size='small'
-        label='Value'
+        label={t('Value')}
         value={draft.text}
         SelectProps={{ size: 'small' }}
         onChange={(e) => onChange(e.target.value)}
         sx={{ flex: 1 }}
       >
-        <MenuItem value='true'>true</MenuItem>
-        <MenuItem value='false'>false</MenuItem>
+        <MenuItem value='true'>{t('yes')}</MenuItem>
+        <MenuItem value='false'>{t('no')}</MenuItem>
       </TextField>
     );
   }
@@ -112,7 +113,7 @@ const ValueInput: React.FC<{ field: FilterField; draft: Draft; onChange: (text: 
   return (
     <TextField
       size='small'
-      label={field.type === 'reference' ? `${fieldLabel(field.path?.split('/').pop() ?? 'name')}` : 'Value'}
+      label={field.type === 'reference' ? t(fieldLabel(field.path?.split('/').pop() ?? 'name')) : t('Value')}
       type={field.type === 'date' ? 'date' : field.type === 'number' ? 'number' : 'text'}
       value={draft.text}
       error={invalid}
@@ -157,8 +158,9 @@ const FilterDialog: React.FC<{
       <DialogTitle>{title}</DialogTitle>
       <DialogContent>
         <Typography variant='body2' color='text.secondary' sx={{ mb: 2 }}>
-          All conditions must match. The fields are the list's columns (hidden ones too, see the column button in the
-          table header); reference columns such as Device or Fleet compare the name of the referenced record.
+          {t(
+            "All conditions must match. The fields are the list's columns (hidden ones too, see the column button in the table header); reference columns such as Device or Fleet compare the name of the referenced record.",
+          )}
         </Typography>
         {drafts.map((draft, index) => {
           const field = fieldOf(fields, draft.field);
@@ -170,7 +172,7 @@ const FilterDialog: React.FC<{
                 options={fields}
                 groupBy={fields.some((f) => f.group) ? (option) => (option as FieldOption).group ?? '' : undefined}
                 value={draft.field ? field : null}
-                getOptionLabel={(option) => option.label}
+                getOptionLabel={(option) => t(option.label)}
                 isOptionEqualToValue={(a, b) => a.source === b.source}
                 onChange={(_, option) => {
                   const nextOperators = operatorsFor(option?.type ?? 'text', option?.many);
@@ -180,13 +182,13 @@ const FilterDialog: React.FC<{
                     text: option?.type === field.type ? draft.text : '',
                   });
                 }}
-                renderInput={(params) => <TextField {...params} label='Field' />}
+                renderInput={(params) => <TextField {...params} label={t('Field')} />}
                 sx={{ flex: 1.2 }}
               />
               <TextField
                 select
                 size='small'
-                label='Operator'
+                label={t('Operator')}
                 value={draft.operator}
                 onChange={(e) => update(index, { operator: e.target.value as Operator })}
                 // the theme's Select default (medium) would make it taller than the other inputs
@@ -195,13 +197,13 @@ const FilterDialog: React.FC<{
               >
                 {operators.map((op) => (
                   <MenuItem key={op} value={op}>
-                    {operatorLabels[op]}
+                    {t(operatorLabels[op])}
                   </MenuItem>
                 ))}
               </TextField>
               <ValueInput field={field} draft={draft} onChange={(text) => update(index, { text })} />
               <IconButton
-                aria-label='remove condition'
+                aria-label={t('remove condition')}
                 sx={{ height: 32, width: 32 }}
                 onClick={() => setDrafts((current) => current.filter((_, i) => i !== index))}
               >
@@ -217,20 +219,20 @@ const FilterDialog: React.FC<{
           sx={compactButton}
           onClick={() => setDrafts((current) => [...current, { field: '', operator: 'contains', text: '' }])}
         >
-          Add condition
+          {t('Add condition')}
         </Button>
       </DialogContent>
       <DialogActions sx={{ justifyContent: 'space-between', px: 3, pb: 2 }}>
         {/* same height as the condition inputs (size small, 32px) */}
         <Button variant='outlined' sx={compactButton} onClick={() => onApply([])}>
-          Reset
+          {t('Reset')}
         </Button>
         <Box sx={{ display: 'flex', gap: 1 }}>
           <Button variant='outlined' sx={compactButton} onClick={onClose}>
-            Cancel
+            {t('Cancel')}
           </Button>
           <Button size='small' sx={compactButton} variant='contained' onClick={() => onApply(toConditions())}>
-            Apply filters
+            {t('Apply filters')}
           </Button>
         </Box>
       </DialogActions>
@@ -245,7 +247,7 @@ export const GenericFilter: React.FC<{
   title?: string;
   /** the list's declared columns (AppList): the dialog offers these, plus the hidden field columns */
   columns?: ColumnSpec[];
-}> = ({ label = 'Filter', title, columns }) => {
+}> = ({ label = t('Filter'), title, columns }) => {
   const { filterValues, setFilters, total, isPending, resource, defaultTitle } = useListContext() as ReturnType<
     typeof useListContext
   > & { defaultTitle?: string };
@@ -284,7 +286,7 @@ export const GenericFilter: React.FC<{
       </FilterChips>
       <FilterDialog
         open={open}
-        title={title ?? `Filter ${defaultTitle ?? fieldLabel(resource)}`}
+        title={title ?? t('Filter %{list}', { list: t(defaultTitle ?? fieldLabel(resource)) })}
         fields={fields}
         conditions={conditions}
         onClose={() => setOpen(false)}

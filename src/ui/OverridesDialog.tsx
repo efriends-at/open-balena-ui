@@ -15,6 +15,8 @@ import {
   type FleetVarKind,
 } from '../lib/varOverrides';
 import type { OverrideRow } from '../lib/overrideRows';
+import { t } from '../i18n';
+import { richText } from '../i18n/richText';
 
 /** balenaCloud-style "Overrides of NAME": every device (and device+service) override in the fleet. */
 export const OverridesDialog: React.FC<{
@@ -38,14 +40,13 @@ export const OverridesDialog: React.FC<{
   return (
     <Dialog open={open} onClose={onClose} maxWidth='lg' fullWidth onClick={(event) => event.stopPropagation()}>
       <DialogTitle>
-        Overrides of{' '}
-        {name ? (
-          <Chip label={name} size='small' sx={{ fontFamily: 'monospace', fontSize: 16 }} />
-        ) : kind === 'tag' ? (
-          'fleet tags'
-        ) : (
-          'fleet variables'
-        )}
+        {name
+          ? richText('Overrides of %{name}', {
+              name: <Chip label={name} size='small' sx={{ fontFamily: 'monospace', fontSize: 16 }} />,
+            })
+          : kind === 'tag'
+            ? t('Overrides of fleet tags')
+            : t('Overrides of fleet variables')}
       </DialogTitle>
       <DialogContent>
         <MergedList

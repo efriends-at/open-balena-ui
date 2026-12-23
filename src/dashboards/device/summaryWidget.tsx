@@ -20,8 +20,9 @@ import {
 } from '../../ui/DeviceFieldEditor';
 import { loadFleetChoices, loadReleaseChoices } from '../../ui/fieldChoices';
 import { queuedOsUpdateMode } from '../../lib/deviceServicePresentation';
-import ConnectionLastConnected, { formatElapsedDuration } from '../../ui/ConnectionLastConnected';
-import dateFormat from 'dateformat';
+import ConnectionLastConnected from '../../ui/ConnectionLastConnected';
+import { formatDateTime, formatElapsedDuration } from '../../i18n/dateTime';
+
 import { DeviceRefreshContext } from '../../ui/DeviceRefreshContext';
 import { DeviceOsUpdateProgress } from '../../ui/DeviceOsUpdateProgress';
 import { DeviceUpdateProgress } from '../../ui/DeviceUpdateProgress';
@@ -33,12 +34,13 @@ import DeviceLogControl from '../../ui/DeviceLogControl';
 import { SupervisorResetDialog } from '../../ui/SupervisorResetDialog';
 import { HeartbeatStatusIcon, VpnStatusIcon } from '../../ui/DeviceConnectivityStatusIcon';
 import { useReconcileDeviceServices } from '../../lib/device';
+import { t } from '../../i18n';
 
 const isPinnedOnRelease = versions.resource('isPinnedOnRelease', environment.REACT_APP_OPEN_BALENA_API_VERSION);
 
 export const formatOsVariant = (variant: unknown): string => {
-  if (variant === 'prod') return 'Production';
-  if (variant === 'dev') return 'Development';
+  if (variant === 'prod') return t('Production');
+  if (variant === 'dev') return t('Development');
   return typeof variant === 'string' ? variant : '';
 };
 
@@ -48,18 +50,21 @@ const QueuedOsUpdateNotice: React.FC<{ supervisorVersion: unknown }> = ({ superv
   return (
     <Box>
       <Alert severity='info' sx={{ mb: 1, mt: 1 }}>
-        Though we always advise updating to the latest OS version, it&apos;s crucial to test compatibility with your
-        application before proceeding. Stay up-to-date, but remember to verify first!
+        {t(
+          "Though we always advise updating to the latest OS version, it's crucial to test compatibility with your application before proceeding. Stay up-to-date, but remember to verify first!",
+        )}
       </Alert>
       {mode === 'supervisor' ? (
         <Alert severity='info' sx={{ mb: 1 }}>
-          This queued update is pulled and retried by Supervisor 19+ when the device next polls target state; Cloudlink
-          is not required.
+          {t(
+            'This queued update is pulled and retried by Supervisor 19+ when the device next polls target state; Cloudlink is not required.',
+          )}
         </Alert>
       ) : mode === 'cloudlink' ? (
         <Alert severity='warning' sx={{ mb: 1 }}>
-          This Supervisor cannot pull a queued Host OS update. Delivery requires the API-side transitional Cloudlink
-          push mechanism; use Supervisor 19+ for pull-based updates and automatic retries.
+          {t(
+            'This Supervisor cannot pull a queued Host OS update. Delivery requires the API-side transitional Cloudlink push mechanism; use Supervisor 19+ for pull-based updates and automatic retries.',
+          )}
         </Alert>
       ) : null}
     </Box>
@@ -107,10 +112,10 @@ const SummaryWidget: React.FC = () => {
         <DetailField
           label={
             <>
-              Fleet
+              {t('Fleet')}{' '}
               <DeviceFieldEditor
                 source='belongs to-application'
-                title='Fleet'
+                title={t('Fleet')}
                 currentValue={record['belongs to-application'] as number | string | undefined}
                 required
                 iconOnly
@@ -129,31 +134,35 @@ const SummaryWidget: React.FC = () => {
           </ReferenceField>
         </DetailField>
 
-        <DetailField label='UUID'>
+        <DetailField label={t('UUID')}>
           <CopyChip title={record.uuid} label={record.uuid.substring(0, 7)} />
         </DetailField>
 
-        <DetailField label='Device Type'>
+        <DetailField label={t('Device Type')}>
           <ReferenceField source='is of-device type' reference='device type' link={false}>
             <TextField source='slug' sx={{ fontSize: 'inherit' }} />
           </ReferenceField>
         </DetailField>
 
-        <DetailField label='Status'>
+        <DetailField label={t('Status')}>
           <DeviceState />
         </DetailField>
 
         {/* the state as an icon in the label, since when below */}
         <DetailField
-          label={<StatusLabel icon={<HeartbeatStatusIcon record={record} size='small' />}>Heartbeat</StatusLabel>}
+          label={
+            <StatusLabel icon={<HeartbeatStatusIcon record={record} size='small' />}>{t('Heartbeat')}</StatusLabel>
+          }
         >
           <StateSince
-            state={record['api heartbeat state'] === 'online' ? 'Online' : 'Offline'}
+            state={record['api heartbeat state'] === 'online' ? t('Online') : t('Offline')}
             timestamp={record['changed api heartbeat state on-date']}
           />
         </DetailField>
 
-        <DetailField label={<StatusLabel icon={<VpnStatusIcon record={record} size='small' />}>VPN</StatusLabel>}>
+        <DetailField
+          label={<StatusLabel icon={<VpnStatusIcon record={record} size='small' />}>{t('VPN')}</StatusLabel>}
+        >
           <ConnectionLastConnected
             connected={record['is connected to vpn'] === true}
             timestamp={record['last vpn event']}
@@ -166,9 +175,9 @@ const SummaryWidget: React.FC = () => {
               Host OS
               <DeviceFieldEditor
                 source='should be operated by-release'
-                title='Host OS version'
+                title={t('Host OS version')}
                 currentValue={record['should be operated by-release'] as number | null | undefined}
-                emptyLabel={`${record['os version'] || NOT_REPORTED} (current)`}
+                emptyLabel={t('%{version} (current)', { version: record['os version'] || NOT_REPORTED })}
                 emptyChoiceLast
                 defaultToFirstChoice
                 notice={<QueuedOsUpdateNotice supervisorVersion={record['supervisor version']} />}
@@ -182,7 +191,7 @@ const SummaryWidget: React.FC = () => {
           {/* a running OS update is a bar under the status; here only its outcome */}
           {getDeviceOsUpdateProgress(record)?.status !== 'active' ? <DeviceOsUpdateProgress device={record} /> : null}
           <Box sx={{ flexBasis: '100%', color: 'text.secondary', fontSize: '13px' }}>
-            Variant: {formatOsVariant(record['os variant'])}
+            {t('Variant: %{variant}', { variant: formatOsVariant(record['os variant']) })}
           </Box>
         </DetailField>
 
@@ -192,15 +201,15 @@ const SummaryWidget: React.FC = () => {
               Supervisor
               <DeviceFieldEditor
                 source='should be managed by-release'
-                title='Supervisor version'
+                title={t('Supervisor version')}
                 currentValue={record['should be managed by-release'] as number | null | undefined}
-                emptyLabel={`${record['supervisor version'] || NOT_REPORTED} (current)`}
+                emptyLabel={t('%{version} (current)', { version: record['supervisor version'] || NOT_REPORTED })}
                 emptyChoiceLast
                 defaultToFirstChoice
                 loadChoices={loadSupervisorChoices}
                 saveChoice={saveSupervisorTarget}
                 loadOlderChoices={loadOlderSupervisorChoices}
-                olderLabel='Show older versions (downgrade)'
+                olderLabel={t('Show older versions (downgrade)')}
                 onChooseOlder={(choice) => choice.targetVersion && setDowngradeTo(choice.targetVersion)}
                 iconOnly
               />
@@ -213,12 +222,12 @@ const SummaryWidget: React.FC = () => {
         <DetailField
           label={
             <>
-              Release
+              {t('Release')}{' '}
               <DeviceFieldEditor
                 source={isPinnedOnRelease}
-                title='Target release'
+                title={t('Target release')}
                 currentValue={record[isPinnedOnRelease] as number | null | undefined}
-                emptyLabel='Track fleet target'
+                emptyLabel={t('Track fleet target')}
                 loadChoices={(dataProvider, { 'belongs to-application': fleetId }) =>
                   loadReleaseChoices(dataProvider, fleetId)
                 }
@@ -230,33 +239,33 @@ const SummaryWidget: React.FC = () => {
           <DeviceRelease device={record} />
         </DetailField>
 
-        <DetailField label='MAC Addresses'>
+        <DetailField label={t('MAC Addresses')}>
           <AddressChips value={record['mac address']} />
         </DetailField>
 
-        <DetailField label='Local IP Addresses'>
+        <DetailField label={t('Local IP Addresses')}>
           <AddressChips value={record['ip address']} />
         </DetailField>
 
-        <DetailField label='Public IP Addresses'>
-          {record['public address'] ? <AddressChips value={record['public address']} /> : 'Unavailable'}
+        <DetailField label={t('Public IP Addresses')}>
+          {record['public address'] ? <AddressChips value={record['public address']} /> : t('Unavailable')}
         </DetailField>
 
         <DeviceLocationField device={record} />
 
         {/* the toggles last, in a row of their own */}
-        <DevicePublicUrl device={record} label={<DetailLabel>Public Device URL</DetailLabel>} />
+        <DevicePublicUrl device={record} label={<DetailLabel>{t('Public Device URL')}</DetailLabel>} />
 
-        <DeviceLogControl device={record} label={<DetailLabel>Logs</DetailLabel>} />
+        <DeviceLogControl device={record} label={<DetailLabel>{t('Logs')}</DetailLabel>} />
 
         <DetailField
           wide
           label={
             <>
-              Notes
+              {t('Notes')}{' '}
               <DeviceFieldEditor
                 source='note'
-                title='Notes'
+                title={t('Notes')}
                 currentValue={record.note as string | undefined}
                 multiline
                 iconOnly
@@ -265,7 +274,7 @@ const SummaryWidget: React.FC = () => {
           }
         >
           <Box sx={{ whiteSpace: 'pre-wrap', borderLeft: 2, borderColor: 'divider', pl: 2, py: 0.5 }}>
-            {record.note || 'No notes'}
+            {record.note || t('No notes')}
           </Box>
         </DetailField>
       </DetailGrid>
@@ -296,13 +305,17 @@ const StateSince: React.FC<{ state: string; timestamp: unknown }> = ({ state, ti
   const changedAt = new Date(String(timestamp ?? ''));
   if (Number.isNaN(changedAt.getTime())) return <>{state}</>;
   return (
-    <Tooltip placement='top' arrow title={`${state} since ${dateFormat(changedAt)}`}>
+    <Tooltip
+      placement='top'
+      arrow
+      title={t('%{state} since %{date}', { state: t(state), date: formatDateTime(changedAt) })}
+    >
       <Box component='span' sx={{ display: 'inline-flex', flexWrap: 'wrap', columnGap: '0.35em' }}>
         <Box component='span' sx={{ whiteSpace: 'nowrap' }}>
           {state}
         </Box>
         <Box component='span' sx={{ whiteSpace: 'nowrap' }}>
-          (for {formatElapsedDuration(changedAt)})
+          {t('(for %{duration})', { duration: formatElapsedDuration(changedAt) })}
         </Box>
       </Box>
     </Tooltip>

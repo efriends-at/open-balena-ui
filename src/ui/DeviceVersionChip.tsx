@@ -3,6 +3,7 @@ import { Chip, Tooltip } from '@mui/material';
 import { Link } from 'react-router-dom';
 import { DEVICE_VERSION, deviceVersionPath, type DeviceVersionKind } from '../lib/deviceVersionRelease';
 import { normalizeVersion } from '../lib/deviceBulkUpdate';
+import { t } from '../i18n';
 
 /**
  * A device's reported Host OS or Supervisor version, as a chip like a release's. It links to the
@@ -29,7 +30,11 @@ export const DeviceVersionChip: React.FC<{
     />
   );
   return path ? (
-    <Tooltip title={`${DEVICE_VERSION[kind].label} ${label}: open the release`} placement='top' arrow>
+    <Tooltip
+      title={t('%{value} %{label}: open the release', { value: DEVICE_VERSION[kind].label, label })}
+      placement='top'
+      arrow
+    >
       {chip}
     </Tooltip>
   ) : (

@@ -15,6 +15,7 @@ import { useDeviceServicePresentation } from './useDeviceServicePresentation';
 import { ServiceBadge } from './ServiceBadge';
 import { Panel, usePanelOpen, type PanelMaximize } from './Panel';
 import { usePanelMaximize } from './PanelMaximize';
+import { t } from '../i18n';
 
 interface BuiltInDeviceConnectProps {
   record: ResourceRecord;
@@ -46,7 +47,7 @@ export const BuiltInDeviceConnect: React.FC<BuiltInDeviceConnectProps> = ({ reco
   const presentation = useDeviceServicePresentation(record);
   const { debugContainers } = useDeviceContainers(record);
   const targets = deviceServiceTerminalTargets(presentation.services, debugContainers);
-  const [tabs, setTabs] = React.useState<SessionTab[]>([{ id: 1, status: 'disconnected', label: 'Host OS' }]);
+  const [tabs, setTabs] = React.useState<SessionTab[]>([{ id: 1, status: 'disconnected', label: t('Host OS') }]);
   const [active, setActive] = React.useState(1);
   useRemoteActivity(tabs.some(({ status }) => status !== 'disconnected'));
   const nextId = React.useRef(2);
@@ -88,7 +89,7 @@ export const BuiltInDeviceConnect: React.FC<BuiltInDeviceConnectProps> = ({ reco
     const remaining = tabs.filter((tab) => tab.id !== id);
     if (!remaining.length) {
       const fresh = nextId.current++;
-      setTabs([{ id: fresh, status: 'disconnected', label: 'Host OS' }]);
+      setTabs([{ id: fresh, status: 'disconnected', label: t('Host OS') }]);
       setActive(fresh);
     } else {
       setTabs(remaining);
@@ -98,7 +99,7 @@ export const BuiltInDeviceConnect: React.FC<BuiltInDeviceConnectProps> = ({ reco
   return (
     <Panel
       icon={<TerminalIcon />}
-      title='Terminal'
+      title={t('Terminal')}
       collapsible={inPage && collapsible}
       embedded={!inPage}
       disablePadding
@@ -111,11 +112,13 @@ export const BuiltInDeviceConnect: React.FC<BuiltInDeviceConnectProps> = ({ reco
         <GlobalStyles styles={{ '.RaLayout-content.RaLayout-content': { zIndex: 1400 } }} />
       )}
       {presentation.error ? (
-        <Alert severity='error'>Unable to load terminal targets: {presentation.error.message}</Alert>
+        <Alert severity='error'>
+          {t('Unable to load terminal targets: %{error}', { error: presentation.error.message })}
+        </Alert>
       ) : null}
-      {presentation.isPending && <LinearProgress aria-label='Loading terminal targets' />}
+      {presentation.isPending && <LinearProgress aria-label={t('Loading terminal targets')} />}
       <Stack direction='row' alignItems='center' sx={{ bgcolor: '#182330', px: 0.5 }}>
-        <Box role='tablist' aria-label='Terminal sessions' sx={{ display: 'flex', overflowX: 'auto', flex: 1 }}>
+        <Box role='tablist' aria-label={t('Terminal sessions')} sx={{ display: 'flex', overflowX: 'auto', flex: 1 }}>
           {tabs.map((tab, index) => {
             const color = getServiceColors(tab.label).backgroundColor;
             return (
@@ -152,8 +155,8 @@ export const BuiltInDeviceConnect: React.FC<BuiltInDeviceConnectProps> = ({ reco
                 >
                   <Box
                     component='span'
-                    title={tab.status}
-                    aria-label={tab.status}
+                    title={t(tab.status)}
+                    aria-label={t(tab.status)}
                     sx={{
                       width: 7,
                       height: 7,
@@ -166,7 +169,7 @@ export const BuiltInDeviceConnect: React.FC<BuiltInDeviceConnectProps> = ({ reco
                 </Box>
                 <IconButton
                   size='small'
-                  aria-label={`Close terminal ${index + 1}`}
+                  aria-label={t('Close terminal %{value}', { value: index + 1 })}
                   onClick={() => close(tab.id)}
                   sx={{ color: '#a8b6c5', mr: 0.5 }}
                 >
@@ -176,14 +179,14 @@ export const BuiltInDeviceConnect: React.FC<BuiltInDeviceConnectProps> = ({ reco
             );
           })}
         </Box>
-        <Tooltip title='Add terminal'>
+        <Tooltip title={t('Add terminal')}>
           <IconButton
             size='small'
-            aria-label='Add terminal'
+            aria-label={t('Add terminal')}
             sx={{ color: '#a8b6c5' }}
             onClick={() => {
               const id = nextId.current++;
-              setTabs((current) => [...current, { id, status: 'disconnected', label: 'Host OS' }]);
+              setTabs((current) => [...current, { id, status: 'disconnected', label: t('Host OS') }]);
               setActive(id);
             }}
           >

@@ -21,12 +21,13 @@ import CopyChip from '../ui/CopyChip';
 import Row from '../ui/Row';
 import { TagValueInput } from '../ui/TagValueInput';
 import SemVerChip, { getSemver } from '../ui/SemVerChip';
+import { t } from '../i18n';
 
 const searchFilters = [<SearchInput key='search' source='#tag key,value@ilike' alwaysOn />];
 
 export const ReleaseTagList: React.FC = () => {
   return (
-    <List filters={searchFilters} title='Release Tags'>
+    <List filters={searchFilters} title={t('Release Tags')}>
       <Datagrid size='medium' rowClick={false}>
         <TextField label='Name' source='tag key' />
 
@@ -71,7 +72,7 @@ export const ReleaseTagCreate: React.FC = () => {
   };
 
   return (
-    <Create title='Create Release Tag' redirect='list' transform={processCreate}>
+    <Create title={t('Create Release Tag')} redirect='list' transform={processCreate}>
       <SimpleForm>
         <Row>
           <ReferenceInput
@@ -114,7 +115,7 @@ export const ReleaseTagCreate: React.FC = () => {
 };
 
 export const ReleaseTagEdit: React.FC = () => (
-  <Edit title='Edit Release Tag'>
+  <Edit title={t('Edit Release Tag')}>
     <SimpleForm>
       <Row>
         <ReferenceInput

@@ -73,6 +73,8 @@ import versions from './versions';
 import environment from './lib/reactAppEnv';
 import ThemeModeProvider, { useThemeMode } from './ui/ThemeModeProvider';
 import AppHeader from './ui/AppHeader';
+import { LoginPage } from './ui/LoginPage';
+import { i18nProvider } from './i18n/reactAdmin';
 import { DocumentTitleProvider } from './ui/DocumentTitle';
 
 const httpClient = (url: string, options: Options = {}): ReturnType<typeof fetchUtils.fetchJson> => {
@@ -150,6 +152,8 @@ const OpenBalenaAdmin: React.FC = () => {
       authProvider={openbalenaAuthProvider}
       dashboard={MainDashboard}
       layout={treeLayout}
+      loginPage={LoginPage}
+      i18nProvider={i18nProvider}
       theme={theme}
     >
       <CustomRoutes noLayout>{customRoutesWithoutLayout}</CustomRoutes>

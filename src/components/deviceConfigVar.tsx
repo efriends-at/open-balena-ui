@@ -21,6 +21,7 @@ import JsonValueInput from '../ui/JsonValueInput';
 import { useReturnTo } from '../ui/returnTo';
 import { DialogListActions, EditDialogButton } from '../ui/FormDialog';
 import VarNameInput from '../ui/VarNameInput';
+import { t } from '../i18n';
 
 const searchFilters = [<SearchInput key='search' source='#name,value,device/device name@ilike' alwaysOn />];
 
@@ -28,8 +29,8 @@ export const DeviceConfigVarList: React.FC = () => {
   return (
     <List
       filters={searchFilters}
-      title='Device Config Vars'
-      actions={<DialogListActions title='Create Device Config Var' form={<DeviceConfigVarForm />} />}
+      title={t('Device Config Vars')}
+      actions={<DialogListActions title={t('Create Device Config Var')} form={<DeviceConfigVarForm />} />}
     >
       <Datagrid size='medium' rowClick={false}>
         <TextField label='Name' source='name' />
@@ -41,7 +42,7 @@ export const DeviceConfigVarList: React.FC = () => {
         {deviceValueColumns('config')}
 
         <Toolbar>
-          <EditDialogButton title='Edit Device Config Var' form={<DeviceConfigVarForm />} />
+          <EditDialogButton title={t('Edit Device Config Var')} form={<DeviceConfigVarForm />} />
           <RowDeleteButton redirect={false} />
         </Toolbar>
       </Datagrid>
@@ -69,18 +70,18 @@ export const DeviceConfigVarForm: React.FC<Omit<SimpleFormProps, 'children'>> = 
     </ReferenceInput>
 
     <VarNameInput resource='device config variable' />
-    <JsonValueInput label='Value' source='value' />
+    <JsonValueInput label={t('Value')} source='value' />
   </SimpleForm>
 );
 
 export const DeviceConfigVarCreate: React.FC = () => (
-  <Create title='Create Device Config Var' redirect={useReturnTo()}>
+  <Create title={t('Create Device Config Var')} redirect={useReturnTo()}>
     <DeviceConfigVarForm />
   </Create>
 );
 
 export const DeviceConfigVarEdit: React.FC = () => (
-  <Edit redirect={useReturnTo()} title='Edit Device Config Var'>
+  <Edit redirect={useReturnTo()} title={t('Edit Device Config Var')}>
     <DeviceConfigVarForm />
   </Edit>
 );

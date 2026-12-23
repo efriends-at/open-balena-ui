@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { Identifier, useNotify, useRecordContext, useRedirect } from 'react-admin';
 import { useDeleteUser, useDeleteUserBulk } from '../lib/user';
 import { ConfirmationDialog } from './ConfirmationDialog';
+import { t } from '../i18n';
 
 export interface DeleteUserButtonProps {
   /** disabled without a selection (list toolbars) */
@@ -39,11 +40,11 @@ export const DeleteUserButton: React.FC<DeleteUserButtonProps> = ({
       } else {
         await deleteUser(record);
       }
-      notify('User(s) successfully deleted', { type: 'success' });
+      notify(t('User(s) successfully deleted'), { type: 'success' });
       redirect(redirectTo);
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Unknown error';
-      notify(`Failed to delete user(s): ${message}`, { type: 'error' });
+      const message = error instanceof Error ? error.message : t('Unknown error');
+      notify(t('Failed to delete user(s): %{error}', { error: message }), { type: 'error' });
     }
     setOpen(false);
   };
@@ -64,11 +65,11 @@ export const DeleteUserButton: React.FC<DeleteUserButtonProps> = ({
 
       <ConfirmationDialog
         open={open}
-        title='Delete User(s)'
-        content='Note: this action will be irreversible'
+        title={t('Delete User(s)')}
+        content={t('Note: this action will be irreversible')}
         onConfirm={handleSubmit}
         onClose={() => setOpen(false)}
-        confirmButtonText='Delete'
+        confirmButtonText={t('Delete')}
       />
     </>
   );

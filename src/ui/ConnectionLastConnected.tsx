@@ -1,26 +1,15 @@
 import { Box, Tooltip } from '@mui/material';
-import dateFormat from 'dateformat';
+import { formatDateTime, formatElapsedDuration } from '../i18n/dateTime';
 import React from 'react';
-
-export const formatElapsedDuration = (referenceDate: Date): string => {
-  const elapsedMilliseconds = Math.max(0, Date.now() - referenceDate.getTime());
-  const elapsedDays = Math.floor(elapsedMilliseconds / 86400000);
-  if (elapsedDays >= 1) return `${elapsedDays} ${elapsedDays === 1 ? 'day' : 'days'}`;
-
-  const elapsedHours = Math.floor(elapsedMilliseconds / 3600000);
-  if (elapsedHours >= 1) return `${elapsedHours} ${elapsedHours === 1 ? 'hour' : 'hours'}`;
-
-  const elapsedMinutes = Math.floor(elapsedMilliseconds / 60000);
-  return `${elapsedMinutes} ${elapsedMinutes === 1 ? 'minute' : 'minutes'}`;
-};
+import { t } from '../i18n';
 
 const ConnectionLastConnected: React.FC<{ connected: boolean; timestamp: unknown }> = ({ connected, timestamp }) => {
   const referenceDate = new Date(String(timestamp ?? ''));
-  if (Number.isNaN(referenceDate.getTime())) return connected ? 'Connected' : 'Never connected';
+  if (Number.isNaN(referenceDate.getTime())) return connected ? t('Connected') : t('Never connected');
   const duration = formatElapsedDuration(referenceDate);
 
   return (
-    <Tooltip placement='top' arrow title={`Last connected ${dateFormat(referenceDate)}`}>
+    <Tooltip placement='top' arrow title={t('Last connected %{date}', { date: formatDateTime(referenceDate) })}>
       <Box
         component='span'
         className='connection-last-connected'
@@ -29,15 +18,15 @@ const ConnectionLastConnected: React.FC<{ connected: boolean; timestamp: unknown
         {connected ? (
           <>
             <Box component='span' sx={{ whiteSpace: 'nowrap' }}>
-              Connected
+              {t('Connected')}
             </Box>
             <Box component='span' sx={{ whiteSpace: 'nowrap' }}>
-              (for {duration})
+              {t('(for %{duration})', { duration })}
             </Box>
           </>
         ) : (
           <Box component='span' sx={{ whiteSpace: 'nowrap' }}>
-            {duration} ago
+            {t('%{duration} ago', { duration })}
           </Box>
         )}
       </Box>

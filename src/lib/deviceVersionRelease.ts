@@ -1,4 +1,5 @@
 import { normalizeVersion, relationId } from './deviceBulkUpdate';
+import { t } from '../i18n';
 
 // A device's Host OS and Supervisor version: the device reports it as text ("balenaOS 6.10.24+rev2",
 // "20.1.2"), its target is a release. The text links to a route that looks the release up when it
@@ -7,8 +8,8 @@ import { normalizeVersion, relationId } from './deviceBulkUpdate';
 export type DeviceVersionKind = 'os' | 'supervisor';
 
 export const DEVICE_VERSION: Record<DeviceVersionKind, { reported: string; target: string; label: string }> = {
-  os: { reported: 'os version', target: 'should be operated by-release', label: 'Host OS' },
-  supervisor: { reported: 'supervisor version', target: 'should be managed by-release', label: 'Supervisor' },
+  os: { reported: 'os version', target: 'should be operated by-release', label: t('Host OS') },
+  supervisor: { reported: 'supervisor version', target: 'should be managed by-release', label: t('Supervisor') },
 };
 
 export const isDeviceVersionKind = (value: unknown): value is DeviceVersionKind =>

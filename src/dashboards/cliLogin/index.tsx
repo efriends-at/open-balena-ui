@@ -5,6 +5,8 @@ import { Loading, useAuthenticated, useGetIdentity, useLogout } from 'react-admi
 import { useLocation, useNavigate } from 'react-router-dom';
 import authProvider from '../../authProvider/openbalenaAuthProvider';
 import { isTokenExpired, parseCliCallback } from '../../lib/cliLogin';
+import { t } from '../../i18n';
+import { richText } from '../../i18n/richText';
 
 // `balena login --web` lands here (<dashboard>/login/cli/<callback>). After an explicit click the
 // session token is POSTed as form field `token` to the CLI's loopback callback (see lib/cliLogin).
@@ -43,19 +45,23 @@ const CliLogin: React.FC = () => {
         <CardContent>
           <Stack direction='row' spacing={1} alignItems='center' sx={{ mb: 2 }}>
             <TerminalIcon />
-            <Typography variant='h5'>Authorize balena CLI</Typography>
+            <Typography variant='h5'>{t('Authorize balena CLI')}</Typography>
           </Stack>
           {callback ? (
             <>
               <Typography sx={{ mb: 1 }}>
-                The balena CLI on this computer asks to log in as <strong>{identity?.fullName ?? 'you'}</strong>.
+                {richText('The balena CLI on this computer asks to log in as %{user}.', {
+                  user: <strong>{identity?.fullName ?? t('you')}</strong>,
+                })}
               </Typography>
               <Typography variant='body2' color='text.secondary'>
-                It gets your session token and can then do everything you can. Only continue if you just ran{' '}
-                <code>balena login</code> yourself.
+                {richText(
+                  'It gets your session token and can then do everything you can. Only continue if you just ran %{command} yourself.',
+                  { command: <code>balena login</code> },
+                )}
               </Typography>
               <Typography variant='body2' color='text.secondary' sx={{ mt: 1 }}>
-                Callback: <code>{callback.href}</code>
+                {t('Callback:')} <code>{callback.href}</code>
               </Typography>
               <form ref={formRef} method='post' action={callback.href} style={{ display: 'none' }}>
                 <input type='hidden' name='token' value={jwt} />
@@ -63,18 +69,20 @@ const CliLogin: React.FC = () => {
             </>
           ) : (
             <Alert severity='error'>
-              This is not a valid balena CLI login link. Only callbacks to http://127.0.0.1 or http://localhost on /auth
-              are accepted. Run <code>balena login --web</code> again.
+              {richText(
+                'This is not a valid balena CLI login link. Only callbacks to http://127.0.0.1 or http://localhost on /auth are accepted. Run %{command} again.',
+                { command: <code>balena login --web</code> },
+              )}
             </Alert>
           )}
         </CardContent>
         <CardActions sx={{ justifyContent: 'flex-end', gap: 1, px: 2, pb: 2 }}>
           <Button variant='outlined' onClick={() => navigate('/')}>
-            Cancel
+            {t('Cancel')}
           </Button>
           {callback ? (
             <Button variant='contained' onClick={authorize} disabled={sent}>
-              Authorize
+              {t('Authorize')}
             </Button>
           ) : null}
         </CardActions>

@@ -26,13 +26,15 @@ import type { BalenaOsSyncMode, OpenBalenaDataProvider } from '../dataProvider/o
 import { ConfirmationDialog } from '../ui/ConfirmationDialog';
 import { PAGE_GAP } from '../ui/layoutSizes';
 import { Panel } from '../ui/Panel';
+import { t } from '../i18n';
+import { richText } from '../i18n/richText';
 
 type Catalog = Awaited<ReturnType<OpenBalenaDataProvider['getBalenaOsCatalog']>>;
 type SyncStatus = Awaited<ReturnType<OpenBalenaDataProvider['getBalenaOsSyncStatus']>>;
 
 const emptyStatus: SyncStatus = {
   state: 'idle',
-  phase: 'Not started',
+  phase: t('Not started'),
   processed: 0,
   total: 0,
   created: 0,
@@ -65,7 +67,7 @@ export const BalenaOsPage: React.FC = () => {
       .then(([, nextStatus]) => setStatus(nextStatus))
       .catch((error: unknown) => {
         if (!controller.signal.aborted) {
-          const message = error instanceof Error ? error.message : 'Unable to load the BalenaOS catalog.';
+          const message = error instanceof Error ? error.message : t('Unable to load the BalenaOS catalog.');
           setLoadError(message);
           notify(message, { type: 'error' });
         }
@@ -86,7 +88,7 @@ export const BalenaOsPage: React.FC = () => {
           setStatus(nextStatus);
           if (nextStatus.state === 'completed' || nextStatus.state === 'failed') {
             void loadCatalog().catch((error: unknown) => {
-              notify(error instanceof Error ? error.message : 'Unable to refresh the BalenaOS catalog.', {
+              notify(error instanceof Error ? error.message : t('Unable to refresh the BalenaOS catalog.'), {
                 type: 'error',
               });
             });
@@ -94,7 +96,7 @@ export const BalenaOsPage: React.FC = () => {
         })
         .catch((error: unknown) => {
           if (!controller.signal.aborted) {
-            notify(error instanceof Error ? error.message : 'Unable to refresh synchronization status.', {
+            notify(error instanceof Error ? error.message : t('Unable to refresh synchronization status.'), {
               type: 'error',
             });
           }
@@ -110,9 +112,9 @@ export const BalenaOsPage: React.FC = () => {
     return (
       <Box>
         <Stack spacing={2}>
-          <Typography variant='h4'>BalenaOS Catalog</Typography>
-          <Typography color='text.secondary'>Loading local and upstream catalog details…</Typography>
-          <LinearProgress aria-label='Loading BalenaOS catalog' />
+          <Typography variant='h4'>{t('BalenaOS Catalog')}</Typography>
+          <Typography color='text.secondary'>{t('Loading local and upstream catalog details…')}</Typography>
+          <LinearProgress aria-label={t('Loading BalenaOS catalog')} />
         </Stack>
       </Box>
     );
@@ -137,7 +139,9 @@ export const BalenaOsPage: React.FC = () => {
       });
       setStatus(await dataProvider.getBalenaOsSyncStatus());
     } catch (error) {
-      notify(error instanceof Error ? error.message : 'Unable to start BalenaOS synchronization.', { type: 'error' });
+      notify(error instanceof Error ? error.message : t('Unable to start BalenaOS synchronization.'), {
+        type: 'error',
+      });
     }
   };
 
@@ -146,13 +150,17 @@ export const BalenaOsPage: React.FC = () => {
   const versionError = requiresVersion && semver.valid(version.trim()) == null;
   const balenaOsOrganization = catalog?.organizations.find(({ name }) => name === 'balena_os');
   const syncModeDescription: Record<BalenaOsSyncMode, string> = {
-    'all': 'Synchronize every assignable version advertised by each local device type.',
-    'latest-and-in-use': 'Synchronize the latest usable version for each device type, plus versions currently in use.',
-    'newer-and-in-use':
+    'all': t('Synchronize every assignable version advertised by each local device type.'),
+    'latest-and-in-use': t(
+      'Synchronize the latest usable version for each device type, plus versions currently in use.',
+    ),
+    'newer-and-in-use': t(
       'Synchronize versions strictly newer than the threshold, plus versions currently reported by local devices.',
-    'in-use': 'Synchronize only versions currently reported by local devices, grouped by device type.',
-    'single':
+    ),
+    'in-use': t('Synchronize only versions currently reported by local devices, grouped by device type.'),
+    'single': t(
       'Synchronize one semantic version for every compatible device type. Omitting +revN includes matching revisions.',
+    ),
   };
 
   return (
@@ -160,30 +168,32 @@ export const BalenaOsPage: React.FC = () => {
       <Stack spacing={`${PAGE_GAP}px`}>
         <Box>
           <Typography variant='h4' gutterBottom>
-            BalenaOS Catalog
+            {t('BalenaOS Catalog')}
           </Typography>
           <Typography color='text.secondary'>
-            Synchronize public BalenaOS host applications and their assignable release graph into this open-balena-api
-            installation.
+            {t(
+              'Synchronize public BalenaOS host applications and their assignable release graph into this open-balena-api installation.',
+            )}
           </Typography>
         </Box>
 
         <Alert severity='warning'>
-          Synchronization can create thousands of application, release, service, image, and relationship records. It is
-          additive and idempotent; records not present in the upstream catalog are not deleted.
+          {t(
+            'Synchronization can create thousands of application, release, service, image, and relationship records. It is additive and idempotent; records not present in the upstream catalog are not deleted.',
+          )}
         </Alert>
 
         <Stack direction={{ xs: 'column', md: 'row' }} spacing={`${PAGE_GAP}px`}>
           <Panel sx={{ flex: 1 }}>
-            <Typography color='text.secondary'>Usable catalog versions</Typography>
+            <Typography color='text.secondary'>{t('Usable catalog versions')}</Typography>
             <Typography variant='h4'>{loading ? '…' : (catalog?.totals.availableVersions ?? 0)}</Typography>
           </Panel>
           <Panel sx={{ flex: 1 }}>
-            <Typography color='text.secondary'>Local Host OS applications</Typography>
+            <Typography color='text.secondary'>{t('Local Host OS applications')}</Typography>
             <Typography variant='h4'>{loading ? '…' : (catalog?.totals.localApplications ?? 0)}</Typography>
           </Panel>
           <Panel sx={{ flex: 1 }}>
-            <Typography color='text.secondary'>Assignable local releases</Typography>
+            <Typography color='text.secondary'>{t('Assignable local releases')}</Typography>
             <Typography variant='h4'>{loading ? '…' : (catalog?.totals.localReleases ?? 0)}</Typography>
           </Panel>
         </Stack>
@@ -192,12 +202,12 @@ export const BalenaOsPage: React.FC = () => {
           <Table size='small'>
             <TableHead>
               <TableRow>
-                <TableCell>Device type</TableCell>
-                <TableCell align='right'>Usable versions</TableCell>
-                <TableCell align='right'>Local applications</TableCell>
-                <TableCell align='right'>Local releases</TableCell>
-                <TableCell>Latest available</TableCell>
-                <TableCell>Latest local</TableCell>
+                <TableCell>{t('Device type')}</TableCell>
+                <TableCell align='right'>{t('Usable versions')}</TableCell>
+                <TableCell align='right'>{t('Local applications')}</TableCell>
+                <TableCell align='right'>{t('Local releases')}</TableCell>
+                <TableCell>{t('Latest available')}</TableCell>
+                <TableCell>{t('Latest local')}</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -207,61 +217,69 @@ export const BalenaOsPage: React.FC = () => {
                   <TableCell align='right'>{deviceType.availableVersions}</TableCell>
                   <TableCell align='right'>{deviceType.localApplications}</TableCell>
                   <TableCell align='right'>{deviceType.localReleases}</TableCell>
-                  <TableCell>{deviceType.latestAvailable ?? 'Unavailable'}</TableCell>
-                  <TableCell>{deviceType.latestLocal ?? 'Not synchronized'}</TableCell>
+                  <TableCell>{deviceType.latestAvailable ?? t('Unavailable')}</TableCell>
+                  <TableCell>{deviceType.latestLocal ?? t('Not synchronized')}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
           <Alert severity='info' sx={{ mt: 2 }}>
-            Invalidated releases are excluded from catalog counts and version ordering. They are considered only when
-            already reported by a device, and remain invalidated so they cannot be selected as another device&apos;s
-            target.
+            {t(
+              "Invalidated releases are excluded from catalog counts and version ordering. They are considered only when already reported by a device, and remain invalidated so they cannot be selected as another device's target.",
+            )}
           </Alert>
         </Panel>
 
-        <Panel title='Synchronization'>
+        <Panel title={t('Synchronization')}>
           <Stack spacing={2}>
             {balenaOsOrganization ? (
               <Alert severity='info'>
-                Catalog records will be synchronized into the required <strong>balena_os</strong> system organization.
-                Host OS releases remain available installation-wide and do not need to share an organization with a
-                device fleet.
+                {richText(
+                  'Catalog records will be synchronized into the required %{organization} system organization. Host OS releases remain available installation-wide and do not need to share an organization with a device fleet.',
+                  { organization: <strong>balena_os</strong> },
+                )}
               </Alert>
             ) : (
               <Alert severity='error'>
-                Create the <strong>balena_os</strong> system organization through your deployment&apos;s administrative
-                bootstrap and grant the signed-in administrator membership before synchronizing Host OS releases.
+                {richText(
+                  "Create the %{organization} system organization through your deployment's administrative bootstrap and grant the signed-in administrator membership before synchronizing Host OS releases.",
+                  { organization: <strong>balena_os</strong> },
+                )}
               </Alert>
             )}
             <FormControl disabled={status.state === 'running' || loading}>
-              <FormLabel>Versions to synchronize</FormLabel>
+              <FormLabel>{t('Versions to synchronize')}</FormLabel>
               <RadioGroup value={syncMode} onChange={(event) => setSyncMode(event.target.value as BalenaOsSyncMode)}>
-                <FormControlLabel value='latest-and-in-use' control={<Radio />} label='Latest + in use' />
-                <FormControlLabel value='newer-and-in-use' control={<Radio />} label='Newer than version + in use' />
-                <FormControlLabel value='in-use' control={<Radio />} label='Only versions in use' />
-                <FormControlLabel value='single' control={<Radio />} label='Single semantic version' />
-                <FormControlLabel value='all' control={<Radio />} label='All catalog versions' />
+                <FormControlLabel value='latest-and-in-use' control={<Radio />} label={t('Latest + in use')} />
+                <FormControlLabel
+                  value='newer-and-in-use'
+                  control={<Radio />}
+                  label={t('Newer than version + in use')}
+                />
+                <FormControlLabel value='in-use' control={<Radio />} label={t('Only versions in use')} />
+                <FormControlLabel value='single' control={<Radio />} label={t('Single semantic version')} />
+                <FormControlLabel value='all' control={<Radio />} label={t('All catalog versions')} />
               </RadioGroup>
               <FormHelperText>{syncModeDescription[syncMode]}</FormHelperText>
               <FormHelperText>
-                On API v46.1+, every scope also maintains the latest usable release and local device-type metadata for
-                each allowlisted type. Device targets are not changed.
+                {t(
+                  'On API v46.1+, every scope also maintains the latest usable release and local device-type metadata for each allowlisted type. Device targets are not changed.',
+                )}
               </FormHelperText>
             </FormControl>
             {requiresVersion && (
               <TextField
-                label={syncMode === 'single' ? 'Semantic version' : 'Sync versions newer than'}
+                label={syncMode === 'single' ? t('Semantic version') : t('Sync versions newer than')}
                 placeholder='6.5.0'
                 value={version}
                 onChange={(event) => setVersion(event.target.value)}
                 error={versionError}
                 helperText={
                   versionError
-                    ? 'Enter a complete semantic version, for example 6.5.0 or 6.5.0+rev1.'
+                    ? t('Enter a complete semantic version, for example 6.5.0 or 6.5.0+rev1.')
                     : syncMode === 'single'
-                      ? 'Without build metadata, all matching revisions are included.'
-                      : 'Currently used versions are included even when older than this threshold.'
+                      ? t('Without build metadata, all matching revisions are included.')
+                      : t('Currently used versions are included even when older than this threshold.')
                 }
                 disabled={status.state === 'running' || loading}
                 fullWidth
@@ -273,31 +291,35 @@ export const BalenaOsPage: React.FC = () => {
               disabled={!balenaOsOrganization || status.state === 'running' || loading || versionError}
               onClick={() => setConfirming(true)}
             >
-              Sync BalenaOS catalog
+              {t('Sync BalenaOS catalog')}
             </Button>
             {status.state !== 'idle' && (
               <Box>
                 <Stack direction='row' justifyContent='space-between'>
-                  <Typography>{status.phase}</Typography>
+                  <Typography>{t(status.phase)}</Typography>
                   <Typography>
                     {status.processed} / {status.total}
                   </Typography>
                 </Stack>
                 <LinearProgress variant={status.total > 0 ? 'determinate' : 'indeterminate'} value={progress} />
                 <Typography variant='body2' color='text.secondary' sx={{ mt: 1 }}>
-                  Created {status.created}, updated {status.updated}, unchanged {status.unchanged}
+                  {t('Created %{created}, updated %{updated}, unchanged %{unchanged}', {
+                    created: status.created,
+                    updated: status.updated,
+                    unchanged: status.unchanged,
+                  })}
                 </Typography>
                 {status.mode && (
                   <Typography variant='body2' color='text.secondary'>
-                    Mode: {syncModeDescription[status.mode]}
-                    {status.version ? ` Threshold/version: ${status.version}.` : ''}
+                    {t('Mode: %{mode}', { mode: syncModeDescription[status.mode] })}
+                    {status.version ? t(' Threshold/version: %{version}.', { version: status.version }) : ''}
                   </Typography>
                 )}
               </Box>
             )}
             {status.state === 'failed' && <Alert severity='error'>{status.error}</Alert>}
             {status.state === 'completed' && (
-              <Alert severity='success'>BalenaOS catalog synchronization completed.</Alert>
+              <Alert severity='success'>{t('BalenaOS catalog synchronization completed.')}</Alert>
             )}
           </Stack>
         </Panel>
@@ -305,9 +327,12 @@ export const BalenaOsPage: React.FC = () => {
 
       <ConfirmationDialog
         open={confirming}
-        title='Synchronize BalenaOS catalog?'
-        content={`${syncModeDescription[syncMode]} This imports or updates the selected public Host OS release graph for every allowlisted local device type. On API v46.1+, it also maintains the latest usable release and local config metadata for each type. Keep this server running until synchronization completes.`}
-        confirmButtonText='Start sync'
+        title={t('Synchronize BalenaOS catalog?')}
+        content={t(
+          '%{value} This imports or updates the selected public Host OS release graph for every allowlisted local device type. On API v46.1+, it also maintains the latest usable release and local config metadata for each type. Keep this server running until synchronization completes.',
+          { value: syncModeDescription[syncMode] },
+        )}
+        confirmButtonText={t('Start sync')}
         onClose={() => setConfirming(false)}
         onConfirm={startSync}
       />

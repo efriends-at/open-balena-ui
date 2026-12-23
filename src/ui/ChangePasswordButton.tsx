@@ -9,7 +9,8 @@ import type { RaRecord } from 'react-admin';
 import PasswordChecklist from 'react-password-checklist';
 import Row from '../ui/Row';
 import type { OpenBalenaDataProvider } from '../dataProvider/openBalenaDataProvider';
-import { isPasswordWithinBcryptLimit, maxPasswordBytes } from '../lib/passwordPolicy';
+import { isPasswordWithinBcryptLimit, maxPasswordBytes, passwordRuleMessages } from '../lib/passwordPolicy';
+import { t } from '../i18n';
 
 type ChangePasswordButtonProps = ButtonProps;
 
@@ -57,7 +58,7 @@ export const ChangePasswordButton: React.FC<ChangePasswordButtonProps> = ({ sx, 
     const { new_password } = formValues;
 
     if (!record) {
-      notify('Error: Unable to change password without a record', { type: 'error' });
+      notify(t('Error: Unable to change password without a record'), { type: 'error' });
       return;
     }
 
@@ -68,10 +69,10 @@ export const ChangePasswordButton: React.FC<ChangePasswordButtonProps> = ({ sx, 
       await dataProvider.changePassword({ userId: record.id, password: new_password, signal: controller.signal });
 
       handleClose();
-      notify('Password successfully changed', { type: 'success' });
+      notify(t('Password successfully changed'), { type: 'success' });
     } catch (error) {
       if (!controller.signal.aborted) {
-        notify('Error: Unable to change password', { type: 'error' });
+        notify(t('Error: Unable to change password'), { type: 'error' });
       }
     } finally {
       if (requestController.current === controller) {
@@ -93,11 +94,11 @@ export const ChangePasswordButton: React.FC<ChangePasswordButtonProps> = ({ sx, 
         variant={buttonProps.variant ?? 'outlined'}
         sx={buildSx(sx)}
       >
-        Change Password
+        {t('Change Password')}
       </Button>
 
       <Dialog open={open} onClose={handleClose} aria-labelledby='form-dialog-title'>
-        <DialogTitle id='form-dialog-title'>Change Password</DialogTitle>
+        <DialogTitle id='form-dialog-title'>{t('Change Password')}</DialogTitle>
 
         <DialogContent>
           <SimpleForm onSubmit={handleSubmit} toolbar={false} mode='onBlur' reValidateMode='onBlur'>
@@ -107,7 +108,7 @@ export const ChangePasswordButton: React.FC<ChangePasswordButtonProps> = ({ sx, 
                 size='large'
                 name='new_password'
                 source='new_password'
-                placeholder='Enter new password'
+                placeholder={t('Enter new password')}
                 validate={maxPasswordBytes}
                 onChange={(event) => setPassword(event.target.value)}
               />
@@ -119,11 +120,12 @@ export const ChangePasswordButton: React.FC<ChangePasswordButtonProps> = ({ sx, 
                 sx={{ ml: '20px', mt: '19px' }}
                 disabled={!isPasswordValid}
               >
-                Save
+                {t('Save')}
               </Button>
             </Row>
             <PasswordChecklist
               rules={['minLength', 'specialChar', 'number', 'capitalAndLowercase']}
+              messages={passwordRuleMessages}
               minLength={8}
               value={newPassword}
               onChange={setPasswordChecklistValid}

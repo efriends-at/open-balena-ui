@@ -1,3 +1,5 @@
+import { t } from '../i18n';
+
 export const messageLogOperators = [
   'contains',
   'does not contain',
@@ -95,25 +97,34 @@ export function localLogTimestampToIso(value: string): string | undefined {
 export function validateLogFilterClause(clause: LogFilterClause): string | undefined {
   if (clause.field === 'message') {
     if (!(messageLogOperators as readonly string[]).includes(clause.operator))
-      return 'Select a valid message operator.';
-    if (!clause.value.length) return 'Enter a message value.';
+      return t('Select a valid message operator.');
+    if (!clause.value.length) return t('Enter a message value.');
     return undefined;
   }
   if (clause.field === 'timestamp') {
     if (!(timestampLogOperators as readonly string[]).includes(clause.operator))
-      return 'Select a valid timestamp operator.';
-    if (parseLogFilterTimestamp(clause.value) === undefined) return 'Enter a valid ISO timestamp with a timezone.';
+      return t('Select a valid timestamp operator.');
+    if (parseLogFilterTimestamp(clause.value) === undefined) return t('Enter a valid ISO timestamp with a timezone.');
     return undefined;
   }
-  return 'Select a valid field.';
+  return t('Select a valid field.');
 }
 
 export function validateLogFilters(groups: LogFilterGroup[]): string[] {
   return groups.flatMap((group, groupIndex) => {
-    if (!group.alternatives.length) return [`Filter ${groupIndex + 1}: add at least one condition.`];
+    if (!group.alternatives.length)
+      return [t('Filter %{filter}: add at least one condition.', { filter: groupIndex + 1 })];
     return group.alternatives.flatMap((clause, clauseIndex) => {
       const error = validateLogFilterClause(clause);
-      return error ? [`Filter ${groupIndex + 1}, condition ${clauseIndex + 1}: ${error}`] : [];
+      return error
+        ? [
+            t('Filter %{filter}, condition %{condition}: %{error}', {
+              filter: groupIndex + 1,
+              condition: clauseIndex + 1,
+              error,
+            }),
+          ]
+        : [];
     });
   });
 }

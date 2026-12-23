@@ -8,6 +8,7 @@ import type { ResourceRecord } from '../types/resource';
 import versions from '../versions';
 import { FieldEditor, type Choice, type FieldEditorProps } from './FieldEditor';
 import { refreshDeviceStateQueries, useDeviceRefreshActions } from './useDeviceRefreshActions';
+import { t } from '../i18n';
 
 /** Fields whose change the device then carries out: the page polls faster until it is done. */
 const targetKinds = {
@@ -54,7 +55,7 @@ const loadUpdateChoices =
     });
     return options[kind].map((option, index) => ({
       id: option.id,
-      name: `${option.version}${index === 0 ? ' (recommended)' : ''}`,
+      name: `${option.version}${index === 0 ? t(' (recommended)') : ''}`,
       knownIssues: option.knownIssues,
       targetVersion: option.version,
     }));
@@ -87,9 +88,9 @@ export const saveSupervisorTarget = async (
   choice: Choice,
 ): Promise<ResolvedDeviceActionTarget> => {
   if (typeof choice.targetVersion !== 'string' || !choice.targetVersion.trim())
-    throw new Error('The selected Supervisor release has no version.');
+    throw new Error(t('The selected Supervisor release has no version.'));
   const deviceId = Number(record.id);
-  if (!Number.isSafeInteger(deviceId) || deviceId <= 0) throw new Error('The device ID is invalid.');
+  if (!Number.isSafeInteger(deviceId) || deviceId <= 0) throw new Error(t('The device ID is invalid.'));
   const result = await dataProvider.setDeviceSupervisorTarget({
     deviceId,
     version: choice.targetVersion,
@@ -102,6 +103,6 @@ export const saveSupervisorTarget = async (
     typeof result.version !== 'string' ||
     result.version !== choice.targetVersion
   )
-    throw new Error('The Supervisor target response is invalid.');
+    throw new Error(t('The Supervisor target response is invalid.'));
   return { targetReleaseId: result.releaseId, targetVersion: result.version };
 };

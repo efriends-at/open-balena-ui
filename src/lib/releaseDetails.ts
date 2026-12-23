@@ -1,6 +1,9 @@
+import { tn } from '../i18n';
+
 // Formatting for the release detail page.
 
-const plural = (n: number, unit: string): string => `${n} ${unit}${n === 1 ? '' : 's'}`;
+const inUnit = (count: number, unit: 'hour' | 'minute' | 'second') =>
+  tn(count, `%{count} ${unit}`, `%{count} ${unit}s`);
 
 /** "3 minutes, 57 seconds" between two timestamps; '' when one is missing or the order is wrong. */
 export const formatDuration = (start: unknown, end: unknown): string => {
@@ -11,9 +14,9 @@ export const formatDuration = (start: unknown, end: unknown): string => {
   const hours = Math.floor(total / 3600);
   const minutes = Math.floor((total % 3600) / 60);
   const seconds = total % 60;
-  if (hours > 0) return `${plural(hours, 'hour')}, ${plural(minutes, 'minute')}`;
-  if (minutes > 0) return `${plural(minutes, 'minute')}, ${plural(seconds, 'second')}`;
-  return plural(seconds, 'second');
+  if (hours > 0) return `${inUnit(hours, 'hour')}, ${inUnit(minutes, 'minute')}`;
+  if (minutes > 0) return `${inUnit(minutes, 'minute')}, ${inUnit(seconds, 'second')}`;
+  return inUnit(seconds, 'second');
 };
 
 /** "412 MB" (decimal units, as balenaCloud shows them); '' when not a size. */

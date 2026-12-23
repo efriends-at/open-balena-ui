@@ -27,6 +27,7 @@ import {
   validateLogFilters,
 } from '../lib/deviceLogFilters';
 import type { LogFilterClause, LogFilterGroup } from '../lib/deviceLogFilters';
+import { t } from '../i18n';
 
 export interface DeviceLogFiltersProps {
   search: string;
@@ -71,7 +72,7 @@ function submittedClause(row: DraftClause): LogFilterClause | undefined {
 
 function rowError(row: DraftClause): string | undefined {
   const clause = submittedClause(row);
-  return clause ? validateLogFilterClause(clause) : 'Enter a valid date and time (local time).';
+  return clause ? validateLogFilterClause(clause) : t('Enter a valid date and time (local time).');
 }
 
 export const DeviceLogFilters: React.FC<DeviceLogFiltersProps> = ({
@@ -133,8 +134,8 @@ export const DeviceLogFilters: React.FC<DeviceLogFiltersProps> = ({
         <TextField
           size='small'
           variant={foreground ? 'standard' : 'outlined'}
-          placeholder='Search messages'
-          inputProps={{ 'aria-label': 'Search logs' }}
+          placeholder={t('Search messages')}
+          inputProps={{ 'aria-label': t('Search logs') }}
           value={search}
           onChange={(event) => onSearchChange(event.target.value)}
           sx={{
@@ -160,7 +161,7 @@ export const DeviceLogFilters: React.FC<DeviceLogFiltersProps> = ({
             endAdornment: search ? (
               <InputAdornment position='end'>
                 <IconButton
-                  aria-label='Clear log search'
+                  aria-label={t('Clear log search')}
                   size='small'
                   onClick={() => onSearchChange('')}
                   sx={{ p: 0.5 }}
@@ -190,7 +191,7 @@ export const DeviceLogFilters: React.FC<DeviceLogFiltersProps> = ({
               : {}),
           }}
         >
-          Add filter
+          {t('Add filter')}
         </Button>
       </Box>
       {filters.length > 0 && (
@@ -199,16 +200,16 @@ export const DeviceLogFilters: React.FC<DeviceLogFiltersProps> = ({
             const label = group.alternatives
               .map(
                 (clause) =>
-                  `${clause.field === 'message' ? 'Message' : 'Timestamp'} ${clause.operator} "${clause.value}"`,
+                  `${clause.field === 'message' ? t('Message') : t('Timestamp')} ${t(clause.operator)} "${clause.value}"`,
               )
-              .join(' OR ');
+              .join(` ${t('OR')} `);
             return (
               <React.Fragment key={group.id}>
-                {index > 0 && <Typography variant='caption'>AND</Typography>}
-                <Tooltip title={`Edit filter: ${label}`}>
+                {index > 0 && <Typography variant='caption'>{t('AND')}</Typography>}
+                <Tooltip title={t('Edit filter: %{label}', { label })}>
                   <Chip
                     size='small'
-                    label={label || 'Invalid empty filter'}
+                    label={label || t('Invalid empty filter')}
                     onClick={() => openFilter(group)}
                     onDelete={() => onFiltersChange(filters.filter(({ id }) => id !== group.id))}
                     sx={{
@@ -232,11 +233,13 @@ export const DeviceLogFilters: React.FC<DeviceLogFiltersProps> = ({
       <Dialog open={draft !== null} onClose={close} fullWidth maxWidth='md' aria-labelledby={`${prefix}-title`}>
         <Box component='form' noValidate onSubmit={submit}>
           <DialogTitle id={`${prefix}-title`} sx={{ fontSize: '1.125rem', py: 1.5 }}>
-            Filter by
+            {t('Filter by')}
           </DialogTitle>
           <DialogContent sx={{ pt: '8px !important' }}>
             <Typography variant='body2' sx={{ mb: 2, fontSize: '0.8125rem' }}>
-              Alternatives match with OR. Separate filters and search match with AND. Message matching ignores case.
+              {t(
+                'Alternatives match with OR. Separate filters and search match with AND. Message matching ignores case.',
+              )}
             </Typography>
             {rows.map((row, index) => {
               const error = submitted ? rowError(row) : undefined;
@@ -244,7 +247,7 @@ export const DeviceLogFilters: React.FC<DeviceLogFiltersProps> = ({
                 <Box key={row.id} sx={{ mb: 1.5 }}>
                   {index > 0 && (
                     <Typography variant='caption' sx={{ display: 'block', mb: 1 }}>
-                      OR
+                      {t('OR')}
                     </Typography>
                   )}
                   <Box
@@ -259,7 +262,7 @@ export const DeviceLogFilters: React.FC<DeviceLogFiltersProps> = ({
                       select
                       size='small'
                       SelectProps={{ size: 'small' }}
-                      label='Field'
+                      label={t('Field')}
                       value={row.field}
                       sx={{ ...smallFieldSx, gridColumn: { xs: '1', sm: 'auto' } }}
                       onChange={(event) => {
@@ -268,17 +271,17 @@ export const DeviceLogFilters: React.FC<DeviceLogFiltersProps> = ({
                       }}
                     >
                       <MenuItem value='message' sx={{ fontSize: '0.875rem', py: '6px !important' }}>
-                        Message
+                        {t('Message')}
                       </MenuItem>
                       <MenuItem value='timestamp' sx={{ fontSize: '0.875rem', py: '6px !important' }}>
-                        Timestamp
+                        {t('Timestamp')}
                       </MenuItem>
                     </TextField>
                     <TextField
                       select
                       size='small'
                       SelectProps={{ size: 'small' }}
-                      label='Operator'
+                      label={t('Operator')}
                       value={row.operator}
                       sx={{ ...smallFieldSx, gridColumn: { xs: '1', sm: 'auto' } }}
                       onChange={(event) =>
@@ -287,13 +290,13 @@ export const DeviceLogFilters: React.FC<DeviceLogFiltersProps> = ({
                     >
                       {(row.field === 'message' ? messageLogOperators : timestampLogOperators).map((operator) => (
                         <MenuItem key={operator} value={operator} sx={{ fontSize: '0.875rem', py: '6px !important' }}>
-                          {operator}
+                          {t(operator)}
                         </MenuItem>
                       ))}
                     </TextField>
                     <TextField
                       size='small'
-                      label={row.field === 'timestamp' ? 'Value (local time)' : 'Value'}
+                      label={row.field === 'timestamp' ? t('Value (local time)') : t('Value')}
                       type={row.field === 'timestamp' ? 'datetime-local' : 'text'}
                       value={row.value}
                       onChange={(event) => updateRow(row.id, { value: event.target.value })}
@@ -301,21 +304,21 @@ export const DeviceLogFilters: React.FC<DeviceLogFiltersProps> = ({
                       helperText={
                         error ??
                         (row.field === 'timestamp'
-                          ? 'Local time; saved as ISO. “Is” matches the exact instant.'
+                          ? t('Local time; saved as ISO. “Is” matches the exact instant.')
                           : undefined)
                       }
                       InputLabelProps={row.field === 'timestamp' ? { shrink: true } : undefined}
                       inputProps={row.field === 'timestamp' ? { step: '0.001' } : undefined}
                       sx={{ ...smallFieldSx, minWidth: 0, gridColumn: { xs: '1', sm: 'auto' } }}
                     />
-                    <Tooltip title='Remove alternative'>
+                    <Tooltip title={t('Remove alternative')}>
                       <Box
                         component='span'
                         sx={{ gridColumn: { xs: '2', sm: 'auto' }, gridRow: { xs: '1', sm: 'auto' } }}
                       >
                         <IconButton
                           size='small'
-                          aria-label={`Remove alternative ${index + 1}`}
+                          aria-label={t('Remove alternative %{value}', { value: index + 1 })}
                           disabled={rows.length === 1}
                           onClick={() => setRows((current) => current.filter(({ id }) => id !== row.id))}
                           sx={{ p: 0.5 }}
@@ -328,21 +331,21 @@ export const DeviceLogFilters: React.FC<DeviceLogFiltersProps> = ({
                 </Box>
               );
             })}
-            {submitted && !rows.length && <Alert severity='error'>Add at least one condition.</Alert>}
+            {submitted && !rows.length && <Alert severity='error'>{t('Add at least one condition.')}</Alert>}
             <Button
               size='small'
               startIcon={<AddIcon fontSize='small' />}
               onClick={() => setRows((current) => [...current, newRow()])}
             >
-              Add alternative
+              {t('Add alternative')}
             </Button>
           </DialogContent>
           <DialogActions sx={{ px: 3, pb: 2 }}>
             <Button variant='outlined' onClick={close}>
-              Cancel
+              {t('Cancel')}
             </Button>
             <Button size='small' type='submit' variant='contained'>
-              Submit
+              {t('Submit')}
             </Button>
           </DialogActions>
         </Box>

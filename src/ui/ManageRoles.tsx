@@ -3,6 +3,7 @@ import { Box } from '@mui/material';
 import { Loading, RaRecord, useGetList } from 'react-admin';
 import GenericTransferList, { TransferListOption } from '../components/genericTransferList';
 import { useAssignedIds } from './useAssignedIds';
+import { t } from '../i18n';
 
 interface RoleRecord extends RaRecord {
   name: string;
@@ -34,14 +35,14 @@ export const ManageRoles: React.FC<ManageRolesProps> = ({ source, reference, tar
 
   return (
     <Box sx={{ width: 800, maxWidth: '100%' }}>
-      <strong style={{ margin: '40px 0 10px', display: 'block' }}>Roles</strong>
+      <strong style={{ margin: '40px 0 10px', display: 'block' }}>{t('Roles')}</strong>
 
       <GenericTransferList
         options={roleOptions}
         value={ids}
         onChange={setIds}
-        availableLabel='Available'
-        selectedLabel='Selected'
+        availableLabel={t('Available')}
+        selectedLabel={t('Selected')}
         listWidth={320}
         listHeight={360}
       />

@@ -41,11 +41,11 @@ export const encodeTerminalInput = (channel: number, input: string): ArrayBuffer
 export const decodeTerminalOutput = async (data: Blob | ArrayBuffer): Promise<{ channel: number; output: string }> => {
   const buffer = data instanceof Blob ? await data.arrayBuffer() : data;
   if (buffer.byteLength < 5) {
-    throw new Error('The terminal server returned an invalid binary message.');
+    throw new Error(t('The terminal server returned an invalid binary message.'));
   }
   const channel = new DataView(buffer).getUint32(0);
   if (channel === 0) {
-    throw new Error('The terminal server returned an invalid channel.');
+    throw new Error(t('The terminal server returned an invalid channel.'));
   }
   return { channel, output: new TextDecoder().decode(buffer.slice(4)) };
 };
@@ -80,3 +80,4 @@ export const responseError = async (response: Response, fallback: string): Promi
   return new Error(message);
 };
 import { parseRemoteTarget, type ContainerKind, type RemoteTargetSelection } from './remoteTarget';
+import { t } from '../i18n';

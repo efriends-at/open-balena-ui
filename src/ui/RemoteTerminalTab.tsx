@@ -14,6 +14,7 @@ import {
 } from '../lib/builtInRemoteAccess';
 import { createTerminalDecoder } from '../lib/remoteAccessUi';
 import { RemoteTargetSelect } from './RemoteTargetSelect';
+import { t } from '../i18n';
 
 export type { RemoteTarget as TerminalTarget } from '../lib/builtInRemoteAccess';
 export type TerminalStatus = 'disconnected' | 'connecting' | 'connected';
@@ -138,7 +139,7 @@ export const RemoteTerminalTab: React.FC<Props> = ({
         body: JSON.stringify({ deviceUuid }),
         signal: controller.signal,
       });
-      if (!response.ok) throw await responseError(response, 'Unable to create the remote session.');
+      if (!response.ok) throw await responseError(response, t('Unable to create the remote session.'));
       const session = (await response.json()) as RemoteSession;
       if (!currentAttempt()) return;
       const ws = new WebSocket(remoteWebSocketUrl());
@@ -174,26 +175,26 @@ export const RemoteTerminalTab: React.FC<Props> = ({
             ready.current = true;
             setStatus('connected');
           } else if (message.type === 'error') {
-            fail(message.message ?? 'The terminal session failed.');
+            fail(message.message ?? t('The terminal session failed.'));
           } else if (message.type === 'exit' || message.type === 'closed') {
             terminal.current?.writeln(`\r\nSession ended${message.code == null ? '' : ` (${message.code})`}.`);
             stop();
             setStatus('disconnected');
           }
         } catch (failure) {
-          fail(failure instanceof Error ? failure.message : 'Invalid terminal response.');
+          fail(failure instanceof Error ? failure.message : t('Invalid terminal response.'));
         }
       };
-      ws.onerror = () => fail('The terminal connection failed.');
+      ws.onerror = () => fail(t('The terminal connection failed.'));
       ws.onclose = () => {
         if (!currentAttempt()) return;
-        if (!ready.current) setError('The terminal connection closed before it was ready.');
+        if (!ready.current) setError(t('The terminal connection closed before it was ready.'));
         stop();
         setStatus('disconnected');
       };
     } catch (failure) {
       if (!currentAttempt()) return;
-      setError(failure instanceof Error ? failure.message : 'Unable to connect.');
+      setError(failure instanceof Error ? failure.message : t('Unable to connect.'));
       stop();
       setStatus('disconnected');
     }
@@ -230,24 +231,24 @@ export const RemoteTerminalTab: React.FC<Props> = ({
             sx={{ position: 'absolute', inset: 0, bgcolor: '#111923ee', color: '#e5edf5' }}
           >
             <Typography variant='subtitle1' fontWeight={600}>
-              Start a terminal session
+              {t('Start a terminal session')}
             </Typography>
             <RemoteTargetSelect
               targets={targets}
               value={selected?.id ?? ''}
               disabled={status === 'connecting'}
               onChange={setTargetId}
-              ariaLabel='Terminal target'
+              ariaLabel={t('Terminal target')}
               sx={{ width: 240 }}
             />
             <Button size='small' variant='contained' onClick={action} disabled={!token || !deviceUuid}>
-              {status === 'connecting' ? 'Cancel connection' : 'Start terminal'}
+              {status === 'connecting' ? t('Cancel connection') : t('Start terminal')}
             </Button>
             {/* below the button, out of the flow: a message must not move the controls */}
             <Box sx={{ position: 'relative', width: '100%', height: 0 }}>
               <Box sx={{ position: 'absolute', top: 0, left: 0, right: 0, display: 'flex', justifyContent: 'center' }}>
                 {status === 'connecting' ? (
-                  <Typography variant='caption'>Connecting to {label}…</Typography>
+                  <Typography variant='caption'>{t('Connecting to %{label}…', { label })}</Typography>
                 ) : error ? (
                   <Alert severity='error' sx={{ py: 0, maxWidth: '90%' }}>
                     {error}

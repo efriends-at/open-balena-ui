@@ -22,16 +22,17 @@ import Row from '../ui/Row';
 import { TagValueInput } from '../ui/TagValueInput';
 import { useReturnTo } from '../ui/returnTo';
 import { DialogListActions, EditDialogButton } from '../ui/FormDialog';
+import { t } from '../i18n';
 
 const searchFilters = [<SearchInput key='search' source='#tag key,value,device/device name@ilike' alwaysOn />];
 
 export const DeviceTagList = () => {
-  const listProps: Partial<ListProps> = { title: 'Device Tags' };
+  const listProps: Partial<ListProps> = { title: t('Device Tags') };
 
   return (
     <List
       filters={searchFilters}
-      actions={<DialogListActions title='Create Device Tag' form={<DeviceTagForm />} />}
+      actions={<DialogListActions title={t('Create Device Tag')} form={<DeviceTagForm />} />}
       {...listProps}
     >
       <Datagrid size='medium' rowClick={false}>
@@ -44,7 +45,7 @@ export const DeviceTagList = () => {
         {deviceValueColumns('tag')}
 
         <Toolbar>
-          <EditDialogButton title='Edit Device Tag' form={<DeviceTagForm />} />
+          <EditDialogButton title={t('Edit Device Tag')} form={<DeviceTagForm />} />
           <RowDeleteButton redirect={false} />
         </Toolbar>
       </Datagrid>
@@ -79,13 +80,13 @@ export const DeviceTagForm: React.FC<Omit<SimpleFormProps, 'children'>> = (props
 );
 
 export const DeviceTagCreate: React.FC = () => (
-  <Create title='Create Device Tag' redirect={useReturnTo()}>
+  <Create title={t('Create Device Tag')} redirect={useReturnTo()}>
     <DeviceTagForm />
   </Create>
 );
 
 export const DeviceTagEdit: React.FC = () => (
-  <Edit redirect={useReturnTo()} title='Edit Device Tag'>
+  <Edit redirect={useReturnTo()} title={t('Edit Device Tag')}>
     <DeviceTagForm />
   </Edit>
 );

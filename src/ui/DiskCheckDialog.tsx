@@ -41,6 +41,7 @@ import {
   type DiskRole,
 } from '../lib/diskCheck';
 import { logFontFamily } from '../lib/deviceLogs';
+import { t, tn } from '../i18n';
 
 interface DiskCheckDialogProps {
   device: { 'uuid': string; 'device name': string; 'os version'?: string | null };
@@ -51,13 +52,13 @@ const STATUS_CHIP: Record<
   DiskResult['status'],
   { label: string; color: 'default' | 'info' | 'success' | 'warning' | 'error'; icon?: React.ReactElement }
 > = {
-  idle: { label: 'Not run', color: 'default', icon: <RemoveIcon /> },
-  running: { label: 'Checking', color: 'info', icon: <CircularProgress size={12} color='inherit' /> },
-  clean: { label: 'Clean', color: 'success', icon: <CheckCircleOutlineIcon /> },
-  mounted: { label: 'Mounted', color: 'warning', icon: <WarningAmberIcon /> },
-  errors: { label: 'Errors', color: 'error', icon: <ErrorOutlineIcon /> },
-  failed: { label: 'Failed', color: 'error', icon: <ErrorOutlineIcon /> },
-  missing: { label: 'Not found', color: 'default', icon: <RemoveIcon /> },
+  idle: { label: t('Not run'), color: 'default', icon: <RemoveIcon /> },
+  running: { label: t('Checking'), color: 'info', icon: <CircularProgress size={12} color='inherit' /> },
+  clean: { label: t('Clean'), color: 'success', icon: <CheckCircleOutlineIcon /> },
+  mounted: { label: t('Mounted'), color: 'warning', icon: <WarningAmberIcon /> },
+  errors: { label: t('Errors'), color: 'error', icon: <ErrorOutlineIcon /> },
+  failed: { label: t('Failed'), color: 'error', icon: <ErrorOutlineIcon /> },
+  missing: { label: t('Not found'), color: 'default', icon: <RemoveIcon /> },
 };
 
 const StatusChip: React.FC<{ result?: DiskResult }> = ({ result }) => {
@@ -65,13 +66,13 @@ const StatusChip: React.FC<{ result?: DiskResult }> = ({ result }) => {
   const chip = STATUS_CHIP[status];
   const label =
     status === 'errors' && result?.problems
-      ? `${result.problems} ${result.problems === 1 ? 'error' : 'errors'}`
+      ? tn(result.problems, '%{count} error', '%{count} errors')
       : status === 'failed' && result?.exitCode != null
-        ? `Failed (${result.exitCode})`
+        ? t('Failed (%{code})', { code: result.exitCode })
         : chip.label;
   const tip =
     status === 'mounted'
-      ? 'fsck reported problems, but the partition is mounted and changes while it is checked: indicative only'
+      ? t('fsck reported problems, but the partition is mounted and changes while it is checked: indicative only')
       : '';
   return (
     <Tooltip title={tip}>
@@ -150,7 +151,7 @@ export const DiskCheckDialog: React.FC<DiskCheckDialogProps> = ({ device, onClos
         },
         controller.signal,
       );
-      if (!ended && !next.error) apply({ type: 'error', message: 'The connection to the device ended early.' });
+      if (!ended && !next.error) apply({ type: 'error', message: t('The connection to the device ended early.') });
     } catch (error) {
       if (controller.signal.aborted) return;
       apply({ type: 'error', message: (error as Error).message });
@@ -169,9 +170,9 @@ export const DiskCheckDialog: React.FC<DiskCheckDialogProps> = ({ device, onClos
   const copyOutput = async () => {
     try {
       await navigator.clipboard.writeText(state.output.join('\n'));
-      notify('Output copied to the clipboard', { type: 'success' });
+      notify(t('Output copied to the clipboard'), { type: 'success' });
     } catch {
-      notify('Could not copy the output', { type: 'error' });
+      notify(t('Could not copy the output'), { type: 'error' });
     }
   };
 
@@ -187,21 +188,28 @@ export const DiskCheckDialog: React.FC<DiskCheckDialogProps> = ({ device, onClos
 
   const statusText = running
     ? current
-      ? `Checking ${current.label} (${checked.indexOf(current.role) + 1}/${checked.length})`
-      : 'Starting…'
+      ? t('Checking %{label} (%{index}/%{count})', {
+          label: current.label,
+          index: checked.indexOf(current.role) + 1,
+          count: checked.length,
+        })
+      : t('Starting…')
     : phase === 'finished'
-      ? `Finished${elapsed != null ? ` in ${elapsed} s` : ''}`
+      ? elapsed != null
+        ? t('Finished in %{seconds} s', { seconds: elapsed })
+        : t('Finished')
       : phase === 'loading'
-        ? 'Reading the partitions…'
-        : `Ready to check ${selected.length} ${selected.length === 1 ? 'partition' : 'partitions'}`;
+        ? t('Reading the partitions…')
+        : tn(selected.length, 'Ready to check %{count} partition', 'Ready to check %{count} partitions');
 
   return (
     <Dialog open onClose={running ? undefined : close} maxWidth='md' fullWidth>
-      <DialogTitle sx={{ pb: 0.5 }}>Check disks</DialogTitle>
+      <DialogTitle sx={{ pb: 0.5 }}>{t('Check disks')}</DialogTitle>
       <DialogContent>
         <Typography variant='body2' color='text.secondary' sx={{ mb: 2 }}>
           {device['device name']}
-          {device['os version'] ? ` · ${device['os version']}` : ''} · read-only check (fsck -f -n), nothing is repaired
+          {device['os version'] ? ` · ${device['os version']}` : ''} ·{' '}
+          {t('read-only check (fsck -f -n), nothing is repaired')}
         </Typography>
 
         <Table size='small' sx={{ 'border': 1, 'borderColor': 'divider', '& td, & th': { py: 0.5 } }}>
@@ -214,13 +222,13 @@ export const DiskCheckDialog: React.FC<DiskCheckDialogProps> = ({ device, onClos
                   checked={!!state.partitions.length && selected.length === state.partitions.length}
                   indeterminate={!!selected.length && selected.length < state.partitions.length}
                   onChange={(event) => setSelected(event.target.checked ? state.partitions.map((p) => p.role) : [])}
-                  inputProps={{ 'aria-label': 'Select all partitions' }}
+                  inputProps={{ 'aria-label': t('Select all partitions') }}
                 />
               </TableCell>
-              <TableCell>Partition</TableCell>
-              <TableCell>Label</TableCell>
-              <TableCell>Type</TableCell>
-              <TableCell>Result</TableCell>
+              <TableCell>{t('Partition')}</TableCell>
+              <TableCell>{t('Label')}</TableCell>
+              <TableCell>{t('Type')}</TableCell>
+              <TableCell>{t('Result')}</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
@@ -228,13 +236,13 @@ export const DiskCheckDialog: React.FC<DiskCheckDialogProps> = ({ device, onClos
               <TableRow>
                 <TableCell colSpan={5}>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <CircularProgress size={14} /> Reading the partitions…
+                    <CircularProgress size={14} /> {t('Reading the partitions…')}
                   </Box>
                 </TableCell>
               </TableRow>
             ) : !state.partitions.length ? (
               <TableRow>
-                <TableCell colSpan={5}>No balenaOS partitions found.</TableCell>
+                <TableCell colSpan={5}>{t('No balenaOS partitions found.')}</TableCell>
               </TableRow>
             ) : (
               state.partitions.map((partition) => (
@@ -245,7 +253,7 @@ export const DiskCheckDialog: React.FC<DiskCheckDialogProps> = ({ device, onClos
                       disabled={running}
                       checked={selected.includes(partition.role)}
                       onChange={() => toggle(partition.role)}
-                      inputProps={{ 'aria-label': `Check ${partition.label}` }}
+                      inputProps={{ 'aria-label': t('Check %{label}', { label: partition.label }) }}
                     />
                   </TableCell>
                   <TableCell sx={{ fontFamily: logFontFamily }}>{partition.device.replace(/^\/dev\//, '')}</TableCell>
@@ -271,7 +279,7 @@ export const DiskCheckDialog: React.FC<DiskCheckDialogProps> = ({ device, onClos
         </Table>
         {!!missing.length && (
           <Typography variant='caption' color='text.secondary'>
-            Not on this device: {missing.join(', ')}
+            {t('Not on this device: %{list}', { list: missing.join(', ') })}
           </Typography>
         )}
 
@@ -295,7 +303,7 @@ export const DiskCheckDialog: React.FC<DiskCheckDialogProps> = ({ device, onClos
         {(summary || (state.error && phase !== 'running')) && (
           <Alert severity={summary?.severity ?? 'error'} sx={{ mt: 2 }}>
             <AlertTitle sx={{ mb: summary?.detail || !summary ? 0.5 : 0 }}>
-              {summary?.title ?? 'Could not read the partitions'}
+              {summary?.title ?? t('Could not read the partitions')}
             </AlertTitle>
             {summary ? summary.detail : state.error}
           </Alert>
@@ -321,9 +329,9 @@ export const DiskCheckDialog: React.FC<DiskCheckDialogProps> = ({ device, onClos
             }}
           >
             {outputOpen ? <ExpandMoreIcon fontSize='small' /> : <ChevronRightIcon fontSize='small' />}
-            Command output
+            {t('Command output')}{' '}
             <Box component='span' sx={{ ml: 'auto', opacity: 0.7 }}>
-              {outputLines} {outputLines === 1 ? 'line' : 'lines'}
+              {tn(outputLines, '%{count} line', '%{count} lines')}
             </Box>
           </Box>
           {outputOpen && (
@@ -344,20 +352,20 @@ export const DiskCheckDialog: React.FC<DiskCheckDialogProps> = ({ device, onClos
                 fontFamily: logFontFamily,
               }}
             >
-              {state.output.length ? state.output.join('\n') : 'No output yet.'}
+              {state.output.length ? state.output.join('\n') : t('No output yet.')}
             </Box>
           )}
         </Box>
       </DialogContent>
       <DialogActions className='custom'>
         <Button variant='outlined' onClick={copyOutput} disabled={!state.output.length} sx={{ mr: 'auto' }}>
-          Copy output
+          {t('Copy output')}
         </Button>
         <Button variant='outlined' onClick={close}>
-          {running ? 'Stop and close' : 'Close'}
+          {running ? t('Stop and close') : t('Close')}
         </Button>
         <Button variant='contained' onClick={start} disabled={running || phase === 'loading' || !selected.length}>
-          {running ? 'Checking…' : phase === 'finished' ? 'Run again' : 'Start check'}
+          {running ? t('Checking…') : phase === 'finished' ? t('Run again') : t('Start check')}
         </Button>
       </DialogActions>
     </Dialog>

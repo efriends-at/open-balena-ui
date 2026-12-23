@@ -5,6 +5,7 @@ import { Datagrid, PageLoading } from '../ui/emptyAwareList';
 import List from '../ui/AppList';
 import Row from '../ui/Row';
 import { useAdminAccessContext } from '../hooks/useAdminAccessContext';
+import { t } from '../i18n';
 
 const searchFilters = [<SearchInput key='search' source='slug@ilike' alwaysOn />];
 
@@ -30,7 +31,7 @@ export const CpuArchitectureList: React.FC = () => {
 };
 
 export const CpuArchitectureCreate: React.FC = () => (
-  <Create title='Create CPU Architecture' redirect='list'>
+  <Create title={t('Create CPU Architecture')} redirect='list'>
     <SimpleForm>
       <Row>
         <TextInput label='Slug' source='slug' size='large' />
@@ -40,7 +41,7 @@ export const CpuArchitectureCreate: React.FC = () => (
 );
 
 export const CpuArchitectureEdit: React.FC = () => (
-  <Edit title='Edit CPU Architecture'>
+  <Edit title={t('Edit CPU Architecture')}>
     <SimpleForm>
       <Row>
         <TextInput label='ID' source='id' disabled={true} size='large' />

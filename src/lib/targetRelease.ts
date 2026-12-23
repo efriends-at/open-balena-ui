@@ -1,3 +1,5 @@
+import { t } from '../i18n';
+
 export type TargetReleaseOrigin = 'device' | 'fleet' | 'latest';
 
 export interface TargetReleaseInfo {
@@ -10,11 +12,11 @@ export const fleetPinField = 'should be running-release';
 export const getTargetOriginLabel = (origin: TargetReleaseOrigin): string => {
   switch (origin) {
     case 'device':
-      return 'Device Pin';
+      return t('Device Pin');
     case 'fleet':
-      return 'Fleet Pin';
+      return t('Fleet Pin');
     default:
-      return 'Track Latest';
+      return t('Track Latest');
   }
 };
 

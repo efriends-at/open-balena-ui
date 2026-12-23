@@ -5,6 +5,7 @@ import TargetReleaseIcon from './TargetReleaseIcon';
 import type { TargetReleaseOrigin } from '../lib/targetRelease';
 import { getTargetOriginLabel } from '../lib/targetRelease';
 import { getSemver } from './SemVerChip';
+import { t } from '../i18n';
 
 const EMPTY_RECORD: Record<string, any> = {};
 
@@ -16,7 +17,7 @@ interface TargetReleaseTooltipProps {
 const TargetReleaseTooltip: React.FC<TargetReleaseTooltipProps> = ({ origin, children }) => {
   const releaseRecord = useRecordContext<Record<string, any>>(EMPTY_RECORD);
   const resolvedRecord: Record<string, any> | undefined = releaseRecord === EMPTY_RECORD ? undefined : releaseRecord;
-  const detail = resolvedRecord ? getSemver(resolvedRecord) : 'Tracking latest release';
+  const detail = resolvedRecord ? getSemver(resolvedRecord) : t('Tracking latest release');
   const commit = resolvedRecord?.commit;
   const detailLine = commit ? `${detail} (${String(commit).slice(0, 7)})` : detail;
 

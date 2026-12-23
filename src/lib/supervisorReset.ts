@@ -9,6 +9,7 @@ import {
   type HostStepEvent,
   type HostStepsState,
 } from './hostSteps';
+import { t } from '../i18n';
 
 export type { StepStatus } from './hostSteps';
 
@@ -34,16 +35,16 @@ export type SupervisorResetStep =
   | 'start-supervisor';
 
 export const STEP_LABEL: Record<SupervisorResetStep, string> = {
-  'set-target': 'Set the supervisor target',
-  'stop-supervisor': 'Stop the supervisor',
-  'stop-relay': 'Stop the supervisor API relay',
-  'remove-containers': 'Remove the containers',
-  'stop-engine': 'Stop the engine',
-  'remove-images': 'Remove the images and containers',
-  'remove-database': 'Remove the supervisor database',
-  'start-engine': 'Start the engine',
-  'install-supervisor': 'Install the supervisor again',
-  'start-supervisor': 'Start the supervisor',
+  'set-target': t('Set the supervisor target'),
+  'stop-supervisor': t('Stop the supervisor'),
+  'stop-relay': t('Stop the supervisor API relay'),
+  'remove-containers': t('Remove the containers'),
+  'stop-engine': t('Stop the engine'),
+  'remove-images': t('Remove the images and containers'),
+  'remove-database': t('Remove the supervisor database'),
+  'start-engine': t('Start the engine'),
+  'install-supervisor': t('Install the supervisor again'),
+  'start-supervisor': t('Start the supervisor'),
 };
 
 // images take the containers with them: their files live in the same storage

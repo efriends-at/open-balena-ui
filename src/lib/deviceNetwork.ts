@@ -1,3 +1,5 @@
+import { t } from '../i18n';
+
 // Live network rates of a device: the host OS prints /proc/net/dev, the interfaces' state and IPv4
 // addresses every 2 s (through the host OS SSH); the dashboard turns the counter differences into rates.
 
@@ -83,9 +85,9 @@ export const interfaceKind = (name: string): InterfaceKind => {
 export const INTERFACE_LABEL: Record<InterfaceKind, string> = {
   ethernet: 'Ethernet',
   wifi: 'Wi-Fi',
-  cellular: 'Cellular',
-  vpn: 'VPN tunnel',
-  internal: 'Internal',
+  cellular: t('Cellular'),
+  vpn: t('VPN tunnel'),
+  internal: t('Internal'),
 };
 
 export interface InterfaceRate {

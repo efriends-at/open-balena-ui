@@ -30,13 +30,14 @@ import ManagePermissions from '../ui/ManagePermissions';
 import ManageRoles from '../ui/ManageRoles';
 import Row from '../ui/Row';
 import PasswordChecklist from 'react-password-checklist';
-import { isPasswordWithinBcryptLimit, maxPasswordBytes } from '../lib/passwordPolicy';
+import { isPasswordWithinBcryptLimit, maxPasswordBytes, passwordRuleMessages } from '../lib/passwordPolicy';
 import { useAdminAccessContext } from '../hooks/useAdminAccessContext';
 import { countSort } from '../lib/clientSort';
+import { t } from '../i18n';
 
 const CustomBulkActionButtons: React.FC<DeleteUserButtonProps> = (props) => (
   <DeleteUserButton variant='outlined' size='small' {...props}>
-    Delete
+    {t('Delete')}
   </DeleteUserButton>
 );
 
@@ -115,7 +116,7 @@ export const UserCreate: React.FC<CreateProps> = (props) => {
   const passwordValid = passwordChecklistValid && isPasswordWithinBcryptLimit(password);
 
   return (
-    <Create title='Create User' {...props}>
+    <Create title={t('Create User')} {...props}>
       <SimpleForm toolbar={<CustomCreateToolbar saveDisabled={!passwordValid} />}>
         <TextInput
           name='email'
@@ -140,6 +141,7 @@ export const UserCreate: React.FC<CreateProps> = (props) => {
 
         <PasswordChecklist
           rules={['minLength', 'specialChar', 'number', 'capitalAndLowercase']}
+          messages={passwordRuleMessages}
           minLength={8}
           value={password}
           onChange={(isValid) => {
@@ -160,7 +162,7 @@ const CustomToolbar: React.FC<ToolbarProps & { alwaysEnableSaveButton?: boolean;
     <SaveButton alwaysEnable={alwaysEnableSaveButton} sx={{ flex: 1 }} />
     {canDelete ? (
       <DeleteUserButton variant='contained' size='large' sx={{ flex: 0.3, marginLeft: '40px' }}>
-        Delete
+        {t('Delete')}
       </DeleteUserButton>
     ) : null}
   </Toolbar>
@@ -174,7 +176,7 @@ export const UserEdit: React.FC<EditProps> = (props) => {
 
   return (
     <Edit
-      title='Edit User'
+      title={t('Edit User')}
       transform={modifyUser}
       {...props}
       sx={{

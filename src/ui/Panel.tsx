@@ -5,6 +5,7 @@ import OpenInFullIcon from '@mui/icons-material/OpenInFull';
 import { Box, Card, IconButton, Tooltip, Typography, type SxProps, type Theme } from '@mui/material';
 import React from 'react';
 import { useStore } from 'react-admin';
+import { t } from '../i18n';
 import { PAGE_GAP, PANEL_HEADER_HEIGHT } from './layoutSizes';
 
 export interface PanelCollapse {
@@ -104,7 +105,7 @@ export const Panel: React.FC<PanelProps> = ({
     if (maximized) maximize?.toggle();
     collapsible?.setOpen(!open);
   };
-  const maximizeLabel = `${maximized ? 'Restore' : 'Maximize'} ${title ?? 'panel'}`;
+  const maximizeLabel = t(maximized ? 'Restore %{panel}' : 'Maximize %{panel}', { panel: title ?? '' });
 
   return (
     <Box

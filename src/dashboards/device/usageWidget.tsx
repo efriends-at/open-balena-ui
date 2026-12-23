@@ -7,6 +7,7 @@ import * as React from 'react';
 import { useRecordContext } from 'react-admin';
 import { isDeviceOnline } from '../../lib/deviceStatus';
 import { usageLevel, formatMegabytes } from '../../lib/deviceUsage';
+import { t } from '../../i18n';
 
 const LEVEL_COLOR = { ok: 'success', warning: 'warning', critical: 'error' } as const;
 
@@ -21,7 +22,7 @@ const UsageStat: React.FC<{
   offline: boolean;
   tooltip?: string;
 }> = ({ icon, label, value, percent, level, offline, tooltip }) => (
-  <Tooltip placement='top' arrow title={offline ? 'Unavailable while the device is offline' : (tooltip ?? '')}>
+  <Tooltip placement='top' arrow title={offline ? t('Unavailable while the device is offline') : (tooltip ?? '')}>
     <Box sx={{ minWidth: 0 }}>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, minHeight: 20, color: 'text.secondary' }}>
         <Box component='span' sx={{ 'display': 'inline-flex', '& svg': { fontSize: 16 } }}>
@@ -86,7 +87,7 @@ const UsageWidget = () => {
     >
       <UsageStat
         icon={<DeveloperBoardIcon />}
-        label='CPU'
+        label={t('CPU')}
         value={`${Math.round(cpu ?? 0)}%`}
         percent={cpu}
         level={usageLevel('cpu', cpu)}
@@ -94,7 +95,7 @@ const UsageWidget = () => {
       />
       <UsageStat
         icon={<DeviceThermostatIcon />}
-        label='Temperature'
+        label={t('Temperature')}
         value={`${Math.round(temp ?? 0)}°C`}
         percent={temp}
         level={usageLevel('temperature', temp)}
@@ -102,23 +103,24 @@ const UsageWidget = () => {
       />
       <UsageStat
         icon={<MemoryIcon />}
-        label='Memory'
+        label={t('Memory')}
         value={usedOf(record['memory usage'], record['memory total'])}
         percent={memory}
         level={usageLevel('memory', memory)}
         offline={offline}
-        tooltip={memory !== undefined ? `${Math.round(memory)}% used` : undefined}
+        tooltip={memory !== undefined ? t('%{percent}% used', { percent: Math.round(memory) }) : undefined}
       />
       <UsageStat
         icon={<StorageIcon />}
-        label='Storage'
+        label={t('Storage')}
         value={usedOf(record['storage usage'], record['storage total'])}
         percent={storage}
         level={usageLevel('storage', storage)}
         offline={offline}
         tooltip={
           storage !== undefined
-            ? `${Math.round(storage)}% used${record['storage block device'] ? ` (${record['storage block device']})` : ''}`
+            ? t('%{percent}% used', { percent: Math.round(storage) }) +
+              (record['storage block device'] ? ` (${record['storage block device']})` : '')
             : undefined
         }
       />

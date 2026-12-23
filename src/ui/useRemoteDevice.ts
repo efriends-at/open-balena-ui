@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { useAuthProvider } from 'react-admin';
 import { remoteEvents, remoteJson, type RemoteBody } from '../lib/remoteRequest';
+import { t } from '../i18n';
 
 /** The /remote/* requests for one device, with the user's session. */
 export const useRemoteDevice = (deviceUuid: string | undefined) => {
@@ -8,8 +9,8 @@ export const useRemoteDevice = (deviceUuid: string | undefined) => {
   return React.useMemo(() => {
     const prepare = (body: RemoteBody) => {
       const jwt = authProvider?.getSession?.()?.jwt as string | undefined;
-      if (!jwt) throw new Error('No valid session');
-      if (!deviceUuid) throw new Error('No device');
+      if (!jwt) throw new Error(t('No valid session'));
+      if (!deviceUuid) throw new Error(t('No device'));
       return { jwt, body: { deviceUuid, ...body } };
     };
     return {

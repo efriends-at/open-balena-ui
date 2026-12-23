@@ -4,6 +4,7 @@ import * as React from 'react';
 import { Datagrid as RaDatagrid, FieldTitle, List as RaList, useListContext, useResourceContext } from 'react-admin';
 import type { DatagridProps, ListProps } from 'react-admin';
 import { SelectionDatagridHeader, useRegisterRowRule } from './listSelection';
+import { t } from '../i18n';
 
 /**
  * Lists and tables that stay as they are when there is nothing to show: the page keeps its toolbar
@@ -13,14 +14,14 @@ import { SelectionDatagridHeader, useRegisterRowRule } from './listSelection';
  */
 
 const Spinner: React.FC<{ size?: number }> = ({ size = 22 }) => (
-  <CircularProgress size={size} aria-label='Loading' sx={{ display: 'block', mx: 'auto' }} />
+  <CircularProgress size={size} aria-label={t('Loading')} sx={{ display: 'block', mx: 'auto' }} />
 );
 
 /** The one row of a table without rows: a centered spinner while loading, else "No data". */
 export const TableStatusRow: React.FC<{ colSpan: number; loading?: boolean; message?: React.ReactNode }> = ({
   colSpan,
   loading,
-  message = 'No data',
+  message = t('No data'),
 }) => (
   <TableRow>
     <TableCell colSpan={Math.max(colSpan, 1)} align='center' sx={{ color: 'text.secondary', py: 3 }}>
@@ -119,5 +120,5 @@ export const PageLoading: React.FC = () => (
 
 /** The same centered "No data" for content that is not a table (e.g. a grid of cards). */
 export const PageEmpty: React.FC = () => (
-  <Box sx={{ display: 'flex', justifyContent: 'center', py: 8, color: 'text.secondary' }}>No data</Box>
+  <Box sx={{ display: 'flex', justifyContent: 'center', py: 8, color: 'text.secondary' }}>{t('No data')}</Box>
 );

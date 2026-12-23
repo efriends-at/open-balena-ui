@@ -19,12 +19,13 @@ import { Datagrid } from '../ui/emptyAwareList';
 import List from '../ui/AppList';
 import CopyChip from '../ui/CopyChip';
 import Row from '../ui/Row';
+import { t } from '../i18n';
 
 const searchFilters = [<SearchInput key='search' source='#label name,value,service/service name@ilike' alwaysOn />];
 
 export const ServiceLabelList: React.FC = () => {
   return (
-    <List filters={searchFilters} title='Service Labels'>
+    <List filters={searchFilters} title={t('Service Labels')}>
       <Datagrid size='medium' rowClick={false}>
         <TextField label='Name' source='label name' />
 
@@ -53,7 +54,7 @@ export const ServiceLabelList: React.FC = () => {
 };
 
 export const ServiceLabelCreate: React.FC = () => (
-  <Create title='Create Service Label' redirect='list'>
+  <Create title={t('Create Service Label')} redirect='list'>
     <SimpleForm>
       <ReferenceInput
         source='service'
@@ -74,7 +75,7 @@ export const ServiceLabelCreate: React.FC = () => (
 );
 
 export const ServiceLabelEdit: React.FC = () => (
-  <Edit title='Edit Service Label'>
+  <Edit title={t('Edit Service Label')}>
     <SimpleForm>
       <ReferenceInput
         source='service'

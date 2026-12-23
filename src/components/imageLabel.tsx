@@ -18,12 +18,13 @@ import CopyChip from '../ui/CopyChip';
 import ReleaseImageInput from '../ui/ReleaseImageInput';
 import Row from '../ui/Row';
 import SemVerChip from '../ui/SemVerChip';
+import { t } from '../i18n';
 
 const searchFilters = [<SearchInput key='search' source='#label name,value@ilike' alwaysOn />];
 
 export const ImageLabelList: React.FC = () => {
   return (
-    <List filters={searchFilters} title='Image Labels'>
+    <List filters={searchFilters} title={t('Image Labels')}>
       <Datagrid size='medium' rowClick={false}>
         <TextField label='Name' source='label name' />
 
@@ -70,7 +71,7 @@ export const ImageLabelList: React.FC = () => {
 };
 
 export const ImageLabelCreate: React.FC = () => (
-  <Create title='Create Image Label' redirect='list'>
+  <Create title={t('Create Image Label')} redirect='list'>
     <SimpleForm>
       <ReleaseImageInput />
 
@@ -83,7 +84,7 @@ export const ImageLabelCreate: React.FC = () => (
 );
 
 export const ImageLabelEdit: React.FC = () => (
-  <Edit title='Edit Image Label'>
+  <Edit title={t('Edit Image Label')}>
     <SimpleForm>
       <ReleaseImageInput />
 

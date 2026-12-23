@@ -55,6 +55,8 @@ import { ConfirmationDialog } from './ConfirmationDialog';
 import { Panel, usePanelOpen } from './Panel';
 import { DebugContainerDialog } from './DebugContainerDialog';
 import { useQueryClient } from '@tanstack/react-query';
+import { t } from '../i18n';
+import { dateLocale } from '../i18n/dateTime';
 
 // The device's App, Containers (debug containers an admin started) and Supervisor panels: one table
 // with the same columns and controls for all three, built from rows that say what each can do.
@@ -131,9 +133,11 @@ const StateIcon: React.FC<StateView> = ({ status, exitCode, progress, startedAt,
     <Box sx={{ lineHeight: 1.5 }}>
       <Box sx={{ fontWeight: 500 }}>
         {label}
-        {running ? ` · up ${formatDuration(now - started)}` : ''}
+        {running ? t(' · up %{duration}', { duration: formatDuration(now - started) }) : ''}
       </Box>
-      {running ? <Box sx={{ opacity: 0.8 }}>started {new Date(started).toLocaleString()}</Box> : null}
+      {running ? (
+        <Box sx={{ opacity: 0.8 }}>{t('started %{date}', { date: new Date(started).toLocaleString(dateLocale) })}</Box>
+      ) : null}
       {details.map((line) => (
         <Box key={line}>{line}</Box>
       ))}
@@ -146,7 +150,11 @@ const StateIcon: React.FC<StateView> = ({ status, exitCode, progress, startedAt,
         aria-label={ariaLabel}
         sx={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 20, height: 20 }}
       >
-        <StateSymbol group={group} progress={progress} label={`${stateLabel(status, exitCode)} status`} />
+        <StateSymbol
+          group={group}
+          progress={progress}
+          label={t('%{state} status', { state: stateLabel(status, exitCode) })}
+        />
       </Box>
     </Tooltip>
   );
@@ -170,8 +178,10 @@ export const DeviceServiceStatus: React.FC<{ service: PresentedDeviceService; st
     <StateIcon
       {...installState(incoming)}
       now={now}
-      ariaLabel={`Updating to incoming service from ${stateLabel(current.status)} status`}
-      details={[`Current: ${stateLabel(current.status)}`]}
+      ariaLabel={t('Updating to incoming service from %{state} status', {
+        state: stateLabel(current.status),
+      })}
+      details={[t('Current: %{state}', { state: stateLabel(current.status) })]}
     />
   );
 };
@@ -200,7 +210,7 @@ const Transition: React.FC<{ from: React.ReactNode; to?: React.ReactNode; label:
 
 export const DeviceServiceRelease: React.FC<{ service: PresentedDeviceService }> = ({ service }) => (
   <Transition
-    label='Incoming release'
+    label={t('Incoming release')}
     from={<ReleaseChip release={service['is provided by-release']} />}
     to={service.targetInstall ? <ReleaseChip release={service.targetInstall['is provided by-release']} /> : undefined}
   />
@@ -209,7 +219,7 @@ export const DeviceServiceRelease: React.FC<{ service: PresentedDeviceService }>
 const LogToggle: React.FC<{ source?: DeviceLogServiceSelection }> = ({ source }) => {
   const selection = useDeviceLogSelection();
   const selected = !!source && selection.selected.some(({ serviceId }) => serviceId === source.serviceId);
-  const label = `${selected ? 'Disable' : 'Enable'} ${source?.serviceName ?? ''} logs`;
+  const label = t(selected ? 'Disable %{name} logs' : 'Enable %{name} logs', { name: source?.serviceName ?? '' });
   return (
     <Tooltip title={source ? label : ''}>
       <span>
@@ -231,10 +241,10 @@ const LogToggle: React.FC<{ source?: DeviceLogServiceSelection }> = ({ source })
 };
 
 const CONTROLS: { action: ContainerAction; label: string; icon: React.ReactNode }[] = [
-  { action: 'start', label: 'Start', icon: <PlayArrowIcon /> },
-  { action: 'stop', label: 'Stop', icon: <StopIcon /> },
-  { action: 'restart', label: 'Restart', icon: <RestartAltIcon /> },
-  { action: 'remove', label: 'Remove', icon: <DeleteOutlineIcon /> },
+  { action: 'start', label: t('Start'), icon: <PlayArrowIcon /> },
+  { action: 'stop', label: t('Stop'), icon: <StopIcon /> },
+  { action: 'restart', label: t('Restart'), icon: <RestartAltIcon /> },
+  { action: 'remove', label: t('Remove'), icon: <DeleteOutlineIcon /> },
 ];
 
 const ControlButtons: React.FC<{ row: ContainerRow; busy: boolean }> = ({ row, busy }) => (
@@ -246,7 +256,7 @@ const ControlButtons: React.FC<{ row: ContainerRow; busy: boolean }> = ({ row, b
         <Tooltip key={action} title={disabled ? '' : label}>
           <span>
             <IconButton
-              aria-label={`${label} ${row.label}`}
+              aria-label={t('%{action} %{name}', { action: label, name: row.label })}
               size='small'
               color={action === 'remove' ? 'error' : 'primary'}
               disabled={disabled}
@@ -277,7 +287,7 @@ const useNow = (intervalMs = 30_000): number => {
 /** What the state symbols mean; the panels show only the symbol. */
 const StateLegend: React.FC = () => (
   <Box
-    aria-label='State legend'
+    aria-label={t('State legend')}
     sx={{
       display: 'flex',
       flexWrap: 'wrap',
@@ -298,12 +308,14 @@ const StateLegend: React.FC = () => (
       </Box>
     ))}
     <Typography variant='caption' sx={{ color: 'text.disabled' }}>
-      Hover a state for details
+      {t('Hover a state for details')}
     </Typography>
   </Box>
 );
 
 const ContainerTable: React.FC<{
+  /** the open state is stored under it */
+  name: 'app' | 'containers' | 'supervisor';
   title: string;
   icon: React.ReactElement;
   action?: React.ReactNode;
@@ -314,9 +326,9 @@ const ContainerTable: React.FC<{
   error?: string;
   /** below the table */
   footer?: React.ReactNode;
-}> = ({ title, icon, footer, action, rows, isPending, busy, showLogSelection, error }) => {
+}> = ({ name, title, icon, footer, action, rows, isPending, busy, showLogSelection, error }) => {
   const now = useNow();
-  const collapsible = usePanelOpen(`device.${title.toLowerCase()}`);
+  const collapsible = usePanelOpen(`device.${name}`);
   const list = useList({ data: rows, isPending, perPage: 1000 });
   return (
     <Panel
@@ -330,7 +342,7 @@ const ContainerTable: React.FC<{
         '& table.MuiTable-root': { tableLayout: 'fixed', width: '100%' },
         '& th, & td': { px: 1 },
         '& th:nth-of-type(1)': { width: '30%' },
-        '& th:nth-of-type(2)': { width: 56 },
+        '& th:nth-of-type(2)': { width: 72 },
         '& th:nth-of-type(4)': { width: 152 },
         '& th:nth-of-type(5)': { width: 52 },
       }}
@@ -425,8 +437,10 @@ const debugRow = (container: DeviceContainer, controls: Controls): ContainerRow 
     : [];
   const details = (now: number) => [
     ...(access.length ? [access.join(' · ')] : []),
-    ...(container.options?.keepRunning ? ['keeps running'] : []),
-    ...(container.expiresAt ? [`removed in ${formatDuration(container.expiresAt - now)}`] : []),
+    ...(container.options?.keepRunning ? [t('keeps running')] : []),
+    ...(container.expiresAt
+      ? [t('removed in %{duration}', { duration: formatDuration(container.expiresAt - now) })]
+      : []),
   ];
   return {
     id: container.container,
@@ -472,9 +486,15 @@ const useServiceCommand = (device: ResourceRecord) => {
       const applicationId = device['belongs to-application'];
       const deviceName = String(device['device name'] ?? 'device');
       if (!jwt || !imageId || !applicationId || !device.uuid) {
-        notify(`Error: Could not ${command} ${service.serviceName}: the session or the device's context is missing`, {
-          type: 'error',
-        });
+        notify(
+          t("Error: Could not %{command} %{service}: the session or the device's context is missing", {
+            command,
+            service: service.serviceName,
+          }),
+          {
+            type: 'error',
+          },
+        );
         return;
       }
       setBusy(true);
@@ -497,15 +517,18 @@ const useServiceCommand = (device: ResourceRecord) => {
         if (!response.ok) throw new HttpError(response.statusText, response.status);
         const result = (await response.text()).trim();
         if (response.status !== 204 && result !== 'OK')
-          throw new Error('The Supervisor returned an unexpected command response.');
+          throw new Error(t('The Supervisor returned an unexpected command response.'));
         refreshActions.acknowledge(actionId);
         refreshDeviceStateQueries(queryClient, device.id);
-        notify(`Successfully executed command ${command} on device ${deviceName}`, { type: 'success' });
+        notify(t('Successfully executed command %{command} on device %{device}', { command, device: deviceName }), {
+          type: 'success',
+        });
       } catch (error) {
         refreshActions.cancel(actionId);
         notify(
           withPermissionHint(
-            `Error: Could not execute command ${command} on device ${deviceName}${error instanceof Error ? `: ${error.message}` : ''}`,
+            t('Error: Could not execute command %{label} on device %{device}', { label: command, device: deviceName }) +
+              (error instanceof Error ? `: ${error.message}` : ''),
             error instanceof HttpError ? error.status : undefined,
           ),
           { type: 'error' },
@@ -548,7 +571,11 @@ export const DeviceServices: React.FC<DeviceServicesProps> = ({ device, showLogS
 
   if (!record) return null;
   if (presentation.error) {
-    return <Alert severity='error'>Unable to load device services: {presentation.error.message}</Alert>;
+    return (
+      <Alert severity='error'>
+        {t('Unable to load device services: %{error}', { error: presentation.error.message })}
+      </Alert>
+    );
   }
 
   const appRows = presentation.appServices.map((service) =>
@@ -568,9 +595,9 @@ export const DeviceServices: React.FC<DeviceServicesProps> = ({ device, showLogS
       restart: control('restart'),
       remove: () =>
         setConfirmation({
-          title: `Remove ${container.name}?`,
-          content: 'The container and its files are removed. The image stays until the supervisor cleans up.',
-          confirm: 'Remove',
+          title: t('Remove %{name}?', { name: container.name }),
+          content: t('The container and its files are removed. The image stays until the supervisor cleans up.'),
+          confirm: t('Remove'),
           run: control('remove'),
         }),
     });
@@ -589,10 +616,11 @@ export const DeviceServices: React.FC<DeviceServicesProps> = ({ device, showLogS
             restart: supervisor('restart'),
             stop: () =>
               setConfirmation({
-                title: 'Stop the supervisor?',
-                content:
+                title: t('Stop the supervisor?'),
+                content: t(
                   'The device no longer applies updates and cannot be controlled through the API until it is started again. The terminal keeps working.',
-                confirm: 'Stop',
+                ),
+                confirm: t('Stop'),
                 run: supervisor('stop'),
               }),
           }
@@ -606,7 +634,8 @@ export const DeviceServices: React.FC<DeviceServicesProps> = ({ device, showLogS
   return (
     <>
       <ContainerTable
-        title='App'
+        name='app'
+        title={t('App')}
         icon={<AppsIcon />}
         rows={appRows}
         isPending={presentation.isPending}
@@ -614,10 +643,11 @@ export const DeviceServices: React.FC<DeviceServicesProps> = ({ device, showLogS
         showLogSelection={showLogSelection}
       />
       <ContainerTable
-        title='Containers'
+        name='containers'
+        title={t('Containers')}
         icon={<ViewInArIcon />}
         action={
-          <Tooltip title={online ? '' : 'The device is offline'}>
+          <Tooltip title={online ? '' : t('The device is offline')}>
             <span>
               <Button
                 size='small'
@@ -626,7 +656,7 @@ export const DeviceServices: React.FC<DeviceServicesProps> = ({ device, showLogS
                 disabled={!online}
                 onClick={() => setStarting(true)}
               >
-                Start container
+                {t('Start container')}
               </Button>
             </span>
           </Tooltip>
@@ -635,12 +665,13 @@ export const DeviceServices: React.FC<DeviceServicesProps> = ({ device, showLogS
         isPending={engine.isPending}
         busy={containerControl.busy}
         showLogSelection={showLogSelection}
-        error={engine.error ? `Could not read the containers: ${engine.error.message}` : undefined}
+        error={engine.error ? t('Could not read the containers: %{error}', { error: engine.error.message }) : undefined}
         footer={showSupervisor ? undefined : <StateLegend />}
       />
       {showSupervisor ? (
         <ContainerTable
-          title='Supervisor'
+          name='supervisor'
+          title={t('Supervisor')}
           icon={<SettingsSuggestIcon />}
           rows={supervisorRows}
           isPending={presentation.isPending}

@@ -6,6 +6,7 @@ import { getDeviceOverallState, isDeviceOnline } from './deviceStatus';
 import { NOT_REPORTED } from './deviceVersionDisplay';
 import { GENERIC_FILTER, type Condition } from './genericFilter';
 import { refId } from './varOverrides';
+import { t } from '../i18n';
 
 type Device = Record<string, unknown>;
 
@@ -97,7 +98,7 @@ const deviceAttention = (device: Device, now: number): DeviceAttention | undefin
   if (!troubled && !problems.length) return undefined;
   return {
     id: Number(device.id),
-    name: String(device['device name'] || 'Unnamed device'),
+    name: String(device['device name'] || t('Unnamed device')),
     state,
     problems,
     since: connection
@@ -149,7 +150,7 @@ export const versionCounts = (devices: Device[], field: 'os version' | 'supervis
 /** Devices per running release, the most frequent first; `labelOf` names a release by its id. */
 export const releaseCounts = (devices: Device[], labelOf: (releaseId: number) => string): VersionCount[] =>
   countBy(devices, (device) => refId(device['is running-release'])).map(([release, count]) => ({
-    label: release ? labelOf(Number(release)) : 'None',
+    label: release ? labelOf(Number(release)) : t('None'),
     count,
     to: deviceListPath(
       release

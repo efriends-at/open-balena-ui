@@ -6,6 +6,7 @@ import { jwtDecode } from 'jwt-decode';
 import type { AuthProvider } from 'react-admin';
 import environment from '../lib/reactAppEnv';
 import { withPermissionHint } from '../lib/httpErrorMessage';
+import { t } from '../i18n';
 
 interface LoginParams {
   username: string;
@@ -51,12 +52,12 @@ const getUsername = async (token: string, payload: OpenBalenaJwtPayload): Promis
     headers: new Headers({ Authorization: `Bearer ${token}` }),
   });
   if (!response.ok) {
-    throw new Error(`Unable to load the authenticated user identity (HTTP ${response.status}).`);
+    throw new Error(t('Unable to load the authenticated user identity (HTTP %{status}).', { status: response.status }));
   }
 
   const context = (await response.json()) as { username?: unknown };
   if (typeof context.username !== 'string' || !context.username.trim()) {
-    throw new Error('The authenticated user record does not have a username.');
+    throw new Error(t('The authenticated user record does not have a username.'));
   }
   return context.username;
 };
@@ -78,12 +79,12 @@ const authProvider: OpenBalenaAuthProvider = {
 
     const reader = response.body?.getReader();
     if (!reader) {
-      throw new Error('Unexpected empty response body');
+      throw new Error(t('Unexpected empty response body'));
     }
 
     const streamData = await reader.read();
     if (!streamData.value) {
-      throw new Error('Authentication response missing token');
+      throw new Error(t('Authentication response missing token'));
     }
 
     const token = new TextDecoder().decode(streamData.value);
@@ -104,7 +105,7 @@ const authProvider: OpenBalenaAuthProvider = {
     const payload = decodeToken(jwt);
     const id = Number(payload.id ?? payload.sub);
     if (!Number.isInteger(id) || id <= 0) {
-      return Promise.reject(new Error('Authenticated token does not identify a user.'));
+      return Promise.reject(new Error(t('Authenticated token does not identify a user.')));
     }
     return {
       id,
@@ -116,7 +117,7 @@ const authProvider: OpenBalenaAuthProvider = {
     if (status === 401 || status === 504) {
       localStorage.removeItem('auth');
       if (status === 401) {
-        return Promise.reject(new Error(withPermissionHint(error.message ?? 'Unauthorized', status)));
+        return Promise.reject(new Error(withPermissionHint(error.message ?? t('Unauthorized'), status)));
       }
       return Promise.reject();
     }

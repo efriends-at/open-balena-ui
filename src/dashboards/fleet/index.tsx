@@ -20,6 +20,7 @@ import { fleetTabs } from '../../lib/detailPages';
 import { validateFleetName } from '../../lib/fleet';
 import FleetDetails from './fleetDetails';
 import { FleetConfigVars, FleetEnvVars, FleetTags } from './variableTabs';
+import { t } from '../../i18n';
 
 /** A fleet's page, built like the device page: a summary, its devices and releases, and its variables and tags. */
 
@@ -47,7 +48,7 @@ const FleetSummary: React.FC<{ fleetId: number }> = ({ fleetId }) => {
           status={
             <FieldEditor
               source='app name'
-              title='Fleet name'
+              title={t('Fleet name')}
               currentValue={name}
               required
               validate={validateFleetName}
@@ -56,9 +57,9 @@ const FleetSummary: React.FC<{ fleetId: number }> = ({ fleetId }) => {
           }
           actions={
             <ActionMenu>
-              <FleetAddDeviceRecordButton label='Add device' />
+              <FleetAddDeviceRecordButton label={t('Add device')} />
               <DeleteFleetButton size='small' variant='outlined'>
-                Delete fleet
+                {t('Delete fleet')}
               </DeleteFleetButton>
             </ActionMenu>
           }
@@ -67,7 +68,7 @@ const FleetSummary: React.FC<{ fleetId: number }> = ({ fleetId }) => {
         </Panel>
         <Panel
           icon={<DevicesIcon />}
-          title='Device Status'
+          title={t('Device Status')}
           actions={
             <Box sx={{ fontSize: 16, fontWeight: 500 }}>
               <FleetDeviceTotal fleetId={fleetId} />

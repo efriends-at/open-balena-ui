@@ -36,6 +36,7 @@ import { useAdminAccessContext } from '../hooks/useAdminAccessContext';
 
 import type { Identifier, RaRecord } from 'react-admin';
 import { countSort } from '../lib/clientSort';
+import { t } from '../i18n';
 
 interface ActorFieldProps {
   record: RaRecord<Identifier>;
@@ -77,8 +78,8 @@ const ActorField: React.FC<ActorFieldProps> = ({ record, link = true }) => {
             const [{ username, id, ['app name']: appName, ['device name']: deviceName }] = result.data as Array<
               Record<string, any>
             >;
-            const actorName = username ?? appName ?? deviceName ?? 'Unknown';
-            const actorType = username ? 'User' : appName ? 'Fleet' : 'Device';
+            const actorName = username ?? appName ?? deviceName ?? t('Unknown');
+            const actorType = username ? t('User') : appName ? t('Fleet') : t('Device');
             const actorRecordType = username ? 'user' : appName ? 'application' : 'device';
             // users have an edit page, fleets and devices a page of their own
             const actorLink = `/${actorRecordType}/${id}${username ? '' : '/show'}`;
@@ -101,7 +102,7 @@ const ActorField: React.FC<ActorFieldProps> = ({ record, link = true }) => {
     if (actorType && actorName) {
       return `${actorType}: ${actorName}`;
     }
-    return 'Unassigned';
+    return t('Unassigned');
   };
 
   return link ? (
@@ -117,7 +118,7 @@ const CustomBulkActionButtons: React.FC<{ disabled?: boolean }> = (props) => {
   const { selectedIds } = useListContext();
   return (
     <DeleteApiKeyButton variant='outlined' size='small' selectedIds={selectedIds} {...props}>
-      Delete
+      {t('Delete')}
     </DeleteApiKeyButton>
   );
 };
@@ -169,10 +170,14 @@ export const ApiKeyList: React.FC = () => {
           label='API Key'
           sortBy='key'
           render={(record) =>
-            record.key ? <CopyChip title={record.key} label={record.key.slice(0, 10) + '...'} /> : <span>Hidden</span>
+            record.key ? (
+              <CopyChip title={record.key} label={record.key.slice(0, 10) + '...'} />
+            ) : (
+              <span>{t('Hidden')}</span>
+            )
           }
         />
-        <ActorFieldWrapper label='Assigned To' link={canEditActors} />
+        <ActorFieldWrapper label={t('Assigned To')} link={canEditActors} />
 
         <ReferenceManyField
           label='Roles'
@@ -200,7 +205,7 @@ export const ApiKeyCreate: React.FC = (props) => {
   const { context: accessContext, error, isPending } = useAdminAccessContext();
   if (isPending) return <PageLoading />;
   if (!accessContext?.ownActorId) {
-    return <Alert severity='error'>{error?.message ?? 'The authenticated user does not have an actor.'}</Alert>;
+    return <Alert severity='error'>{error?.message ?? t('The authenticated user does not have an actor.')}</Alert>;
   }
   const canManageResourceKeys =
     !accessContext.enforcementEnabled || accessContext.globalAdmin || accessContext.organizationAdmin;
@@ -231,7 +236,7 @@ export const ApiKeyCreate: React.FC = (props) => {
                     choices={[
                       {
                         id: accessContext.ownActorId,
-                        name: accessContext.username ?? `User ${accessContext.userId}`,
+                        name: accessContext.username ?? t('User %{id}', { id: accessContext.userId }),
                       },
                     ]}
                     optionText='name'
@@ -245,8 +250,8 @@ export const ApiKeyCreate: React.FC = (props) => {
             </FormDataConsumer>
           ) : (
             <MuiTextField
-              label='My Account'
-              value={accessContext.username ?? `User ${accessContext.userId}`}
+              label={t('My Account')}
+              value={accessContext.username ?? t('User %{id}', { id: accessContext.userId })}
               disabled
               fullWidth
             />
@@ -288,7 +293,7 @@ const CustomToolbar = (props) => {
   return (
     <Toolbar {...rest} style={{ justifyContent: 'space-between', marginTop: '40px' }}>
       <SaveButton alwaysEnable={alwaysEnableSaveButton} sx={{ flex: 1 }} />
-      <DeleteApiKeyButton sx={{ flex: 0.3, marginLeft: '40px' }}> Delete </DeleteApiKeyButton>
+      <DeleteApiKeyButton sx={{ flex: 0.3, marginLeft: '40px' }}> {t('Delete')} </DeleteApiKeyButton>
     </Toolbar>
   );
 };
@@ -301,7 +306,7 @@ export const ApiKeyEdit: React.FC = () => {
 
   return (
     <Edit
-      title='Edit API Key'
+      title={t('Edit API Key')}
       transform={modifyApiKey}
       sx={{
         '> div > div': {

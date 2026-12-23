@@ -11,6 +11,7 @@ import { DeviceRefreshContext } from './DeviceRefreshContext';
 import DeviceVersionChip from './DeviceVersionChip';
 import ReleaseChip from './ReleaseChip';
 import VersionTransition from './VersionTransition';
+import { t } from '../i18n';
 
 /**
  * The Host OS or Supervisor version a device reports and, while a newer target is not reached,
@@ -43,10 +44,11 @@ export const DeviceVersion: React.FC<{
   const pending = state === 'pending' || updating;
 
   const detail = updating
-    ? `${label} update running: ${progress?.stage ?? ''} ${percent}`.trim()
+    ? t('%{label} update running: %{stage} %{percent}', { label, stage: t(progress?.stage ?? ''), percent }).trim()
     : progress?.status === 'failed'
-      ? `${label} update failed: ${progress.stage}`
-      : `${label} ${targetVersion} pending${isDeviceOnline(device) ? '' : ' (device offline)'}`;
+      ? t('%{label} update failed: %{stage}', { label, stage: t(progress.stage) })
+      : t('%{label} %{version} pending', { label, version: targetVersion }) +
+        (isDeviceOnline(device) ? '' : t(' (device offline)'));
 
   return (
     <VersionTransition

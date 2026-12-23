@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Alert, Box, Button } from '@mui/material';
 import type { OpenBalenaDataProvider } from '../dataProvider/openBalenaDataProvider';
 import { DEVICE_VERSION, isDeviceVersionKind } from '../lib/deviceVersionRelease';
+import { t } from '../i18n';
 
 // /release-by-version/:kind/:deviceTypeId/:version (a device's Host OS or Supervisor version): looks the
 // release up and goes on to it, like /devices/:uuid for a device.
@@ -36,13 +37,13 @@ export const ReleaseByVersion: React.FC = () => {
         severity='info'
         action={
           <Button color='inherit' size='small' onClick={() => navigate(-1)}>
-            Back
+            {t('Back')}
           </Button>
         }
       >
         {error instanceof Error
           ? error.message
-          : `No ${DEVICE_VERSION[kind].label} ${version} release found in openBalena.`}
+          : t('No %{value} %{version} release found in openBalena.', { value: DEVICE_VERSION[kind].label, version })}
       </Alert>
     </Box>
   );

@@ -17,6 +17,7 @@ import {
 } from '@mui/material';
 import type { SxProps, Theme } from '@mui/material/styles';
 import type { Identifier } from 'react-admin';
+import { t } from '../i18n';
 
 export interface TransferListOption {
   id: Identifier;
@@ -147,8 +148,8 @@ export const GenericTransferList: React.FC<GenericTransferListProps> = ({
   options,
   value,
   onChange,
-  availableLabel = 'Available',
-  selectedLabel = 'Selected',
+  availableLabel = t('Available'),
+  selectedLabel = t('Selected'),
   listWidth = 280,
   listHeight = 320,
   disabled = false,
@@ -466,7 +467,7 @@ export const GenericTransferList: React.FC<GenericTransferListProps> = ({
         >
           {items.length === 0 ? (
             <Typography variant='body2' sx={{ px: 1.5, py: 1.5 }} color='text.secondary'>
-              No items
+              {t('No items')}
             </Typography>
           ) : (
             groupedItems.map(([groupKey, groupItems]) => (
@@ -571,7 +572,7 @@ export const GenericTransferList: React.FC<GenericTransferListProps> = ({
           size='small'
           onClick={moveToSelected}
           disabled={disabled || availableSelection.length === 0}
-          aria-label='Move selected to chosen'
+          aria-label={t('Move selected to chosen')}
         >
           <KeyboardArrowRightIcon fontSize='small' />
         </Button>
@@ -580,7 +581,7 @@ export const GenericTransferList: React.FC<GenericTransferListProps> = ({
           size='small'
           onClick={moveAllToSelected}
           disabled={disabled || availableItems.length === 0}
-          aria-label='Move all to chosen'
+          aria-label={t('Move all to chosen')}
         >
           <KeyboardDoubleArrowRightIcon fontSize='small' />
         </Button>
@@ -589,7 +590,7 @@ export const GenericTransferList: React.FC<GenericTransferListProps> = ({
           size='small'
           onClick={moveToAvailable}
           disabled={disabled || selectedSelection.length === 0}
-          aria-label='Move selected back to available'
+          aria-label={t('Move selected back to available')}
         >
           <KeyboardArrowLeftIcon fontSize='small' />
         </Button>
@@ -598,7 +599,7 @@ export const GenericTransferList: React.FC<GenericTransferListProps> = ({
           size='small'
           onClick={moveAllToAvailable}
           disabled={disabled || value.length === 0}
-          aria-label='Move all back to available'
+          aria-label={t('Move all back to available')}
         >
           <KeyboardDoubleArrowLeftIcon fontSize='small' />
         </Button>

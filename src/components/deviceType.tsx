@@ -22,6 +22,7 @@ import Row from '../ui/Row';
 import versions from '../versions';
 import environment from '../lib/reactAppEnv';
 import { useAdminAccessContext } from '../hooks/useAdminAccessContext';
+import { t } from '../i18n';
 
 const deviceTypeAlias = versions.optionalResource('deviceTypeAlias', environment.REACT_APP_OPEN_BALENA_API_VERSION);
 
@@ -77,7 +78,7 @@ export const DeviceTypeCreate: React.FC = () => {
   const createDeviceType = useCreateDeviceType();
 
   return (
-    <Create title='Create Device Type' redirect='list' transform={createDeviceType}>
+    <Create title={t('Create Device Type')} redirect='list' transform={createDeviceType}>
       <SimpleForm>
         <Row>
           <TextInput source='slug' size='large' />
@@ -114,7 +115,7 @@ export const DeviceTypeCreate: React.FC = () => {
 };
 
 export const DeviceTypeEdit: React.FC = () => (
-  <Edit title='Edit Device Type'>
+  <Edit title={t('Edit Device Type')}>
     <SimpleForm>
       <Row>
         <TextInput source='slug' size='large' />

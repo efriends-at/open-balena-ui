@@ -20,6 +20,7 @@ import { useDataProvider, useNotify, useRecordContext, useRefresh, useResourceCo
 import type { OpenBalenaDataProvider } from '../dataProvider/openBalenaDataProvider';
 import type { ResourceRecord } from '../types/resource';
 import type { ResolvedDeviceActionTarget } from '../lib/deviceRefresh';
+import { inSentence, t } from '../i18n';
 
 export interface Choice {
   id: number | string;
@@ -91,7 +92,7 @@ export const FieldEditor: React.FC<FieldEditorProps> = ({
   updateData,
   onUpdated,
   loadOlderChoices,
-  olderLabel = 'Show older versions',
+  olderLabel = t('Show older versions'),
   onChooseOlder,
 }) => {
   const record = useRecordContext<ResourceRecord>();
@@ -145,9 +146,14 @@ export const FieldEditor: React.FC<FieldEditorProps> = ({
       })
       .catch((error: unknown) => {
         if (choiceRequest.current === request) {
-          notify(error instanceof Error ? error.message : `Unable to load ${title.toLowerCase()} choices.`, {
-            type: 'error',
-          });
+          notify(
+            error instanceof Error
+              ? error.message
+              : t('Unable to load %{title} choices.', { title: inSentence(title) }),
+            {
+              type: 'error',
+            },
+          );
           closeDialog();
         }
       })
@@ -175,7 +181,7 @@ export const FieldEditor: React.FC<FieldEditorProps> = ({
       })
       .catch((error: unknown) => {
         if (choiceRequest.current === request)
-          notify(error instanceof Error ? error.message : 'Unable to load older versions.', { type: 'error' });
+          notify(error instanceof Error ? error.message : t('Unable to load older versions.'), { type: 'error' });
       })
       .finally(() => {
         if (choiceRequest.current === request) setLoadingOlder(false);
@@ -214,14 +220,20 @@ export const FieldEditor: React.FC<FieldEditorProps> = ({
       fieldUpdated = true;
       tracked?.acknowledge(resolvedTarget);
       await onUpdated?.(nextValue);
-      notify(`${title} updated.`, { type: 'success' });
+      notify(t('%{title} updated.', { title }), { type: 'success' });
       closeDialog();
       refreshRecord();
     } catch (error) {
-      const message = error instanceof Error ? error.message : `Unable to update ${title.toLowerCase()}.`;
-      notify(fieldUpdated ? `${title} updated, but related records could not be reconciled: ${message}` : message, {
-        type: 'error',
-      });
+      const message =
+        error instanceof Error ? error.message : t('Unable to update %{title}.', { title: inSentence(title) });
+      notify(
+        fieldUpdated
+          ? t('%{title} updated, but related records could not be reconciled: %{error}', { title, error: message })
+          : message,
+        {
+          type: 'error',
+        },
+      );
       if (!fieldUpdated) tracked?.cancel();
       if (fieldUpdated) {
         closeDialog();
@@ -236,7 +248,7 @@ export const FieldEditor: React.FC<FieldEditorProps> = ({
     <>
       {iconOnly ? (
         <Button
-          aria-label={`Edit ${title.toLowerCase()}`}
+          aria-label={t('Edit %{title}', { title: inSentence(title) })}
           variant='text'
           color='inherit'
           size='small'
@@ -295,7 +307,7 @@ export const FieldEditor: React.FC<FieldEditorProps> = ({
                     String(selected),
                 }}
               >
-                {!required && !emptyChoiceLast && <MenuItem value=''>{emptyLabel ?? 'None'}</MenuItem>}
+                {!required && !emptyChoiceLast && <MenuItem value=''>{emptyLabel ?? t('None')}</MenuItem>}
                 {choices.map((choice) => (
                   <MenuItem
                     key={choice.id}
@@ -326,8 +338,10 @@ export const FieldEditor: React.FC<FieldEditorProps> = ({
                     </Box>
                   </MenuItem>
                 ))}
-                {!required && emptyChoiceLast && <MenuItem value=''>{emptyLabel ?? 'None'}</MenuItem>}
-                {showOlder && olderChoices?.length ? <ListSubheader>Older versions (downgrade)</ListSubheader> : null}
+                {!required && emptyChoiceLast && <MenuItem value=''>{emptyLabel ?? t('None')}</MenuItem>}
+                {showOlder && olderChoices?.length ? (
+                  <ListSubheader>{t('Older versions (downgrade)')}</ListSubheader>
+                ) : null}
                 {showOlder &&
                   olderChoices?.map((choice) => (
                     <MenuItem key={`older-${choice.id}`} value={choice.id}>
@@ -352,8 +366,9 @@ export const FieldEditor: React.FC<FieldEditorProps> = ({
               )}
               {selectedOlder && (
                 <Alert severity='warning' sx={{ mt: 1 }}>
-                  A downgrade resets the supervisor database and installs the older supervisor on the device. You
-                  confirm it in the next step.
+                  {t(
+                    'A downgrade resets the supervisor database and installs the older supervisor on the device. You confirm it in the next step.',
+                  )}
                 </Alert>
               )}
             </>
@@ -374,14 +389,14 @@ export const FieldEditor: React.FC<FieldEditorProps> = ({
         </DialogContent>
         <DialogActions>
           <Button variant='outlined' onClick={closeDialog} disabled={saving}>
-            Cancel
+            {t('Cancel')}
           </Button>
           <Button
             variant='contained'
             onClick={save}
             disabled={saving || loading || (required && value === '') || Boolean(problem) || value === initialValue}
           >
-            {saving ? 'Saving...' : selectedOlder ? 'Continue' : 'Save'}
+            {saving ? t('Saving...') : selectedOlder ? t('Continue') : t('Save')}
           </Button>
         </DialogActions>
       </Dialog>

@@ -8,6 +8,7 @@
 // helpers count, load and delete such overrides for one fleet (and one service for 'service').
 
 import { getAll, sortedPage } from './clientSort';
+import { t, tn } from '../i18n';
 
 export type FleetVarKind = 'env' | 'config' | 'tag' | 'service';
 
@@ -25,7 +26,7 @@ export const fleetResource = (kind: FleetVarKind): { resource: string; nameField
 export const hasServiceColumn = (kind: FleetVarKind) => kind === 'env' || kind === 'service';
 
 /** Shown for variables that are not limited to one service. */
-export const ALL_SERVICES = 'All services';
+export const ALL_SERVICES = t('All services');
 
 export interface VarOverride {
   /** `${resource}:${id}` - unique across the merged resources */
@@ -223,26 +224,39 @@ export const deleteOverrides = async (
 /** What the devices have after the delete. */
 const afterDelete = (kind: FleetVarKind, count: number) =>
   kind === 'tag'
-    ? `Only the device ${count === 1 ? 'tag is' : 'tags are'} removed, the fleet tag stays.`
-    : `The ${count === 1 ? 'device then uses' : 'devices then use'} the fleet value (if any) again.`;
+    ? tn(
+        count,
+        'Only the device tag is removed, the fleet tag stays.',
+        'Only the device tags are removed, the fleet tag stays.',
+      )
+    : tn(
+        count,
+        'The device then uses the fleet value (if any) again.',
+        'The devices then use the fleet value (if any) again.',
+      );
 
 /** Text of the delete confirmation for the selected overrides. */
 export const deleteOverridesMessage = (count: number, kind: FleetVarKind): string =>
-  `Delete the ${count} selected device ${kind === 'tag' ? 'tag' : 'value'}${count === 1 ? '' : 's'}? ${afterDelete(kind, count)}`;
+  `${kind === 'tag' ? tn(count, 'Delete the %{count} selected device tag?', 'Delete the %{count} selected device tags?') : tn(count, 'Delete the %{count} selected device value?', 'Delete the %{count} selected device values?')} ${afterDelete(kind, count)}`;
 
 /** Text of the delete confirmation for one override. */
 export const deleteOverrideMessage = (
   override: Pick<VarOverride, 'name' | 'value' | 'deviceId' | 'deviceName' | 'serviceName'>,
   kind: FleetVarKind,
 ): string => {
-  const what = kind === 'tag' ? 'tag' : 'variable';
   const device = override.deviceName || `#${override.deviceId}`;
   const scope = hasServiceColumn(kind)
     ? override.serviceName
-      ? ` (service ${override.serviceName})`
-      : ' (all services)'
+      ? t(' (service %{name})', { name: override.serviceName })
+      : t(' (all services)')
     : '';
-  return `Delete the ${what} ${override.name} = "${override.value}" on device ${device}${scope}? ${afterDelete(kind, 1)}`;
+  const question = t(
+    kind === 'tag'
+      ? 'Delete the tag %{name} = "%{value}" on device %{device}%{scope}?'
+      : 'Delete the variable %{name} = "%{value}" on device %{device}%{scope}?',
+    { name: override.name, value: override.value, device, scope },
+  );
+  return `${question} ${afterDelete(kind, 1)}`;
 };
 
 /** Number of device overrides per variable name in fleet `fleetId` (and service `serviceId`), in one pass. */

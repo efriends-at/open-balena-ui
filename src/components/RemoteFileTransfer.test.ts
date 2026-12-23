@@ -10,6 +10,7 @@ import * as builtInRemoteAccess from '../lib/builtInRemoteAccess';
 import * as detailPages from '../lib/detailPages';
 import * as layoutSizes from '../ui/layoutSizes';
 import * as remoteAccessUi from '../lib/remoteAccessUi';
+import * as i18n from '../i18n';
 
 type Element = ReactElement<Record<string, any>>;
 
@@ -34,6 +35,7 @@ const loadComponent = (filename: string, modules: Record<string, unknown>, globa
     exports,
     require: (name: string) => {
       if (name === 'react/jsx-runtime') return jsxRuntime;
+      if (name.endsWith('../i18n')) return i18n;
       assert.ok(name in modules, `Unexpected import: ${name}`);
       return modules[name];
     },
