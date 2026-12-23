@@ -1,7 +1,8 @@
 import * as React from 'react';
-import { sanitizeInputRestProps, useGetList, useInput } from 'react-admin';
+import { sanitizeInputRestProps, useInput } from 'react-admin';
 import type { AutocompleteInputProps } from 'react-admin';
 import { Autocomplete, AutocompleteRenderInputParams, TextField, useTheme } from '@mui/material';
+import { usePartialList } from './usePartialList';
 
 /**
  * Props for VarNameInput component.
@@ -37,12 +38,10 @@ const VarNameInput: React.FC<VarNameInputProps> = ({
   const { margin = 'dense', variant, ...rest } = props as any;
 
   // Fetch existing variable names from the resource
-  const { data, isLoading } = useGetList(resource, {
+  const { data, isLoading } = usePartialList(resource, ['id', nameField], {
     pagination: { page: 1, perPage: 1000 },
     sort: { field: nameField, order: 'ASC' },
-    // Optimize payload by selecting only necessary fields.
     // Note: PostgREST doesn't support SELECT DISTINCT on tables without a view/RPC.
-    filter: { 'select@': `id,${nameField}` },
   });
 
   // Extract unique names and format as choices

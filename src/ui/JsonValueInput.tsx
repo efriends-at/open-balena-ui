@@ -79,7 +79,6 @@ const JsonValueInput: React.FC<JsonValueInputProps> = ({
   const { margin } = props as any;
   const translate = useTranslate();
   const [isJsonMode, setIsJsonMode] = React.useState(false);
-  const [hasInitialized, setHasInitialized] = React.useState(false);
   const [displayValue, setDisplayValue] = React.useState('');
   const [jsonError, setJsonError] = React.useState<string | undefined>(undefined);
 
@@ -110,22 +109,22 @@ const JsonValueInput: React.FC<JsonValueInputProps> = ({
     isRequired,
   } = useInput({ source, validate: combinedValidate });
 
-  // Initialize display value and JSON mode on load
+  // The form value this input shows; any other one comes from the form (the record was loaded, or
+  // loaded again) and is taken over.
+  const shownValue = React.useRef<string | undefined>(undefined);
+  const updateFormValue = (value: string) => {
+    shownValue.current = value;
+    field.onChange(value);
+  };
   React.useEffect(() => {
-    if (!hasInitialized && field.value !== undefined) {
-      const value = field.value || '';
-      const shouldBeJsonMode = looksLikeJson(value);
-      setIsJsonMode(shouldBeJsonMode);
-
-      // If it's JSON, display it in pretty format
-      if (shouldBeJsonMode) {
-        setDisplayValue(formatJson(value, true));
-      } else {
-        setDisplayValue(value);
-      }
-      setHasInitialized(true);
-    }
-  }, [field.value, hasInitialized]);
+    const value = field.value ?? '';
+    if (value === shownValue.current) return;
+    shownValue.current = value;
+    const shouldBeJsonMode = looksLikeJson(value);
+    setIsJsonMode(shouldBeJsonMode);
+    setDisplayValue(shouldBeJsonMode ? formatJson(value, true) : value);
+    setJsonError(undefined);
+  }, [field.value]);
 
   // Handle checkbox toggle
   const handleJsonModeChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -146,7 +145,7 @@ const JsonValueInput: React.FC<JsonValueInputProps> = ({
       const error = validateJsonSyntax(displayValue);
       const minified = !error ? formatJson(displayValue, false) : displayValue;
       setDisplayValue(minified);
-      field.onChange(minified);
+      updateFormValue(minified);
     }
   };
 
@@ -165,12 +164,12 @@ const JsonValueInput: React.FC<JsonValueInputProps> = ({
     if (isJsonMode) {
       const error = validateJsonSyntax(newValue);
       if (!error) {
-        field.onChange(formatJson(newValue, false));
+        updateFormValue(formatJson(newValue, false));
       } else {
-        field.onChange(newValue);
+        updateFormValue(newValue);
       }
     } else {
-      field.onChange(newValue);
+      updateFormValue(newValue);
     }
   };
 
@@ -184,7 +183,7 @@ const JsonValueInput: React.FC<JsonValueInputProps> = ({
         setJsonError(error);
       } else {
         // Valid JSON - minify for form state, keep display pretty
-        field.onChange(formatJson(displayValue, false));
+        updateFormValue(formatJson(displayValue, false));
         setDisplayValue(formatJson(displayValue, true));
         setJsonError(undefined);
       }

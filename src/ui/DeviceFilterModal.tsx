@@ -22,6 +22,7 @@ import { Dialog, DialogTitle } from './AppDialog';
 import type { SelectChangeEvent } from '@mui/material';
 import { useGetList } from 'react-admin';
 import { getSemver } from './SemVerChip';
+import { usePartialList } from './usePartialList';
 import versions from '../versions';
 import environment from '../lib/reactAppEnv';
 import { deviceOverallStatuses } from '../lib/deviceStatus';
@@ -173,12 +174,12 @@ export const DeviceFilterModal: React.FC<DeviceFilterModalProps> = ({
   }, [devicesData]);
 
   // Fetch all device tags to derive the distinct tag names
-  const { data: tagKeysData } = useGetList(
+  const { data: tagKeysData } = usePartialList(
     'device tag',
+    ['id', 'tag key'],
     {
       pagination: { page: 1, perPage: 10000 },
       sort: { field: 'tag key', order: 'ASC' },
-      filter: { 'select@': 'id,tag key' },
     },
     { enabled: open },
   );
@@ -198,15 +199,15 @@ export const DeviceFilterModal: React.FC<DeviceFilterModalProps> = ({
   }, [localFilters.tagValue]);
 
   // Fetch existing values of the selected tag as suggestions
-  const { data: tagValuesData, isLoading: tagValuesLoading } = useGetList(
+  const { data: tagValuesData, isLoading: tagValuesLoading } = usePartialList(
     'device tag',
+    ['id', 'value'],
     {
       pagination: { page: 1, perPage: 100 },
       sort: { field: 'value', order: 'ASC' },
       filter: {
         'tag key': localFilters.tagKey,
         ...(debouncedTagValueSearch ? { 'value@ilike': debouncedTagValueSearch } : {}),
-        'select@': 'id,value',
       },
     },
     { enabled: open && localFilters.tagKey !== '' },

@@ -4,6 +4,8 @@ export function useModifyRole() {
   const dataProvider = useDataProvider();
 
   const modifyMappingTable = async (data, field, table, sourceField, destField) => {
+    // not loaded yet: leave the assignments as they are
+    if (!Array.isArray(data[field])) return;
     let existingMappings = await dataProvider.getList(table, {
       pagination: { page: 1, perPage: 1000 },
       sort: { field: 'id', order: 'ASC' },

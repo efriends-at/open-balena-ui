@@ -12,7 +12,7 @@ import {
   useResourceContext,
 } from 'react-admin';
 import { useWatch } from 'react-hook-form';
-import { Button } from '@mui/material';
+import { Button, CircularProgress, DialogContent } from '@mui/material';
 import { Dialog, DialogTitle } from './AppDialog';
 import AddIcon from '@mui/icons-material/Add';
 import EditIcon from '@mui/icons-material/Edit';
@@ -178,6 +178,12 @@ export const EditDialogButton: React.FC<{
             mutationMode='pessimistic'
             transform={transform}
             mutationOptions={{ onSuccess }}
+            // not an empty form: what is typed into it would be lost once the record is there
+            loading={
+              <DialogContent sx={{ display: 'flex', justifyContent: 'center' }}>
+                <CircularProgress />
+              </DialogContent>
+            }
           >
             {withDialogToolbar(form, close)}
           </EditBase>

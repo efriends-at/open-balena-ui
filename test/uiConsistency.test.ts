@@ -63,6 +63,27 @@ test('lists and tables use the shared List/Datagrid (same empty and loading stat
   );
 });
 
+test('lists of partial records go through usePartialList (they would open the edit forms empty)', () => {
+  const calls = files.flatMap(({ path, text }) =>
+    [...text.matchAll(/\buseGet(?:List|InfiniteList|ManyReference)\b[^(;]*\(/g)].flatMap((match) => {
+      let end = match.index + match[0].length;
+      for (let depth = 1; depth > 0 && end < text.length; end++)
+        depth += text[end] === '(' ? 1 : text[end] === ')' ? -1 : 0;
+      return text.slice(match.index, end).includes('select@') ? [path] : [];
+    }),
+  );
+  assert.deepEqual(calls, ['ui/usePartialList.ts']);
+});
+
+test('the shown assignments are the form value, not a copy that can be outdated', () => {
+  const managers = files.filter(({ text }) => /<GenericTransferList\b/.test(text));
+  assert.ok(managers.length >= 3);
+  assert.deepEqual(
+    managers.filter(({ text }) => !text.includes('useAssignedIds(') || text.includes('useState<Identifier[]>')),
+    [],
+  );
+});
+
 test('row actions use the shared RowEditButton/RowShowButton/RowDeleteButton', () => {
   assert.deepEqual(
     offenders(['ui/RowActions.tsx'], (text) => /<(EditButton|ShowButton|DeleteButton)\b/.test(text)),

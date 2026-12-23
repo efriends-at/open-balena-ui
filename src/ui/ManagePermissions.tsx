@@ -1,8 +1,7 @@
 // src/ui/ManagePermissions.tsx
 import React from 'react';
 import { Box, Tooltip, useTheme } from '@mui/material';
-import { Identifier, Loading, RaRecord, TextInput, useGetList, useRecordContext } from 'react-admin';
-import { useFormContext } from 'react-hook-form';
+import { Identifier, Loading, RaRecord, TextInput, useGetList } from 'react-admin';
 import GenericTransferList, { TransferListOption } from '../components/genericTransferList';
 import {
   collapsePermissions,
@@ -11,13 +10,10 @@ import {
   parseRawPermission,
   type ListedPermission,
 } from '../lib/permissionsNormalizer';
+import { useAssignedIds } from './useAssignedIds';
 
 interface PermissionRecord extends RaRecord {
   name: string; // e.g. 'resin.device.read?actor eq @__ACTOR_ID'
-}
-
-interface PermissionAssignmentRecord extends RaRecord {
-  permission: Identifier;
 }
 
 interface ManagePermissionsProps {
@@ -37,11 +33,6 @@ type ParsedItem = ListedPermission & {
 
 export const ManagePermissions: React.FC<ManagePermissionsProps> = ({ source, reference, target }) => {
   const theme = useTheme();
-  const record = useRecordContext<RaRecord>();
-  const { setValue } = useFormContext();
-
-  // UI selection stores NORMALIZED KEYS (synthetic ids from collapse)
-  const [selectedKeys, setSelectedKeys] = React.useState<string[]>([]);
 
   // State to control tooltips and hide them on scroll
   const [activeTooltipKey, setActiveTooltipKey] = React.useState<string | null>(null);
@@ -51,21 +42,6 @@ export const ManagePermissions: React.FC<ManagePermissionsProps> = ({ source, re
     sort: { field: 'id', order: 'ASC' },
     filter: {},
   });
-
-  const { data: assignmentRecords = [], isLoading: assignmentsLoading } = useGetList<PermissionAssignmentRecord>(
-    reference,
-    {
-      pagination: { page: 1, perPage: 1000 },
-      sort: { field: 'id', order: 'ASC' },
-      filter: record?.id ? { [target]: record.id } : {},
-    },
-    { enabled: Boolean(record?.id) },
-  );
-
-  // Reset selection when record changes
-  React.useEffect(() => {
-    setSelectedKeys([]);
-  }, [record?.id]);
 
   // Parse to the shape collapsePermissions expects (using the correct imported function)
   const parsed: ParsedItem[] = React.useMemo(
@@ -81,7 +57,7 @@ export const ManagePermissions: React.FC<ManagePermissionsProps> = ({ source, re
   // Collapse duplicates to normalized options
   const collapsed = React.useMemo(() => collapsePermissions(parsed), [parsed]);
 
-  // Build rawId -> normalizedKey map for initializing selection
+  // Build rawId -> normalizedKey map for showing the selection
   const idToKey = React.useMemo(() => {
     const m = new Map<Identifier, string>();
     for (const [key, items] of collapsed.keyToItems.entries()) {
@@ -92,24 +68,26 @@ export const ManagePermissions: React.FC<ManagePermissionsProps> = ({ source, re
     return m;
   }, [collapsed]);
 
-  // Selected raw ids from assignments
-  const selectedRawIds: Identifier[] = React.useMemo(
-    () => assignmentRecords.map((a) => a.permission).filter((id): id is Identifier => id != null),
-    [assignmentRecords],
+  const keysOf = React.useCallback(
+    (ids: Identifier[]) => Array.from(new Set(ids.map((id) => idToKey.get(id)).filter((k): k is string => !!k))),
+    [idToKey],
   );
+  // The form holds raw ids, the list shows normalized keys (synthetic ids from collapse)
+  const idsOf = React.useCallback(
+    (keys: string[]) => (expandSelections(collapsed, keys) as ParsedItem[]).map((it) => it.id),
+    [collapsed],
+  );
+  const toFormValue = React.useCallback((ids: Identifier[]) => idsOf(keysOf(ids)), [idsOf, keysOf]);
 
-  // Initialize UI selection and hidden form value once data is ready
-  React.useEffect(() => {
-    if (permissionsLoading || assignmentsLoading) return;
-
-    const keys = Array.from(new Set(selectedRawIds.map((id) => idToKey.get(id)).filter((k): k is string => !!k)));
-    setSelectedKeys(keys);
-
-    // Expand normalized keys back to raw ids for the payload
-    const expandedItems = expandSelections(collapsed, keys) as ParsedItem[];
-    const expandedRawIds = expandedItems.map((it) => it.id);
-    setValue(source, expandedRawIds, { shouldDirty: false });
-  }, [permissionsLoading, assignmentsLoading, selectedRawIds, idToKey, collapsed, setValue, source]);
+  const { ids, setIds } = useAssignedIds({
+    source,
+    reference,
+    target,
+    field: 'permission',
+    toFormValue,
+    ready: !permissionsLoading,
+  });
+  const selectedKeys = React.useMemo(() => keysOf(ids ?? []), [ids, keysOf]);
 
   // Options for the transfer list
   // We rebuild the options from keyToItems to store verb/predicate parts for styling
@@ -149,20 +127,7 @@ export const ManagePermissions: React.FC<ManagePermissionsProps> = ({ source, re
     return map;
   }, [collapsed]);
 
-  // When user changes selection, expand to raw ids and write into form
-  const handleSelectionChange = React.useCallback(
-    (nextKeys: Identifier[]) => {
-      const keys = nextKeys.map(String);
-      setSelectedKeys(keys);
-
-      const expandedItems = expandSelections(collapsed, keys) as ParsedItem[];
-      const expandedRawIds = expandedItems.map((it) => it.id);
-      setValue(source, expandedRawIds, { shouldDirty: true });
-    },
-    [collapsed, setValue, source],
-  );
-
-  if (permissionsLoading || assignmentsLoading) return <Loading />;
+  if (permissionsLoading || !ids) return <Loading />;
 
   return (
     <Box sx={{ width: 800, maxWidth: '100%' }}>
@@ -171,7 +136,7 @@ export const ManagePermissions: React.FC<ManagePermissionsProps> = ({ source, re
       <GenericTransferList
         options={permissionOptions}
         value={selectedKeys}
-        onChange={handleSelectionChange}
+        onChange={(keys) => setIds(idsOf(keys.map(String)))}
         availableLabel='Available'
         selectedLabel='Selected'
         listWidth={360}
