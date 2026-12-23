@@ -160,7 +160,7 @@ const OpenBalenaAdmin: React.FC = () => {
       <Resource
         name='menu-fleet'
         icon={AccountTreeIcon}
-        options={{ label: 'Fleets', isMenuParent: true, menuRoute: 'application' }}
+        options={{ label: 'Fleets', isMenuParent: true, openByDefault: true, menuRoute: 'application' }}
       />
       <Resource
         name='application'

@@ -7,8 +7,11 @@ export interface NavigationOptions {
   label?: string;
   /** label in the menu and the breadcrumbs, where it differs ("All Devices") */
   menuLabel?: string;
-  /** a group of the menu; it opens `menuRoute`, or only its entries without one */
+  /** a group of the menu: a click opens and closes it */
   isMenuParent?: boolean;
+  /** open while the page is in no group (the start page) */
+  openByDefault?: boolean;
+  /** the list a group's name leads to in the breadcrumbs */
   menuRoute?: string;
   /** the menu group an entry, or another group, is in */
   menuParent?: string;

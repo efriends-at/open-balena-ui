@@ -121,7 +121,11 @@ const TreeMenu: React.FC = () => {
   const definitions: Definitions = useResourceDefinitions();
   const isStartPage = pathname === '/';
   const active = activeEntry(pathname, definitions);
-  const pageGroups = (active ? menuGroupsOf(definitions, active) : []).join('\n');
+  const pageGroups = (
+    active
+      ? menuGroupsOf(definitions, active)
+      : Object.keys(definitions).filter((name) => definitions[name].options?.openByDefault)
+  ).join('\n');
 
   // One group is open at a time, with the groups around it: the one picked last, or else the one
   // holding the current page. Navigating into a group opens it.
@@ -172,7 +176,6 @@ const TreeMenu: React.FC = () => {
           key={name}
           name={options.label ?? name}
           icon={Icon ? <Icon /> : <></>}
-          to={options.menuRoute === undefined ? undefined : listUrl(options.menuRoute)}
           isOpen={openGroups.includes(name)}
           sidebarIsOpen={sidebarIsOpen}
           onToggle={() => toggle(name)}
