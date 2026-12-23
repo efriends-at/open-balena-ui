@@ -699,6 +699,7 @@ export const german: Record<string, string> = {
   'Reading the network counters…': 'Netzwerkzähler werden gelesen…',
   'Download': 'Download',
   'Upload': 'Upload',
+  'Peak %{rate}': 'Spitze %{rate}',
   'Last 2 min · physical interfaces': 'Letzte 2 Min. · physische Schnittstellen',
   'Interface': 'Schnittstelle',
   'Address': 'Adresse',

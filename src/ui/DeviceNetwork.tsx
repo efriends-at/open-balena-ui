@@ -50,7 +50,8 @@ const RateChart: React.FC<{ points: Point[] }> = ({ points }) => {
   const theme = useTheme();
   const width = 440;
   const height = 80;
-  const max = Math.max(1250, ...points.flatMap((p) => [p.rx, p.tx])) * 1.15;
+  const peak = Math.max(0, ...points.flatMap((p) => [p.rx, p.tx]));
+  const max = Math.max(1250, peak); // an idle device does not fill the height with noise
   const step = width / (HISTORY - 1);
   const offset = HISTORY - points.length;
   const line = (key: keyof Point) =>
@@ -58,36 +59,39 @@ const RateChart: React.FC<{ points: Point[] }> = ({ points }) => {
       .map((p, i) => `${((offset + i) * step).toFixed(1)},${(height - 2 - (p[key] / max) * (height - 10)).toFixed(1)}`)
       .join(' ');
   return (
-    <Box
-      component='svg'
-      viewBox={`0 0 ${width} ${height}`}
-      preserveAspectRatio='none'
-      role='img'
-      aria-label={t('Download and upload rate of the last 2 minutes')}
-      sx={{ width: '100%', height, display: 'block' }}
-    >
-      <line x1={0} x2={width} y1={height - 1} y2={height - 1} stroke={theme.palette.divider} />
-      <text x={2} y={10} fontSize={10} fill={theme.palette.text.secondary}>
-        {formatRate(max)}
-      </text>
-      {points.length > 1 && (
-        <>
-          <polyline
-            fill='none'
-            stroke={theme.palette.info.main}
-            strokeWidth={1.5}
-            points={line('rx')}
-            vectorEffect='non-scaling-stroke'
-          />
-          <polyline
-            fill='none'
-            stroke={theme.palette.warning.main}
-            strokeWidth={1.5}
-            points={line('tx')}
-            vectorEffect='non-scaling-stroke'
-          />
-        </>
-      )}
+    <Box>
+      {/* not in the svg: that is stretched to the panel's width, and its text with it */}
+      <Typography variant='caption' color='text.secondary' sx={{ fontVariantNumeric: 'tabular-nums' }}>
+        {t('Peak %{rate}', { rate: formatRate(peak) })}
+      </Typography>
+      <Box
+        component='svg'
+        viewBox={`0 0 ${width} ${height}`}
+        preserveAspectRatio='none'
+        role='img'
+        aria-label={t('Download and upload rate of the last 2 minutes')}
+        sx={{ width: '100%', height, display: 'block' }}
+      >
+        <line x1={0} x2={width} y1={height - 1} y2={height - 1} stroke={theme.palette.divider} />
+        {points.length > 1 && (
+          <>
+            <polyline
+              fill='none'
+              stroke={theme.palette.info.main}
+              strokeWidth={1.5}
+              points={line('rx')}
+              vectorEffect='non-scaling-stroke'
+            />
+            <polyline
+              fill='none'
+              stroke={theme.palette.warning.main}
+              strokeWidth={1.5}
+              points={line('tx')}
+              vectorEffect='non-scaling-stroke'
+            />
+          </>
+        )}
+      </Box>
     </Box>
   );
 };
