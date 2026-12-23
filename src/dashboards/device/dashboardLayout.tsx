@@ -10,10 +10,12 @@ import UsageWidget from './usageWidget';
 import DeviceNetwork from '../../ui/DeviceNetwork';
 import { DeviceConfigVars, DeviceEnvVars, DeviceTags } from './variableTabs';
 import { DetailTabs, TabCard } from '../../ui/DetailTabs';
+import { PAGE_GAP } from '../../ui/layoutSizes';
 import { Panel, PanelColumn } from '../../ui/Panel';
 import DeviceConnectButton from '../../ui/DeviceConnectButton';
 import { OpenInFull } from '@mui/icons-material';
 import SummaryWidget from './summaryWidget';
+import { deviceTabs } from '../../lib/detailPages';
 import environment from '../../lib/reactAppEnv';
 import { DeviceLogSelectionProvider } from '../../ui/DeviceLogSelection';
 import { DeviceViewMaximizeProvider, useDeviceViewMaximizeState } from '../../ui/DeviceViewMaximize';
@@ -30,7 +32,6 @@ const DashboardLayout: React.FC = () => {
   // the two summary columns end flush at the bottom: their last panel takes up the remaining height, unless it is
   // collapsed. A maximized panel fills the window; everything else is hidden, but stays mounted
   const columnSx = {
-    'margin': '7.5px',
     '& > [data-panel-open="true"]:last-child': { flexGrow: 1 },
     ...(maximized && {
       '&&:not(:has(> [data-panel-maximized="true"])), && > :not([data-panel-maximized="true"])': { display: 'none' },
@@ -45,13 +46,14 @@ const DashboardLayout: React.FC = () => {
     <DeviceLogSelectionProvider key={record.id} deviceId={record.id}>
       <DeviceViewMaximizeProvider value={maximizeValue}>
         <DetailTabs>
-          <TabbedShowLayout.Tab label='Summary'>
+          <TabbedShowLayout.Tab {...deviceTabs.summary}>
             <Box
               ref={summaryRef}
               sx={{
                 display: 'flex',
                 justifyContent: 'space-between',
                 flexWrap: 'wrap',
+                gap: `${PAGE_GAP}px`,
               }}
             >
               <PanelColumn sx={{ ...columnSx, flex: '2 1 600px' }}>
@@ -113,17 +115,17 @@ const DashboardLayout: React.FC = () => {
               </PanelColumn>
             </Box>
           </TabbedShowLayout.Tab>
-          <TabbedShowLayout.Tab label='Config Vars'>
+          <TabbedShowLayout.Tab {...deviceTabs.configVars}>
             <TabCard>
               <DeviceConfigVars />
             </TabCard>
           </TabbedShowLayout.Tab>
-          <TabbedShowLayout.Tab label='Env Vars'>
+          <TabbedShowLayout.Tab {...deviceTabs.envVars}>
             <TabCard>
               <DeviceEnvVars />
             </TabCard>
           </TabbedShowLayout.Tab>
-          <TabbedShowLayout.Tab label='Tags'>
+          <TabbedShowLayout.Tab {...deviceTabs.tags}>
             <TabCard>
               <DeviceTags />
             </TabCard>

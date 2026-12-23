@@ -10,13 +10,16 @@ import { FleetDeviceStatus, FleetDeviceTotal } from '../../ui/DeviceStatusCounts
 import { useDocumentTitle } from '../../ui/DocumentTitle';
 import { FieldEditor } from '../../ui/FieldEditor';
 import { FleetAddDeviceRecordButton } from '../../ui/FleetAddDevice';
+import { PAGE_GAP } from '../../ui/layoutSizes';
 import { Panel } from '../../ui/Panel';
 import { DeviceList } from '../../components/device';
+import { ReleaseList } from '../../components/release';
+import { fleetTabs } from '../../lib/detailPages';
 import { validateFleetName } from '../../lib/fleet';
 import FleetDetails from './fleetDetails';
 import { FleetConfigVars, FleetEnvVars, FleetTags } from './variableTabs';
 
-/** A fleet's page, built like the device page: a summary with its details and devices, and its variables and tags. */
+/** A fleet's page, built like the device page: a summary, its devices and releases, and its variables and tags. */
 
 const FleetSummary: React.FC<{ fleetId: number }> = ({ fleetId }) => {
   const record = useRecordContext();
@@ -27,8 +30,7 @@ const FleetSummary: React.FC<{ fleetId: number }> = ({ fleetId }) => {
       sx={{
         display: 'grid',
         gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'minmax(0, 3fr) minmax(0, 2fr)' },
-        gap: '15px',
-        margin: '7.5px',
+        gap: `${PAGE_GAP}px`,
       }}
     >
       <Panel
@@ -68,9 +70,6 @@ const FleetSummary: React.FC<{ fleetId: number }> = ({ fleetId }) => {
       >
         <FleetDeviceStatus fleetId={fleetId} />
       </Panel>
-      <Panel icon={<DevicesIcon />} title='Devices' sx={{ gridColumn: '1 / -1' }}>
-        <DeviceList key={fleetId} fleetId={fleetId} />
-      </Panel>
     </Box>
   );
 };
@@ -82,20 +81,30 @@ const FleetTabs: React.FC = () => {
   const fleetId = Number(record.id);
   return (
     <DetailTabs>
-      <TabbedShowLayout.Tab label='Summary'>
+      <TabbedShowLayout.Tab {...fleetTabs.summary}>
         <FleetSummary fleetId={fleetId} />
       </TabbedShowLayout.Tab>
-      <TabbedShowLayout.Tab label='Config Vars'>
+      <TabbedShowLayout.Tab {...fleetTabs.devices}>
+        <TabCard>
+          <DeviceList key={fleetId} fleetId={fleetId} />
+        </TabCard>
+      </TabbedShowLayout.Tab>
+      <TabbedShowLayout.Tab {...fleetTabs.releases}>
+        <TabCard>
+          <ReleaseList key={fleetId} fleetId={fleetId} />
+        </TabCard>
+      </TabbedShowLayout.Tab>
+      <TabbedShowLayout.Tab {...fleetTabs.configVars}>
         <TabCard>
           <FleetConfigVars fleetId={fleetId} />
         </TabCard>
       </TabbedShowLayout.Tab>
-      <TabbedShowLayout.Tab label='Env Vars'>
+      <TabbedShowLayout.Tab {...fleetTabs.envVars}>
         <TabCard>
           <FleetEnvVars fleetId={fleetId} />
         </TabCard>
       </TabbedShowLayout.Tab>
-      <TabbedShowLayout.Tab label='Tags'>
+      <TabbedShowLayout.Tab {...fleetTabs.tags}>
         <TabCard>
           <FleetTags fleetId={fleetId} />
         </TabCard>
@@ -104,10 +113,8 @@ const FleetTabs: React.FC = () => {
   );
 };
 
-const FleetTitle: React.FC = () => <>{['Fleet', useRecordContext()?.['app name']].filter(Boolean).join(' ')}</>;
-
 const FleetDashboard: React.FC = () => (
-  <Show component='div' title={<FleetTitle />} actions={false}>
+  <Show component='div' title={false} actions={false}>
     <FleetTabs />
   </Show>
 );

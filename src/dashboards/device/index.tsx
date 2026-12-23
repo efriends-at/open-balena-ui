@@ -1,15 +1,10 @@
 import * as React from 'react';
-import { Loading, Show, useGetList, useGetOne, useRecordContext } from 'react-admin';
+import { Loading, Show, useGetOne } from 'react-admin';
 import { Navigate, useParams } from 'react-router-dom';
-import DashboardLayout, { deviceName } from './dashboardLayout';
+import DashboardLayout from './dashboardLayout';
+import { deviceUrl } from '../../lib/detailPages';
 import { DeviceRefreshProvider } from '../../ui/DeviceRefreshContext';
-
-// Canonical device URL, the balena convention (`balena devices`): /devices/<uuid>/summary[/<tab>].
-export const deviceUrl = (uuid: string, tab?: string): string =>
-  `/devices/${encodeURIComponent(uuid)}/summary${tab ? `/${tab}` : ''}`;
-
-// top bar title on every tab
-const DeviceTitle: React.FC = () => <>{['Device', deviceName(useRecordContext())].filter(Boolean).join(' ')}</>;
+import { useDeviceByUuid } from '../../ui/useDeviceByUuid';
 
 const DeviceView: React.FC<{ id: string | number }> = ({ id }) => (
   <DeviceRefreshProvider key={id} deviceId={String(id)}>
@@ -17,7 +12,7 @@ const DeviceView: React.FC<{ id: string | number }> = ({ id }) => (
       resource='device'
       id={id}
       component='div'
-      title={<DeviceTitle />}
+      title={false}
       actions={false}
       queryOptions={{ refetchInterval: false, refetchOnMount: false }}
     >
@@ -29,11 +24,7 @@ const DeviceView: React.FC<{ id: string | number }> = ({ id }) => (
 // /devices/:uuid/summary/*: resolves the uuid to the device and shows its dashboard; the URL keeps the uuid.
 export const DeviceByUuid: React.FC = () => {
   const { uuid } = useParams<{ uuid?: string }>();
-  const { data, isPending, error } = useGetList(
-    'device',
-    { filter: { uuid }, pagination: { page: 1, perPage: 1 }, sort: { field: 'id', order: 'ASC' } },
-    { enabled: !!uuid },
-  );
+  const { data, isPending, error } = useDeviceByUuid(uuid);
   if (!uuid) return null;
   if (isPending) return <Loading />;
   const device = data?.[0];

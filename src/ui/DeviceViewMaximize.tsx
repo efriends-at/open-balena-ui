@@ -41,10 +41,10 @@ export const useDeviceViewMaximizeState = (anchor: React.RefObject<HTMLElement |
     scrollContentToTop();
     const measure = () => {
       const top = anchor.current?.getBoundingClientRect().top ?? 0;
-      // 7.5px card margin above and below, and the scrolling content area's own bottom padding
+      // the scrolling content area's own bottom padding stays free
       const content = contentScroller();
       const contentPadding = content ? parseFloat(getComputedStyle(content).paddingBottom) || 0 : 0;
-      setHeight(Math.max(300, window.innerHeight - top - 15 - contentPadding));
+      setHeight(Math.max(300, window.innerHeight - top - contentPadding));
     };
     measure();
     const escape = (event: KeyboardEvent) => {

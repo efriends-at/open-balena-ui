@@ -8,6 +8,7 @@ import type { OpenBalenaAuthProvider } from '../authProvider/openbalenaAuthProvi
 import type { ResourceRecord } from '../types/resource';
 import { RemoteTerminalTab, type TerminalStatus, type TerminalTarget } from './RemoteTerminalTab';
 import { RemoteFileTransfer } from './RemoteFileTransfer';
+import { useRemoteActivity } from '../lib/remoteActivity';
 import { deviceServiceTerminalTargets, getServiceColors } from '../lib/deviceServicePresentation';
 import { useDeviceContainers } from './useDeviceContainers';
 import { useDeviceServicePresentation } from './useDeviceServicePresentation';
@@ -47,6 +48,7 @@ export const BuiltInDeviceConnect: React.FC<BuiltInDeviceConnectProps> = ({ reco
   const targets = deviceServiceTerminalTargets(presentation.services, debugContainers);
   const [tabs, setTabs] = React.useState<SessionTab[]>([{ id: 1, status: 'disconnected', label: 'Host OS' }]);
   const [active, setActive] = React.useState(1);
+  useRemoteActivity(tabs.some(({ status }) => status !== 'disconnected'));
   const nextId = React.useRef(2);
   const [fullscreen, setFullscreen] = React.useState(false);
   // inside the device view: collapsible, maximized within the page (below the tab bar);

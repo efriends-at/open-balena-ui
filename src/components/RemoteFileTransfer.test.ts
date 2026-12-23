@@ -7,6 +7,8 @@ import type { ReactElement } from 'react';
 import * as jsxRuntime from 'react/jsx-runtime';
 import ts from 'typescript';
 import * as builtInRemoteAccess from '../lib/builtInRemoteAccess';
+import * as detailPages from '../lib/detailPages';
+import * as layoutSizes from '../ui/layoutSizes';
 import * as remoteAccessUi from '../lib/remoteAccessUi';
 
 type Element = ReactElement<Record<string, any>>;
@@ -73,6 +75,7 @@ const transferHarness = (globals = {}) => {
       ),
       '../lib/builtInRemoteAccess': builtInRemoteAccess,
       '../lib/remoteAccessUi': remoteAccessUi,
+      '../lib/remoteActivity': { useRemoteActivity: () => undefined },
       './RemoteTargetSelect': { RemoteTargetSelect: 'RemoteTargetSelect' },
     },
     { AbortController, DOMException, TransformStream, Response, URL, ...globals },
@@ -248,6 +251,8 @@ test('the dashboard fullscreen button follows the selected legacy integration, n
             TabbedShowLayout: { Tab: 'Tab' },
           },
           '@mui/icons-material': { OpenInFull: 'OpenInFull' },
+          '../../lib/detailPages': detailPages,
+          '../../ui/layoutSizes': layoutSizes,
           '../../lib/reactAppEnv': {
             __esModule: true,
             default: {

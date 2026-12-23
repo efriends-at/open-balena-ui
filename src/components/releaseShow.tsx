@@ -20,7 +20,6 @@ import {
 import { Dialog, DialogTitle } from '../ui/AppDialog';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import CancelIcon from '@mui/icons-material/Cancel';
-import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import DescriptionOutlinedIcon from '@mui/icons-material/DescriptionOutlined';
 import DownloadIcon from '@mui/icons-material/Download';
 import EditIcon from '@mui/icons-material/Edit';
@@ -42,7 +41,8 @@ import {
 import { TableStatusRow } from '../ui/emptyAwareList';
 import type { RaRecord } from 'react-admin';
 import CopyChip from '../ui/CopyChip';
-import { Panel } from '../ui/Panel';
+import { PAGE_GAP } from '../ui/layoutSizes';
+import { Panel, PanelColumn } from '../ui/Panel';
 import { ServiceBadge } from '../ui/ServiceBadge';
 import DeleteReleaseButton from '../ui/DeleteReleaseButton';
 import { useDocumentTitle } from '../ui/DocumentTitle';
@@ -53,11 +53,6 @@ import { toYaml } from '../lib/yaml';
 
 // Release detail page, laid out like balenaCloud's: status strip, known issues, summary, notes and
 // services on the left; the docker-compose file and the build logs on the right.
-
-const RELEASE_FLEET_FILTER = 'belongs to-application@eq';
-
-export const releaseListPathForFleet = (fleetId: unknown): string =>
-  `/release?filter=${encodeURIComponent(JSON.stringify({ [RELEASE_FLEET_FILTER]: Number(fleetId) }))}`;
 
 const idOf = (value: unknown): number | undefined => {
   if (typeof value === 'number') return value;
@@ -84,8 +79,6 @@ const fieldGridSx = {
   gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, minmax(0, 1fr))' },
   gap: 2,
 } as const;
-
-const panelColumnSx = { display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 } as const;
 
 const download = (name: string, text: string) => {
   const url = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
@@ -461,19 +454,8 @@ const ReleaseDetails: React.FC = () => {
   const invalidated = Boolean(record['is invalidated']);
 
   return (
-    <Box sx={{ pt: 1 }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mb: 1, fontSize: 14 }}>
-        <Link to='/application'>Fleets</Link>
-        <ChevronRightIcon fontSize='small' color='disabled' />
-        {fleetId != null && (
-          <>
-            <Link to={`/application/${fleetId}/show`}>{String(fleet?.['app name'] ?? fleetId)}</Link>
-            <ChevronRightIcon fontSize='small' color='disabled' />
-          </>
-        )}
-        <Link to={fleetId != null ? releaseListPathForFleet(fleetId) : '/release'}>Releases</Link>
-      </Box>
-      <Box sx={{ display: 'flex', alignItems: 'center', mb: 2, gap: 2 }}>
+    <PanelColumn>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
         <Tooltip title={commit} placement='top' arrow>
           <Typography variant='h4' sx={{ flex: 1, fontWeight: 500 }}>
             {version}
@@ -484,7 +466,7 @@ const ReleaseDetails: React.FC = () => {
         </DeleteReleaseButton>
       </Box>
 
-      <Panel sx={{ mb: 2 }}>
+      <Panel>
         <Box sx={fieldGridSx}>
           <Box>
             <Field label='Deployment'>
@@ -521,11 +503,11 @@ const ReleaseDetails: React.FC = () => {
         sx={{
           display: 'grid',
           gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'repeat(2, minmax(0, 1fr))' },
-          gap: 2,
+          gap: `${PAGE_GAP}px`,
           alignItems: 'start',
         }}
       >
-        <Box sx={panelColumnSx}>
+        <PanelColumn>
           <EditableText record={record} field='known issue list' title='Known issues' empty='No known issues' />
 
           <Panel>
@@ -621,14 +603,14 @@ const ReleaseDetails: React.FC = () => {
           />
 
           <ServicesTable services={services} loading={linksPending || (imageIds.length > 0 && imagesPending)} />
-        </Box>
+        </PanelColumn>
 
-        <Box sx={panelColumnSx}>
+        <PanelColumn>
           <ComposePanel composition={record.composition} />
           <BuildLogsPanel release={record} services={services} />
-        </Box>
+        </PanelColumn>
       </Box>
-    </Box>
+    </PanelColumn>
   );
 };
 

@@ -26,10 +26,6 @@ export const parseAdminRoute = (pathname: string, resources: readonly string[]):
   return { kind: 'resource', resource, view: third === 'show' ? 'show' : 'edit', id: second };
 };
 
-/** Menu label, with its menu group where the label alone is ambiguous ("Environment Vars"). */
-export const resourceTitle = (label: string, parentLabel?: string): string =>
-  parentLabel && parentLabel !== label ? `${parentLabel} › ${label}` : label;
-
 const nameFields = [
   'device name',
   'app name',
@@ -64,7 +60,7 @@ export const routeTitle = (
   label: string | undefined,
   record: Record<string, unknown> | null | undefined,
 ): string => {
-  if (route.kind === 'dashboard') return formatDocumentTitle('System › Status');
+  if (route.kind === 'dashboard') return formatDocumentTitle('Status');
   if (route.kind === 'other' || !label) return formatDocumentTitle();
   if (route.view === 'list') return formatDocumentTitle(label);
   if (route.view === 'create') return formatDocumentTitle(`${label} › Create`);

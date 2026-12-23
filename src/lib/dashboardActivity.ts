@@ -3,7 +3,7 @@
 // nothing about who did it or what was deleted.
 
 import { getAll } from './clientSort';
-import { showPath } from './deviceListLink';
+import { showPath } from './detailPages';
 import { FLEET_TYPE_FILTER } from './fleetType';
 import { releaseVersionLabel } from './releaseVersion';
 import { getManyById, refId, type OverridesDataProvider } from './varOverrides';

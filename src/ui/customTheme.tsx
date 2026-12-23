@@ -8,7 +8,7 @@ import {
   css,
   responsiveFontSizes,
 } from '@mui/material';
-import { APP_BAR_HEIGHT } from './appBarHeight';
+import { APP_BAR_HEIGHT, MENU_WIDTH, PAGE_GAP } from './layoutSizes';
 
 // Every control (button, text input, select, autocomplete, toggle) is CONTROL_HEIGHT high, whatever
 // size a page asks for, so controls placed next to each other line up everywhere.
@@ -217,8 +217,8 @@ const createCustomTheme = (mode: PaletteMode) => {
 
           #main-content {
             background: ${theme.palette.background.default} !important;
-            padding: 15px !important;
-            margin-left: 230px;
+            padding: ${PAGE_GAP}px !important;
+            margin-left: ${MENU_WIDTH}px;
             height: 100%;
             overflow-y: auto;
             /* room for the scrollbar is kept, so content does not shift when a page starts to scroll */
@@ -284,7 +284,7 @@ const createCustomTheme = (mode: PaletteMode) => {
 
             .list-filter-row {
               position: absolute;
-              left: 2px;
+              left: 0;
               right: 0;
               bottom: 8px;
               height: 32px;
@@ -319,7 +319,7 @@ const createCustomTheme = (mode: PaletteMode) => {
           }
 
           .RaList-actions {
-            padding-left: 2px;
+            padding-left: 0;
             padding-bottom: 8px;
             gap: 8px;
 
@@ -472,11 +472,6 @@ const createCustomTheme = (mode: PaletteMode) => {
             }
           }
 
-          .RaTabbedShowLayout-content {
-            padding: 0 !important;
-            margin-top: 30px !important;
-          }
-
           .rdl-actions {
             margin: 0 15px !important;
 
@@ -515,13 +510,6 @@ const createCustomTheme = (mode: PaletteMode) => {
 
             '.RaAppBar-menuButton': {
               display: 'none',
-            },
-
-            '#react-admin-title': {
-              textAlign: 'center',
-              fontWeight: 'bold',
-              marginLeft: '230px',
-              color: isDark ? theme.palette.text.primary : '#ffffff',
             },
 
             '[class$="RaLoadingIndicator-root"]': {

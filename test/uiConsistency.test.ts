@@ -121,6 +121,17 @@ test('panels are drawn by Panel, not as cards of their own', () => {
   );
 });
 
+test('the space around and between the blocks of a page is PAGE_GAP, not a value of its own', () => {
+  assert.deepEqual(
+    offenders([], (text) => /'(7\.5|15)px'/.test(text)),
+    [],
+  );
+  assert.deepEqual(
+    offenders(['ui/DetailTabs.tsx'], (text) => /<TabbedShowLayout\s|<TabbedShowLayout>/.test(text)),
+    [],
+  );
+});
+
 interface GridColumn {
   label?: string;
   /** what a click on the header sorts by, as written in the code */

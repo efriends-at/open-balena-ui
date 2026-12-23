@@ -5,6 +5,7 @@ import OpenInFullIcon from '@mui/icons-material/OpenInFull';
 import { Box, Card, IconButton, Tooltip, Typography, type SxProps, type Theme } from '@mui/material';
 import React from 'react';
 import { useStore } from 'react-admin';
+import { PAGE_GAP } from './layoutSizes';
 
 export interface PanelCollapse {
   open: boolean;
@@ -65,7 +66,7 @@ const headingSx = {
 export const PanelColumn: React.FC<{ sx?: SxProps<Theme>; children?: React.ReactNode }> = ({ sx, children }) => (
   <Box
     sx={[
-      { display: 'flex', flexDirection: 'column', gap: '15px', minWidth: 0 },
+      { display: 'flex', flexDirection: 'column', gap: `${PAGE_GAP}px`, minWidth: 0 },
       ...(Array.isArray(sx) ? sx : sx ? [sx] : []),
     ]}
   >

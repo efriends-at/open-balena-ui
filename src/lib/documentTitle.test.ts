@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { formatDocumentTitle, parseAdminRoute, recordDisplayName, resourceTitle, routeTitle } from './documentTitle';
+import { formatDocumentTitle, parseAdminRoute, recordDisplayName, routeTitle } from './documentTitle';
 
 const resources = ['device', 'application environment variable', 'release'];
 
@@ -27,12 +27,6 @@ test('routes map to dashboard, resource views or other pages', () => {
   assert.deepEqual(parseAdminRoute('/devices/abc/summary', resources), { kind: 'other' });
 });
 
-test('menu labels get their group only where needed', () => {
-  assert.equal(resourceTitle('Devices', 'Devices'), 'Devices');
-  assert.equal(resourceTitle('Environment Vars', 'Fleets'), 'Fleets › Environment Vars');
-  assert.equal(resourceTitle('Releases'), 'Releases');
-});
-
 test('records are named by the field people know them by', () => {
   assert.equal(recordDisplayName({ 'id': 1, 'device name': 'P01_3001453', 'uuid': 'af67' }), 'P01_3001453');
   assert.equal(recordDisplayName({ 'id': 2, 'app name': 'dev01' }), 'dev01');
@@ -44,7 +38,7 @@ test('records are named by the field people know them by', () => {
 test('window titles end in the app name', () => {
   assert.equal(formatDocumentTitle('P01_3001453'), 'P01_3001453 - openBalena');
   assert.equal(formatDocumentTitle(undefined, ''), 'openBalena');
-  assert.equal(routeTitle({ kind: 'dashboard' }, undefined, undefined), 'System › Status - openBalena');
+  assert.equal(routeTitle({ kind: 'dashboard' }, undefined, undefined), 'Status - openBalena');
   assert.equal(
     routeTitle({ kind: 'resource', resource: 'device', view: 'list' }, 'Devices', undefined),
     'Devices - openBalena',

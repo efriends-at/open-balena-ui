@@ -17,7 +17,9 @@ import {
   vpnInstances,
   type VersionCount,
 } from '../../lib/dashboardDevices';
-import { deviceListPath, deviceListPathForFleet, showPath } from '../../lib/deviceListLink';
+import { deviceListPath, deviceListPathForFleet } from '../../lib/deviceListLink';
+import { showPath } from '../../lib/detailPages';
+import { PAGE_GAP } from '../../ui/layoutSizes';
 import { deviceOnlineStatusField, deviceStateColor, getDeviceOnlineFilterValue } from '../../lib/deviceStatus';
 import { countDeviceStatuses } from '../../lib/deviceStatusCounts';
 import { releaseVersionLabel } from '../../lib/releaseVersion';
@@ -61,7 +63,7 @@ export const KeyFigures: React.FC = () => {
   const summary = devices && summarizeDevices(devices);
   const figure = (failed: Error | null, value: React.ReactNode) => value ?? (failed ? '—' : '…');
   return (
-    <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '15px' }}>
+    <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: `${PAGE_GAP}px` }}>
       <KeyFigure
         label='Devices online'
         to={deviceListPath({ [`${deviceOnlineStatusField}@eq`]: getDeviceOnlineFilterValue(true) })}

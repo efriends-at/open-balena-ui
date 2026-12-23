@@ -3,7 +3,7 @@ import { DialogContent } from '@mui/material';
 import { Dialog, DialogTitle } from './AppDialog';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useCreatePath, useResourceContext, useResourceDefinitions } from 'react-admin';
-import { resourceTitle } from '../lib/documentTitle';
+import { resourceLabel } from '../lib/navigation';
 
 // Every resource's create and edit page opens as a popup over the resource's list instead of a page
 // of its own. The URL stays the same (/fleet/create, /fleet/3), so every existing link, button and
@@ -39,9 +39,7 @@ const routeDialog = (Page: PageComponent, Background: PageComponent | undefined,
     const close = useClose();
     const resource = useResourceContext() ?? '';
     const definitions = useResourceDefinitions();
-    const definition = definitions[resource];
-    const parent = definition?.options?.menuParent ? definitions[definition.options.menuParent] : undefined;
-    const label = resourceTitle(definition?.options?.label ?? resource, parent?.options?.label);
+    const label = resourceLabel(definitions, resource);
     return (
       <>
         {Background ? <Background /> : null}

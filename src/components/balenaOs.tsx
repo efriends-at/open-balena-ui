@@ -20,10 +20,11 @@ import {
   Typography,
 } from '@mui/material';
 import * as React from 'react';
-import { Title, useDataProvider, useNotify } from 'react-admin';
+import { useDataProvider, useNotify } from 'react-admin';
 import semver from 'semver';
 import type { BalenaOsSyncMode, OpenBalenaDataProvider } from '../dataProvider/openBalenaDataProvider';
 import { ConfirmationDialog } from '../ui/ConfirmationDialog';
+import { PAGE_GAP } from '../ui/layoutSizes';
 import { Panel } from '../ui/Panel';
 
 type Catalog = Awaited<ReturnType<OpenBalenaDataProvider['getBalenaOsCatalog']>>;
@@ -107,8 +108,7 @@ export const BalenaOsPage: React.FC = () => {
 
   if (loading) {
     return (
-      <Box sx={{ p: 3 }}>
-        <Title title='BalenaOS Catalog' />
+      <Box>
         <Stack spacing={2}>
           <Typography variant='h4'>BalenaOS Catalog</Typography>
           <Typography color='text.secondary'>Loading local and upstream catalog details…</Typography>
@@ -120,8 +120,7 @@ export const BalenaOsPage: React.FC = () => {
 
   if (loadError) {
     return (
-      <Box sx={{ p: 3 }}>
-        <Title title='BalenaOS Catalog' />
+      <Box>
         <Alert severity='error'>{loadError}</Alert>
       </Box>
     );
@@ -157,9 +156,8 @@ export const BalenaOsPage: React.FC = () => {
   };
 
   return (
-    <Box sx={{ p: 3 }}>
-      <Title title='BalenaOS Catalog' />
-      <Stack spacing={3}>
+    <Box>
+      <Stack spacing={`${PAGE_GAP}px`}>
         <Box>
           <Typography variant='h4' gutterBottom>
             BalenaOS Catalog
@@ -175,7 +173,7 @@ export const BalenaOsPage: React.FC = () => {
           additive and idempotent; records not present in the upstream catalog are not deleted.
         </Alert>
 
-        <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
+        <Stack direction={{ xs: 'column', md: 'row' }} spacing={`${PAGE_GAP}px`}>
           <Panel sx={{ flex: 1 }}>
             <Typography color='text.secondary'>Usable catalog versions</Typography>
             <Typography variant='h4'>{loading ? '…' : (catalog?.totals.availableVersions ?? 0)}</Typography>

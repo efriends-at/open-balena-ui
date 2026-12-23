@@ -1,31 +1,17 @@
-/** Copied from:
- * https://github.com/BigBasket/ra-components/pull/23
- *
- * But, updated to @mui/system
- * ... until ra-components updates to not use @mui/styled
- */
-import LabelIcon from '@mui/icons-material/Label';
-import DefaultIcon from '@mui/icons-material/ViewList';
+/** The side menu: groups of lists, nested as the resources' options say (lib/navigation). */
 import { styled } from '@mui/material/styles';
-import classnames from 'classnames';
-import React, { useEffect, useState } from 'react';
+import * as React from 'react';
 import { useLocation } from 'react-router-dom';
-import type { HTMLAttributes, ReactNode } from 'react';
-import { MenuItemLink, useResourceDefinitions, useSidebarState, useTranslate } from 'react-admin';
+import { MenuItemLink, useResourceDefinitions, useSidebarState } from 'react-admin';
 import CustomMenuItem from './CustomMenuItem';
-import { APP_BAR_HEIGHT } from './appBarHeight';
+import { APP_BAR_HEIGHT, MENU_WIDTH } from './layoutSizes';
 import logo from '../logo.svg';
 import packageMetadata from '../../package.json';
 import environment from '../lib/reactAppEnv';
+import { detailPageOf } from '../lib/detailPages';
+import { parseAdminRoute } from '../lib/documentTitle';
+import { type Definitions, listUrl, menuGroupsOf } from '../lib/navigation';
 import { useAdminAccessContext } from '../hooks/useAdminAccessContext';
-
-const PREFIX = 'RaTreeMenu';
-
-const classes = {
-  main: `${PREFIX}-main`,
-  open: `${PREFIX}-open`,
-  closed: `${PREFIX}-closed`,
-};
 
 const StyledMenu = styled('div')(({ theme }) => {
   const isDark = theme.palette.mode === 'dark';
@@ -45,7 +31,7 @@ const StyledMenu = styled('div')(({ theme }) => {
     'left': 0,
     'top': 0,
     'bottom': 0,
-    'width': 230,
+    'width': MENU_WIDTH,
     'zIndex': 1101,
 
     '& .menu-logo': {
@@ -65,8 +51,8 @@ const StyledMenu = styled('div')(({ theme }) => {
         color: primaryText,
       },
 
-      // A parent that links to its first child matches the same route; only the child is highlighted.
-      '&.RaMenuItemLink-active:not(.menu-parent)': {
+      // the open page's entry; also for pages with an address of their own (a device, a tab's list)
+      '&.menu-entry-active': {
         'fontWeight': 'bold',
         'background': `${activeColor} !important`,
 
@@ -92,7 +78,7 @@ const StyledMenu = styled('div')(({ theme }) => {
       background: groupColor,
     },
 
-    [`& .${classes.main}`]: {
+    '& .menu-entries': {
       display: 'flex',
       flexDirection: 'column',
       justifyContent: 'flex-start',
@@ -112,31 +98,17 @@ const StyledMenu = styled('div')(({ theme }) => {
   };
 });
 
-interface TreeMenuProps extends HTMLAttributes<HTMLDivElement> {
-  className?: string;
-  dense?: boolean;
-  hasDashboard?: boolean;
-  onMenuClick?: (event?: unknown) => void;
-  logout?: ReactNode;
-  setMenuColors?: boolean;
-}
+/** The entry the open page belongs to; undefined on the start page and on pages outside the menu. */
+const activeEntry = (pathname: string, definitions: Definitions): string | undefined => {
+  const page = detailPageOf(pathname);
+  // a release's page is part of its fleet's (see Breadcrumbs)
+  if (page) return page.resource === 'release' ? 'application' : page.resource;
+  const route = parseAdminRoute(pathname, Object.keys(definitions));
+  return route.kind === 'resource' ? (definitions[route.resource].options?.tabOf ?? route.resource) : undefined;
+};
 
-const TreeMenu: React.FC<TreeMenuProps> = (props) => {
-  const {
-    className,
-    dense,
-    hasDashboard,
-    onMenuClick = () => null,
-    logout,
-    setMenuColors = true,
-    // Filter out react-admin props that shouldn't be passed to DOM
-    // @ts-expect-error - appBarAlwaysOn is passed by react-admin but not in our interface
-    appBarAlwaysOn,
-    ...rest
-  } = props;
-
-  const translate = useTranslate();
-  const [open] = useSidebarState();
+const TreeMenu: React.FC = () => {
+  const [sidebarIsOpen] = useSidebarState();
   const { context: accessContext, error: accessError, isPending: accessPending } = useAdminAccessContext();
   const authMode = accessPending
     ? 'Loading…'
@@ -146,129 +118,69 @@ const TreeMenu: React.FC<TreeMenuProps> = (props) => {
         ? 'RBAC'
         : 'Legacy';
   const { pathname } = useLocation();
-  let allResources = useResourceDefinitions();
-  const resources = Object.keys(allResources)
-    .map((name) => allResources[name])
-    .filter(
-      (resource) =>
-        !resource.options?.globalAdminOnly ||
-        (accessContext != null && (!accessContext.enforcementEnabled || accessContext.globalAdmin)),
+  const definitions: Definitions = useResourceDefinitions();
+  const isStartPage = pathname === '/';
+  const active = activeEntry(pathname, definitions);
+  const pageGroups = (active ? menuGroupsOf(definitions, active) : []).join('\n');
+
+  // One group is open at a time, with the groups around it: the one picked last, or else the one
+  // holding the current page. Navigating into a group opens it.
+  const [openGroups, setOpenGroups] = React.useState<string[]>([]);
+  React.useEffect(() => {
+    setOpenGroups(pageGroups ? pageGroups.split('\n') : []);
+  }, [pathname, pageGroups]);
+  const toggle = (group: string) =>
+    setOpenGroups((open) => {
+      const around = menuGroupsOf(definitions, group);
+      return open.includes(group) ? around : [...around, group];
+    });
+
+  const mayUse = accessContext != null && (!accessContext.enforcementEnabled || accessContext.globalAdmin);
+  const entriesOf = (group: string | undefined) =>
+    Object.values(definitions).filter(
+      ({ hasList, options }) =>
+        options?.menuParent === group &&
+        (options?.isStartPage || options?.isMenuParent || (hasList && !options?.tabOf)) &&
+        (!options?.globalAdminOnly || mayUse),
     );
-  const hasList = (resource) => resource.hasList;
+  // the closed sidebar has no room to indent the icons
+  const indent = (level: number) => ({ pl: sidebarIsOpen ? 2 + 1.5 * level : 2 });
 
-  // Only one group is open at a time: the one picked last, or else the one holding the current page.
-  const handleToggle = (parent) => {
-    setOpenGroup((current) => (current === parent ? null : parent));
-  };
-
-  const isParent = (resource) => !!resource?.options?.isMenuParent && !resource?.options?.hideFromMenu;
-
-  const isOrphan = (resource) =>
-    !resource?.options?.hasOwnProperty?.('menuParent') && !resource?.options?.hasOwnProperty?.('isMenuParent');
-
-  const isChildOfParent = (resource, parentResource) => resource?.options?.menuParent == parentResource?.name;
-
-  const getResourceName = (slug) => {
-    if (!slug) {
-      return '';
-    }
-
-    var words = slug.toString().split('_');
-
-    for (var i = 0; i < words.length; i++) {
-      var word = words[i];
-      words[i] = word.charAt(0).toUpperCase() + word.slice(1);
-    }
-
-    return words.join(' ');
-  };
-
-  const getPrimaryTextForResource = (resource) => {
-    let resourcename = '';
-
-    if (resource?.options?.label) {
-      resourcename = resource.options.label;
-    } else if (resource?.name) {
-      resourcename = translate(`resources.${resource.name}.name`);
-
-      if (resourcename.startsWith('resources.')) {
-        resourcename = getResourceName(resource.name);
-      }
-    }
-
-    return resourcename;
-  };
-
-  /** The menu entry of the start page, which is no resource, in the group that starts with it. */
-  const startPageOf = (parentResource) => parentResource.options?.startPage;
-
-  const MenuItem = (resource, to = `/${resource.name}`) => (
+  const entry = (
+    { name, icon: Icon, options }: Pick<Definitions[string], 'name' | 'icon' | 'options'>,
+    to: string,
+    isActive: boolean,
+    level: number,
+  ) => (
     <MenuItemLink
-      key={resource.name}
+      key={name}
+      className={isActive ? 'menu-entry-active' : undefined}
       to={to}
-      primaryText={getPrimaryTextForResource(resource)}
-      leftIcon={resource.icon ? <resource.icon /> : <DefaultIcon />}
-      onClick={onMenuClick}
-      dense={dense}
-      sidebarIsOpen={open}
+      primaryText={options?.menuLabel ?? options?.label ?? name}
+      leftIcon={Icon ? <Icon /> : undefined}
+      sx={indent(level)}
     />
   );
 
-  const mapParentStack = (parentResource) => {
-    return (
-      <CustomMenuItem
-        key={parentResource.name}
-        handleToggle={() => handleToggle(parentResource.name)}
-        isOpen={openGroup === parentResource.name}
-        sidebarIsOpen={open}
-        name={getPrimaryTextForResource(parentResource)}
-        icon={parentResource.icon ? <parentResource.icon /> : <LabelIcon />}
-        to={parentResource.options?.menuRoute}
-        onMenuClick={onMenuClick}
-        dense={dense}
-        setMenuColors={false}
-      >
-        {startPageOf(parentResource) && MenuItem(startPageOf(parentResource), '/')}
-        {
-          // eslint-disable-next-line
-          resources
-            .filter(
-              (resource) =>
-                isChildOfParent(resource, parentResource) && hasList(resource) && !parentResource.options?.hideChildren,
-            )
-            .map((childResource) => {
-              return MenuItem(childResource);
-            })
-        }
-      </CustomMenuItem>
-    );
-  };
-
-  const mapIndependent = (independentResource) => hasList(independentResource) && MenuItem(independentResource);
-
-  let parentActiveResName: string | null = pathname === '/' ? (resources.find(startPageOf)?.name ?? null) : null;
-
-  resources?.forEach((resource) => {
-    if (
-      pathname.startsWith(`/${encodeURIComponent(resource.name)}`) &&
-      resource?.options?.hasOwnProperty?.('menuParent')
-    ) {
-      parentActiveResName = resource.options.menuParent;
-    }
-  });
-
-  const [openGroup, setOpenGroup] = useState<string | null>(parentActiveResName);
-  // Navigating into a group opens it and closes whichever other group was open.
-  useEffect(() => {
-    setOpenGroup(parentActiveResName);
-  }, [pathname, parentActiveResName]);
-  const resRenderGroup: React.ReactNode[] = [];
-
-  resources &&
-    resources.length > 0 &&
-    resources.forEach((resource) => {
-      if (isParent(resource)) resRenderGroup.push(mapParentStack(resource));
-      if (isOrphan(resource)) resRenderGroup.push(mapIndependent(resource));
+  const renderEntries = (group: string | undefined, level: number): React.ReactNode =>
+    entriesOf(group).map((definition) => {
+      const { name, icon: Icon, options } = definition;
+      if (options?.isStartPage) return entry(definition, '/', isStartPage, level);
+      if (!options?.isMenuParent) return entry(definition, listUrl(name), name === active, level);
+      return (
+        <CustomMenuItem
+          key={name}
+          name={options.label ?? name}
+          icon={Icon ? <Icon /> : <></>}
+          to={options.menuRoute === undefined ? undefined : listUrl(options.menuRoute)}
+          isOpen={openGroups.includes(name)}
+          sidebarIsOpen={sidebarIsOpen}
+          onToggle={() => toggle(name)}
+          sx={indent(level)}
+        >
+          {renderEntries(name, level + 1)}
+        </CustomMenuItem>
+      );
     });
 
   return (
@@ -277,15 +189,7 @@ const TreeMenu: React.FC<TreeMenuProps> = (props) => {
         <img src={logo} alt='Open Balena' />
       </div>
 
-      <div
-        className={classnames(classes.main, className, {
-          [classes.open]: open,
-          [classes.closed]: !open,
-        })}
-        {...rest}
-      >
-        {resRenderGroup}
-      </div>
+      <div className='menu-entries'>{renderEntries(undefined, 0)}</div>
       <div className='menu-environment' aria-label='System version information'>
         <div>ob-ui: {environment.REACT_APP_OPEN_BALENA_UI_VERSION ?? packageMetadata.version}</div>
         <div>ob-api: {environment.REACT_APP_OPEN_BALENA_API_VERSION ?? 'Unavailable'}</div>

@@ -4,6 +4,7 @@ import { Alert, Box, Button, LinearProgress, Stack, Tab, Tabs, TextField, Typogr
 import React from 'react';
 import { remoteTransferUrl, responseError, type RemoteTarget } from '../lib/builtInRemoteAccess';
 import { isAbsoluteDevicePath, isTransferCancellation, transferFilename } from '../lib/remoteAccessUi';
+import { useRemoteActivity } from '../lib/remoteActivity';
 import { RemoteTargetSelect } from './RemoteTargetSelect';
 
 interface SaveHandle {
@@ -28,6 +29,7 @@ export const RemoteFileTransfer: React.FC<Props> = ({ token, deviceUuid, targets
   const [downloadPath, setDownloadPath] = React.useState('');
   const [file, setFile] = React.useState<File>();
   const [active, setActive] = React.useState(false);
+  useRemoteActivity(active);
   const [progress, setProgress] = React.useState<number>();
   const [bytes, setBytes] = React.useState(0);
   const [error, setError] = React.useState('');

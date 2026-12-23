@@ -1,6 +1,21 @@
 import * as React from 'react';
-import { TabbedShowLayout, type TabbedShowLayoutProps } from 'react-admin';
+import { TabbedShowLayout, TabbedShowLayoutTabs, type TabbedShowLayoutProps } from 'react-admin';
+import { PAGE_GAP } from './layoutSizes';
 import { Panel } from './Panel';
+
+/** The panel around a page's tabs, on detail pages and above lists; the page starts below it. */
+export const TabBar: React.FC<React.PropsWithChildren> = ({ children }) => (
+  <Panel disablePadding sx={{ px: `${PAGE_GAP}px`, mb: `${PAGE_GAP}px` }}>
+    {children}
+  </Panel>
+);
+
+// react-admin passes the tabs and their state to this element
+const DetailTabBar: React.FC<Partial<React.ComponentProps<typeof TabbedShowLayoutTabs>>> = (props) => (
+  <TabBar>
+    <TabbedShowLayoutTabs {...props} />
+  </TabBar>
+);
 
 /**
  * The tabs of a detail page, routed as .../show, .../show/1, ...: the first one is the dashboard,
@@ -8,15 +23,9 @@ import { Panel } from './Panel';
  */
 export const DetailTabs: React.FC<Pick<TabbedShowLayoutProps, 'children'>> = ({ children }) => (
   <TabbedShowLayout
+    tabs={<DetailTabBar />}
     sx={{
-      'p': 0,
-      '& > .MuiTabs-root, & .RaTabbedShowLayout-tabs': {
-        mx: '7.5px',
-        px: '15px',
-        backgroundColor: 'background.paper',
-        borderRadius: '4px',
-        boxShadow: 1,
-      },
+      '& > .MuiDivider-root': { display: 'none' },
       '& .RaTabbedShowLayout-content': { p: 0 },
       // react-admin's empty label above a tab's content would move it down a little
       '& .RaTab-row > .RaLabeled-label': { display: 'none' },
@@ -27,6 +36,4 @@ export const DetailTabs: React.FC<Pick<TabbedShowLayoutProps, 'children'>> = ({ 
 );
 
 /** Full-width card for the content of a tab. */
-export const TabCard: React.FC<React.PropsWithChildren> = ({ children }) => (
-  <Panel sx={{ margin: '7.5px' }}>{children}</Panel>
-);
+export const TabCard: React.FC<React.PropsWithChildren> = ({ children }) => <Panel>{children}</Panel>;

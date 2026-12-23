@@ -1,7 +1,8 @@
 import React from 'react';
 import { useLocation } from 'react-router-dom';
 import { useGetOne, useResourceDefinitions } from 'react-admin';
-import { formatDocumentTitle, parseAdminRoute, resourceTitle, routeTitle } from '../lib/documentTitle';
+import { formatDocumentTitle, parseAdminRoute, routeTitle } from '../lib/documentTitle';
+import { resourceLabel } from '../lib/navigation';
 
 // Sets the browser window title for every page of the admin layout. By default it is derived from
 // the route (menu label, record name); a page that knows better (the device view under its uuid URL)
@@ -16,10 +17,7 @@ export const DocumentTitleProvider: React.FC<React.PropsWithChildren> = ({ child
   const resourceKey = Object.keys(definitions).join('\n');
   const route = React.useMemo(() => parseAdminRoute(pathname, resourceKey.split('\n')), [pathname, resourceKey]);
   const definition = route.kind === 'resource' ? definitions[route.resource] : undefined;
-  const parent = definition?.options?.menuParent ? definitions[definition.options.menuParent] : undefined;
-  const label = definition
-    ? resourceTitle(definition.options?.label ?? definition.name, parent?.options?.label)
-    : undefined;
+  const label = definition ? resourceLabel(definitions, definition.name) : undefined;
   const recordId = route.kind === 'resource' ? route.id : undefined;
   const hasRecordView =
     route.kind === 'resource' && (route.view === 'show' ? definition?.hasShow : definition?.hasEdit);

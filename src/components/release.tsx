@@ -16,7 +16,8 @@ import {
   useRecordContext,
 } from 'react-admin';
 import { Datagrid } from '../ui/emptyAwareList';
-import List from '../ui/AppList';
+import List, { embeddedListProps } from '../ui/AppList';
+import { FLEET_FILTER } from '../lib/deviceListLink';
 import type { RaRecord } from 'react-admin';
 import DeleteReleaseButton from '../ui/DeleteReleaseButton';
 import ReleaseShow from './releaseShow';
@@ -24,8 +25,6 @@ import SemVerTextField from '../ui/SemVerTextField';
 import FleetTypeFilter from '../ui/FleetTypeFilter';
 import FleetFilterInput from '../ui/FleetFilterInput';
 import { FLEET_TYPE_FILTER, fleetTypeLabels, fleetTypeOf } from '../lib/fleetType';
-
-const RELEASE_FLEET_FILTER = 'belongs to-application@eq';
 
 // Fleet dropdown like the device list's; it offers the applications of the selected fleet type
 // (Fleet / OS / Supervisor / Block), or all of them for "All".
@@ -38,7 +37,7 @@ const ReleaseFleetFilter: React.FC<{ source?: string; alwaysOn?: boolean }> = ({
 // search: fleet name, version, commit and status
 const releaseFilters = [
   <SearchInput source='#belongs to-application/app name,raw version,commit,status@ilike' alwaysOn key='search' />,
-  <ReleaseFleetFilter source={RELEASE_FLEET_FILTER} alwaysOn key='fleet' />,
+  <ReleaseFleetFilter source={FLEET_FILTER} alwaysOn key='fleet' />,
   <FleetTypeFilter source={FLEET_TYPE_FILTER} alwaysOn key='type' />,
 ];
 
@@ -102,33 +101,47 @@ const ReleaseBulkActionButtons: React.FC<{ disabled?: boolean }> = ({ disabled }
   );
 };
 
-export const ReleaseList: React.FC = () => {
+const isFleetFilter = (filter: React.ReactElement) => filter.key === 'fleet' || filter.key === 'type';
+
+/** All releases or, on the fleet page, those of one fleet (without the columns and filters about the fleet). */
+export const ReleaseList: React.FC<{ fleetId?: number }> = ({ fleetId }) => {
   return (
     <List
-      filters={releaseFilters}
-      sort={{ field: 'version', order: 'DESC' }}
+      {...(fleetId != null && {
+        ...embeddedListProps,
+        resource: 'release',
+        settingsKey: 'fleet releases',
+        filter: { [FLEET_FILTER]: fleetId },
+      })}
+      filters={fleetId == null ? releaseFilters : releaseFilters.filter((filter) => !isFleetFilter(filter))}
+      // versions sort as text (rev9 above rev24): a fleet's own list starts with its newest release
+      sort={{ field: fleetId == null ? 'version' : 'created at', order: 'DESC' }}
       bulkActions={<ReleaseBulkActionButtons />}
     >
       <Datagrid size='medium' rowClick={false} bulkActionButtons={<ReleaseBulkActionButtons />}>
         <ReleaseVersionField label='Version' sortable sortBy='version' filterSource='raw version' />
-        <ReferenceField label='Fleet' source='belongs to-application' reference='application'>
-          <TextField source='app name' />
-        </ReferenceField>
-        <ReferenceField
-          label='Type'
-          source='belongs to-application'
-          reference='application'
-          // the type comes from these two fields (lib/fleetType): sorting groups the types
-          sortBy='belongs to-application/is host,belongs to-application/is of-class'
-          link={false}
-        >
-          <FunctionField
-            render={(app: RaRecord) => {
-              const type = fleetTypeOf(app);
-              return type ? fleetTypeLabels[type] : '';
-            }}
-          />
-        </ReferenceField>
+        {fleetId == null ? (
+          <ReferenceField label='Fleet' source='belongs to-application' reference='application'>
+            <TextField source='app name' />
+          </ReferenceField>
+        ) : null}
+        {fleetId == null ? (
+          <ReferenceField
+            label='Type'
+            source='belongs to-application'
+            reference='application'
+            // the type comes from these two fields (lib/fleetType): sorting groups the types
+            sortBy='belongs to-application/is host,belongs to-application/is of-class'
+            link={false}
+          >
+            <FunctionField
+              render={(app: RaRecord) => {
+                const type = fleetTypeOf(app);
+                return type ? fleetTypeLabels[type] : '';
+              }}
+            />
+          </ReferenceField>
+        ) : null}
         <DateField label='Date' source='created at' />
         <ReferenceManyCount
           label='Devices'
