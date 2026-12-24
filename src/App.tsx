@@ -23,7 +23,7 @@ import StorageIcon from '@mui/icons-material/Storage';
 import VpnKeyIcon from '@mui/icons-material/VpnKey';
 import SystemUpdateAltIcon from '@mui/icons-material/SystemUpdateAlt';
 import * as React from 'react';
-import { Admin, CustomRoutes, Layout, Resource, fetchUtils } from 'react-admin';
+import { Admin, CustomRoutes, Layout, localStorageStore, Resource, fetchUtils } from 'react-admin';
 import { BrowserRouter, Navigate, Route, useParams } from 'react-router-dom';
 import type { Options } from 'ra-core';
 import openbalenaAuthProvider from './authProvider/openbalenaAuthProvider';
@@ -70,6 +70,7 @@ import { ListTabs } from './ui/ListTabs';
 import { ScrollContentToTop } from './ui/ScrollContentToTop';
 import { withRouteDialogs } from './ui/RouteDialog';
 import versions from './versions';
+import { keepViewSettings } from './lib/viewSettings';
 import environment from './lib/reactAppEnv';
 import ThemeModeProvider, { useThemeMode } from './ui/ThemeModeProvider';
 import AppHeader from './ui/AppHeader';
@@ -91,6 +92,8 @@ const dataProvider = openBalenaDataProvider(
   environment.REACT_APP_OPEN_BALENA_API_VERSION,
   environment.REACT_APP_OPEN_BALENA_ODATA_VERSION,
 );
+
+const store = keepViewSettings(localStorageStore());
 
 const deviceTypeAliasVer = versions.optionalResource('deviceTypeAlias', environment.REACT_APP_OPEN_BALENA_API_VERSION);
 
@@ -155,6 +158,7 @@ const OpenBalenaAdmin: React.FC = () => {
       loginPage={LoginPage}
       i18nProvider={i18nProvider}
       theme={theme}
+      store={store}
     >
       <CustomRoutes noLayout>{customRoutesWithoutLayout}</CustomRoutes>
       <CustomRoutes>{customRoutes}</CustomRoutes>

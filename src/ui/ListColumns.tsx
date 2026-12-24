@@ -40,12 +40,13 @@ import {
   type ColumnPrefs,
   type ColumnSpec,
 } from '../lib/listColumns';
+import { columnsStoreKey } from '../lib/viewSettings';
 import { t } from '../i18n';
 
 // Column chooser for every list (AppList wraps the list's Datagrid in ConfigurableDatagrid): an icon
 // at the right end of the table header opens a menu to show, hide and reorder the columns, the
 // declared ones and one per record field the list does not show. The choice is stored per list in
-// react-admin's store (localStorage), like the list's sort and filters.
+// react-admin's store (localStorage), see lib/viewSettings.
 
 const NOT_FILTERABLE = new Set<unknown>([
   ReferenceManyCount,
@@ -181,10 +182,8 @@ export const useSeenFields = (resource: string | undefined, records: unknown[] |
   return fields;
 };
 
-/** Name the list's column choice is stored under, if not its resource (AppList `settingsKey`). */
+/** Name the list's settings are stored under, if not its resource (AppList `settingsKey`). */
 export const ListSettingsKeyContext = React.createContext<string | undefined>(undefined);
-
-export const columnsStoreKey = (settingsKey: string | undefined) => `columns.${settingsKey ?? 'unknown'}`;
 
 /** All columns of a list (declared + extras) in the user's order, with the stored preferences. */
 export const useListColumns = (declared: ColumnSpec[] | undefined, resource: string | undefined) => {

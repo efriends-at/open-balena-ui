@@ -87,6 +87,9 @@ filter combination as a named query. All other list actions, such as **Create**,
 selected rows, are in the **Actions** menu. Actions for selected rows stay disabled until at least one row is selected.
 The number of selected rows and a **Clear** button appear next to the menu.
 
+The columns (**Manage columns**) and the rows per page are kept for each list in the browser (`localStorage`), also
+after signing out.
+
 Creating and editing variables, tags, devices, and fleets opens a dialog instead of navigating away from the list.
 Saving closes the dialog and refreshes the list behind it. Lists embedded in a device page (variables, tags) prefill
 the device and return to that page after saving.

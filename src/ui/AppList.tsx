@@ -5,10 +5,14 @@ import {
   ExportButton,
   FilterButton,
   List as RaList,
+  ListPaginationContext,
+  Pagination,
   TopToolbar,
   useListContext,
+  useListPaginationContext,
   useResourceContext,
   useResourceDefinition,
+  useStore,
   type ListProps,
 } from 'react-admin';
 import { Box, Divider } from '@mui/material';
@@ -19,6 +23,7 @@ import { ICON_GAP } from './customTheme';
 import GenericFilter from './GenericFilter';
 import { GENERIC_FILTER } from '../lib/genericFilter';
 import type { ColumnSpec } from '../lib/listColumns';
+import { perPageStoreKey } from '../lib/viewSettings';
 import { ListSettingsKeyContext, withConfigurableDatagrid } from './ListColumns';
 import { ColumnsButtonSlotProvider, FilterChipsSlotProvider } from './FilterChipsSlot';
 import { t } from '../i18n';
@@ -128,7 +133,10 @@ export interface AppListProps extends ListProps {
   genericFilterLabel?: string | false;
   /** false: no "Save Filters" (saved filters are stored per resource, whichever list saved them) */
   savedFilters?: boolean;
-  /** Name the column choice is stored under; default: the resource. For a second, different list of a resource. */
+  /**
+   * Name the columns and rows per page are stored under; default: the resource. For a second, different list of
+   * a resource.
+   */
   settingsKey?: string;
 }
 
@@ -142,6 +150,25 @@ export const embeddedListProps = {
   storeKey: false,
   savedFilters: false,
 } as const;
+
+/** The list's pagination; `onPerPage` gets the rows per page the user picks (not those of a link). */
+const RememberingPagination: React.FC<React.PropsWithChildren<{ onPerPage: (perPage: number) => void }>> = ({
+  onPerPage,
+  children,
+}) => {
+  const pagination = useListPaginationContext();
+  const value = React.useMemo(
+    () => ({
+      ...pagination,
+      setPerPage: (perPage: number) => {
+        pagination.setPerPage(perPage);
+        onPerPage(Number(perPage));
+      },
+    }),
+    [pagination, onPerPage],
+  );
+  return <ListPaginationContext.Provider value={value}>{children}</ListPaginationContext.Provider>;
+};
 
 /** The list's own filters plus the generic field filter (always shown, after the others). */
 const withGenericFilter = (
@@ -165,10 +192,13 @@ export const List: React.FC<AppListProps> = ({
   savedFilters = true,
   settingsKey,
   filters,
+  perPage = 10,
+  pagination = <Pagination />,
   children,
   ...props
 }) => {
   const resource = useResourceContext(props);
+  const [storedPerPage, setStoredPerPage] = useStore<number | undefined>(perPageStoreKey(settingsKey ?? resource));
   // the Datagrid gets the column chooser; the generic filter offers the same columns
   const { children: listChildren, declared } = React.useMemo(
     () => withConfigurableDatagrid(children, resource),
@@ -204,6 +234,10 @@ export const List: React.FC<AppListProps> = ({
                 // no "No X yet" page: an empty list keeps its toolbar and shows an empty table
                 empty={false}
                 {...props}
+                perPage={storedPerPage ?? perPage}
+                pagination={
+                  pagination && <RememberingPagination onPerPage={setStoredPerPage}>{pagination}</RememberingPagination>
+                }
                 className={['app-list', props.className].filter(Boolean).join(' ')}
                 filters={withGenericFilter(filters, genericFilterLabel, declared)}
                 actions={toolbar}
