@@ -18,6 +18,7 @@ import SystemUpdateAltIcon from '@mui/icons-material/SystemUpdateAlt';
 import MemoryIcon from '@mui/icons-material/Memory';
 import type { OpenBalenaDataProvider } from '../dataProvider/openBalenaDataProvider';
 import { getSemver } from './SemVerChip';
+import { errorText } from '../lib/errorText';
 import environment from '../lib/reactAppEnv';
 import versions from '../versions';
 import { allDevices, commonRelation, lowestVersion, planVersionTarget, type BulkPlan } from '../lib/deviceBulkUpdate';
@@ -39,9 +40,6 @@ interface TargetChoice {
   version?: string;
   knownIssues?: string[];
 }
-
-const errorMessage = (error: unknown, fallback: string): string =>
-  (error as { body?: { message?: string } })?.body?.message ?? (error instanceof Error ? error.message : fallback);
 
 const useSelectedDevices = () => {
   const { selectedIds = [] } = useListContext();
@@ -78,7 +76,7 @@ const BulkTargetDialog: React.FC<{
         setChoices(loaded);
         setSelected(loaded[0]?.value ?? '');
       })
-      .catch((loadError) => active && setError(errorMessage(loadError, t('Unable to load the choices.'))));
+      .catch((loadError) => active && setError(errorText(loadError, t('Unable to load the choices.'))));
     return () => {
       active = false;
     };
@@ -109,7 +107,7 @@ const BulkTargetDialog: React.FC<{
       refresh();
       onClose();
     } catch (saveError) {
-      setError(errorMessage(saveError, t('Unable to update the devices.')));
+      setError(errorText(saveError, t('Unable to update the devices.')));
     } finally {
       setSaving(false);
     }

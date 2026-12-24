@@ -262,13 +262,10 @@ export const DeviceLogs: React.FC = () => {
   }, [selected.length, setOpen]);
 
   if (!record) return null;
-  const palette = theme.palette.logs;
-  const background = palette?.background ?? (theme.palette.mode === 'dark' ? '#0d1a26' : '#343434');
-  const foreground = palette?.text?.default ?? '#eeeeee';
+  const { background, text: textColors } = theme.palette.logs;
+  const foreground = textColors.default;
   const colors = {
-    default: foreground,
-    error: palette?.text?.error ?? '#ee6666',
-    warning: palette?.text?.warning ?? '#ffee66',
+    ...textColors,
     info: '#8ed08c',
     debug: '#a0ceff',
   };

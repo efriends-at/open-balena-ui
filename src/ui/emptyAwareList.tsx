@@ -30,6 +30,19 @@ export const TableStatusRow: React.FC<{ colSpan: number; loading?: boolean; mess
   </TableRow>
 );
 
+/** The column titles of a table built by hand, like a datagrid's. */
+export const TableHeaders: React.FC<{ headers: React.ReactNode[] }> = ({ headers }) => (
+  <TableHead>
+    <TableRow>
+      {headers.map((header, index) => (
+        <TableCell key={index} className='RaDatagrid-headerCell'>
+          {header}
+        </TableCell>
+      ))}
+    </TableRow>
+  </TableHead>
+);
+
 export const EmptyTable: React.FC<{
   headers: React.ReactNode[];
   message?: React.ReactNode;
@@ -37,15 +50,7 @@ export const EmptyTable: React.FC<{
   size?: 'small' | 'medium';
 }> = ({ headers, message, loading, size = 'small' }) => (
   <Table size={size} className='RaDatagrid-table'>
-    <TableHead>
-      <TableRow>
-        {headers.map((header, index) => (
-          <TableCell key={index} className='RaDatagrid-headerCell'>
-            {header}
-          </TableCell>
-        ))}
-      </TableRow>
-    </TableHead>
+    <TableHeaders headers={headers} />
     <TableBody>
       <TableStatusRow colSpan={headers.length} loading={loading} message={message} />
     </TableBody>

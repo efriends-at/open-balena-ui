@@ -43,8 +43,7 @@ export const HostStepsProgress = <S extends string>({
   React.useEffect(() => {
     if (outputOpen && outputRef.current) outputRef.current.scrollTop = outputRef.current.scrollHeight;
   }, [outputOpen, state.output.length]);
-  const background = theme.palette.logs?.background ?? (theme.palette.mode === 'dark' ? '#0d1a26' : '#343434');
-  const foreground = theme.palette.logs?.text?.default ?? '#eeeeee';
+  const { background, text } = theme.palette.logs;
 
   return (
     <>
@@ -82,7 +81,7 @@ export const HostStepsProgress = <S extends string>({
           {succeeded(state) ? success : failure}
         </Alert>
       )}
-      <Box sx={{ mt: 2, borderRadius: 1, overflow: 'hidden', backgroundColor: background, color: foreground }}>
+      <Box sx={{ mt: 2, borderRadius: 1, overflow: 'hidden', backgroundColor: background, color: text.default }}>
         <Box
           component='button'
           type='button'
@@ -165,7 +164,8 @@ export const OptionCard: React.FC<{
       onChange={(event) => onChange(event.target.checked)}
     />
     <Box sx={{ flex: 1, minWidth: 0 }}>
-      <Typography variant='body2' sx={{ fontWeight: 600 }}>
+      {/* a div: the tag is one too, which a paragraph must not contain */}
+      <Typography component='div' variant='body2' sx={{ fontWeight: 600 }}>
         {title}
         {tag && <Chip size='small' color='warning' label={tag} sx={{ ml: 1, height: 20, fontSize: '0.7rem' }} />}
       </Typography>

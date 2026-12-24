@@ -23,6 +23,7 @@ import { fleetTabs, fleetUrl, showPath } from '../../lib/detailPages';
 import { PAGE_GAP } from '../../ui/layoutSizes';
 import { deviceOnlineStatusField, deviceStateColor, getDeviceOnlineFilterValue } from '../../lib/deviceStatus';
 import { countDeviceStatuses } from '../../lib/deviceStatusCounts';
+import { fleetName } from '../../lib/fleetName';
 import { releaseVersionLabel } from '../../lib/releaseVersion';
 import { refId } from '../../lib/varOverrides';
 import { ChoiceButtons } from '../../ui/ChoiceButtons';
@@ -126,7 +127,7 @@ export const FleetStatusPanel: React.FC = () => {
       .map(([id, counts]) => ({
         id,
         counts,
-        name: String(fleets.find((fleet) => fleet.id === id)?.['app name'] ?? t('Fleet %{id}', { id })),
+        name: fleetName(fleets, id),
       }))
       .sort((a, b) => b.counts.total - a.counts.total || a.name.localeCompare(b.name));
   return (
@@ -165,11 +166,7 @@ export const RolloutsPanel: React.FC = () => {
             rollouts.map(({ id, fleetId, version, status, counts, createdAt, error: checkError }) => (
               <PanelRow key={id}>
                 <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1, mb: 0.75 }}>
-                  <Link to={fleetUrl(fleetId, fleetTabs.rollouts.path)}>
-                    {String(
-                      fleets?.find((fleet) => fleet.id === fleetId)?.['app name'] ?? t('Fleet %{id}', { id: fleetId }),
-                    )}
-                  </Link>
+                  <Link to={fleetUrl(fleetId, fleetTabs.rollouts.path)}>{fleetName(fleets, fleetId)}</Link>
                   <span>{version}</span>
                   <RolloutStatusChip status={status} />
                   <Box sx={{ ml: 'auto', color: 'text.secondary' }}>

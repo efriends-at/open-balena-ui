@@ -627,6 +627,8 @@ export const german: Record<string, string> = {
   'Location': 'Standort',
   'Latitude and longitude in degrees, e.g. 48.2082, 16.3738. Empty: the location of the fleet, if it has one.':
     'Breite und Länge in Grad, z. B. 48.2082, 16.3738. Leer: der Standort der Fleet, falls sie einen hat.',
+  'Enter latitude and longitude in degrees, e.g. 48.2082, 16.3738':
+    'Bitte Breite und Länge in Grad eingeben, z. B. 48.2082, 16.3738',
   ' (fleet)': ' (Fleet)',
   'Not set': 'Nicht gesetzt',
   'Log upload enabled; the device applies it with its next update check':

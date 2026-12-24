@@ -49,20 +49,13 @@ import { useDocumentTitle } from '../ui/DocumentTitle';
 import { getSemver } from '../ui/SemVerChip';
 import { deviceListPath } from '../lib/deviceListLink';
 import { cleanBuildLog, formatBytes, formatDuration } from '../lib/releaseDetails';
+import { refId } from '../lib/varOverrides';
 import { toYaml } from '../lib/yaml';
 import { inSentence, t, tn } from '../i18n';
 import { dateLocale } from '../i18n/dateTime';
 
 // Release detail page, laid out like balenaCloud's: status strip, known issues, summary, notes and
 // services on the left; the docker-compose file and the build logs on the right.
-
-const idOf = (value: unknown): number | undefined => {
-  if (typeof value === 'number') return value;
-  if (Array.isArray(value)) return idOf(value[0]);
-  if (value && typeof value === 'object')
-    return idOf((value as { id?: unknown; __id?: unknown }).id ?? (value as any).__id);
-  return undefined;
-};
 
 const codeSx = {
   m: 0,
@@ -400,8 +393,8 @@ const ReleaseDetails: React.FC = () => {
   useDocumentTitle(version);
   const dataProvider = useDataProvider();
 
-  const fleetId = idOf(record?.['belongs to-application']);
-  const authorId = idOf(record?.['is created by-user']);
+  const fleetId = refId(record?.['belongs to-application']);
+  const authorId = refId(record?.['is created by-user']);
   const { data: fleet } = useGetOne('application', { id: fleetId }, { enabled: fleetId != null });
   const fleetType = fleetTypeOf(fleet);
   const changelog = fleetType ? fleetTypeChangelog[fleetType] : undefined;
@@ -433,14 +426,14 @@ const ReleaseDetails: React.FC = () => {
     },
     { enabled: record != null },
   );
-  const imageIds = releaseImages.map((link) => idOf(link.image)).filter((id): id is number => id != null);
+  const imageIds = releaseImages.map((link) => refId(link.image)).filter((id): id is number => id != null);
   const { data: images = [], isPending: imagesPending } = useGetMany(
     'image',
     { ids: imageIds },
     { enabled: imageIds.length > 0 },
   );
   const serviceIds = images
-    .map((image) => idOf(image['is a build of-service']))
+    .map((image) => refId(image['is a build of-service']))
     .filter((id): id is number => id != null);
   const { data: serviceRecords = [] } = useGetMany('service', { ids: serviceIds }, { enabled: serviceIds.length > 0 });
 
@@ -448,7 +441,7 @@ const ReleaseDetails: React.FC = () => {
 
   const services: ServiceBuild[] = images
     .map((image) => {
-      const serviceId = idOf(image['is a build of-service']);
+      const serviceId = refId(image['is a build of-service']);
       const service = serviceRecords.find((s) => s.id === serviceId);
       return {
         id: Number(image.id),

@@ -1,7 +1,9 @@
 import * as React from 'react';
 import { useCreate, useDelete, useGetList, useNotify, useUpdate } from 'react-admin';
 import { Box, Switch, Tooltip } from '@mui/material';
+import { errorText } from '../lib/errorText';
 import { LOG_CONTROL_NAMES, logControlChange, logControlState } from '../lib/deviceLogControl';
+import { refId } from '../lib/varOverrides';
 import type { ResourceRecord } from '../types/resource';
 import { t } from '../i18n';
 
@@ -9,18 +11,11 @@ import { t } from '../i18n';
 // *_SUPERVISOR_LOG_CONTROL, like the public URL switch next to it). The supervisor picks the change
 // up with its next target state; the log panel polls and shows new lines once they arrive.
 
-const relationId = (value: unknown): number | undefined => {
-  if (typeof value === 'number') return value;
-  if (Array.isArray(value)) return relationId(value[0]);
-  if (value && typeof value === 'object') return relationId((value as ResourceRecord).id ?? (value as any).__id);
-  return undefined;
-};
-
 const page = { pagination: { page: 1, perPage: 200 }, sort: { field: 'id', order: 'ASC' as const } };
 
 export const DeviceLogControl: React.FC<{ device: ResourceRecord; label: React.ReactNode }> = ({ device, label }) => {
-  const deviceId = relationId(device.id);
-  const fleetId = relationId(device['belongs to-application']);
+  const deviceId = refId(device.id);
+  const fleetId = refId(device['belongs to-application']);
   const notify = useNotify();
   const [create, { isPending: creating }] = useCreate();
   const [update, { isPending: updating }] = useUpdate();
@@ -56,12 +51,9 @@ export const DeviceLogControl: React.FC<{ device: ResourceRecord; label: React.R
         );
       },
       onError: (error: unknown) =>
-        notify(
-          t('Could not change the log upload: %{error}', { error: error instanceof Error ? error.message : error }),
-          {
-            type: 'error',
-          },
-        ),
+        notify(t('Could not change the log upload: %{error}', { error: errorText(error) }), {
+          type: 'error',
+        }),
     };
     const change = logControlChange(state, enable);
     const variable = state.deviceVariable as ResourceRecord | undefined;

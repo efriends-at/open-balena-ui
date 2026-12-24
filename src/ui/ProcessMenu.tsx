@@ -6,6 +6,7 @@ import { Link, useDataProvider, useGetMany } from 'react-admin';
 import { deviceListPath, OVERALL_STATUS_FILTER } from '../lib/deviceListLink';
 import { fleetTabs, fleetUrl, showPath } from '../lib/detailPages';
 import { loadDeviceUpdates, type DeviceUpdate } from '../lib/deviceUpdates';
+import { fleetName } from '../lib/fleetName';
 import { RolloutBar, RolloutStatusChip } from './RolloutStatus';
 import { processRefreshMs, useActiveRollouts } from './useActiveRollouts';
 import { t } from '../i18n';
@@ -77,10 +78,7 @@ export const ProcessMenu: React.FC = () => {
           >
             <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1, mb: 0.5 }}>
               <span>
-                {String(
-                  fleets?.find((fleet) => fleet?.id === fleetId)?.['app name'] ?? t('Fleet %{id}', { id: fleetId }),
-                )}{' '}
-                · {version}
+                {fleetName(fleets, fleetId)} · {version}
               </span>
               <RolloutStatusChip status={status} />
             </Box>

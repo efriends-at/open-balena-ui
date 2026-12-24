@@ -180,8 +180,7 @@ export const DiskCheckDialog: React.FC<DiskCheckDialogProps> = ({ device, onClos
   const progress = diskCheckProgress(state, checked);
   const summary = phase === 'finished' ? summarizeDiskCheck(state, checked) : undefined;
   const current = state.partitions.find((p) => p.role === state.running);
-  const background = theme.palette.logs?.background ?? (theme.palette.mode === 'dark' ? '#0d1a26' : '#343434');
-  const foreground = theme.palette.logs?.text?.default ?? '#eeeeee';
+  const { background, text } = theme.palette.logs;
   const outputLines = state.output.filter((line, index, all) => line || index < all.length - 1).length;
   const toggle = (role: DiskRole) =>
     setSelected((roles) => (roles.includes(role) ? roles.filter((r) => r !== role) : [...roles, role]));
@@ -309,7 +308,7 @@ export const DiskCheckDialog: React.FC<DiskCheckDialogProps> = ({ device, onClos
           </Alert>
         )}
 
-        <Box sx={{ mt: 2, borderRadius: 1, overflow: 'hidden', backgroundColor: background, color: foreground }}>
+        <Box sx={{ mt: 2, borderRadius: 1, overflow: 'hidden', backgroundColor: background, color: text.default }}>
           <Box
             component='button'
             type='button'

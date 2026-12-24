@@ -36,6 +36,7 @@ const ellipsisSx = { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: '
 
 const Trail: React.FC<{ crumbs: TrailCrumb[] }> = ({ crumbs }) => {
   const onNavigate = React.useContext(NavigateContext);
+  if (!crumbs.length) return null;
   return (
     <MuiBreadcrumbs
       aria-label={t('Breadcrumb')}

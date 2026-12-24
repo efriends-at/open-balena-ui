@@ -3,7 +3,9 @@
 // nothing about who did it or what was deleted.
 
 import { getAll } from './clientSort';
+import { time } from './dashboardDevices';
 import { showPath } from './detailPages';
+import { fleetName } from './fleetName';
 import { FLEET_TYPE_FILTER } from './fleetType';
 import { releaseVersionLabel } from './releaseVersion';
 import { getManyById, refId, type OverridesDataProvider } from './varOverrides';
@@ -33,15 +35,13 @@ export const INSTALL_WINDOW_MS = 24 * 60 * 60_000;
 /** variables of one device or fleet set within this time are one entry */
 const BURST_MS = 10 * 60_000;
 
-const time = (value: unknown): number => new Date(String(value ?? '')).getTime() || 0;
-
 const deviceLink = (device: Row | undefined, id: number): ActivityLink => ({
   text: String(device?.['device name'] || t('Device %{id}', { id })),
   to: showPath('device', id),
 });
 
 const fleetLink = (fleet: Row | undefined, id: number): ActivityLink => ({
-  text: String(fleet?.['app name'] || t('Fleet %{id}', { id })),
+  text: fleetName([fleet], id),
   to: showPath('application', id),
 });
 

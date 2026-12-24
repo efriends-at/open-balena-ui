@@ -6,12 +6,10 @@ import {
   Alert,
   Box,
   Button,
-  Chip,
   Link as MuiLink,
   Table,
   TableBody,
   TableCell,
-  TableHead,
   TablePagination,
   TableRow,
   TextField,
@@ -23,6 +21,7 @@ import { Link, useDataProvider, useNotify, useRefresh } from 'react-admin';
 import { useNavigate } from 'react-router-dom';
 import type { OpenBalenaDataProvider } from '../dataProvider/openBalenaDataProvider';
 import { deviceUrl, fleetTabs, fleetUrl } from '../lib/detailPages';
+import { errorText } from '../lib/errorText';
 import type {
   FleetRollouts as Rollouts,
   RolloutAction,
@@ -30,15 +29,14 @@ import type {
   RolloutDeviceFilter,
   RolloutDeviceReason,
   RolloutSettings,
-  RolloutStatus,
   RolloutSummary,
 } from '../types/rollout';
 import { ActionMenuItem } from './ActionMenu';
 import { ConfirmationDialog } from './ConfirmationDialog';
 import { StatusDot } from './DeviceStatusCounts';
-import { PageLoading, TableStatusRow } from './emptyAwareList';
+import { PageLoading, TableHeaders, TableStatusRow } from './emptyAwareList';
 import { Panel, PanelColumn } from './Panel';
-import { errorText, RolloutDialog } from './RolloutDialog';
+import { RolloutDialog } from './RolloutDialog';
 import { RolloutBar, rolloutGroups, rolloutParts, RolloutStatusChip } from './RolloutStatus';
 import { formatDateTime, formatElapsedDuration } from '../i18n/dateTime';
 import { t } from '../i18n';
@@ -170,15 +168,7 @@ const DeviceTable: React.FC<{
   return (
     <Box sx={{ overflowX: 'auto' }}>
       <Table size='small' className='RaDatagrid-table'>
-        <TableHead>
-          <TableRow>
-            {[t('Device'), t('Status'), t('Since'), t('Note'), ''].map((header, index) => (
-              <TableCell key={index} className='RaDatagrid-headerCell'>
-                {header}
-              </TableCell>
-            ))}
-          </TableRow>
-        </TableHead>
+        <TableHeaders headers={[t('Device'), t('Status'), t('Since'), t('Note'), '']} />
         <TableBody>
           {data?.data.length ? (
             data.data.map((device) => (
@@ -451,15 +441,7 @@ const History: React.FC<{ rollouts: RolloutSummary[] }> = ({ rollouts }) => {
     <Panel title={t('Earlier rollouts')}>
       <Box sx={{ overflowX: 'auto' }}>
         <Table size='small' className='RaDatagrid-table'>
-          <TableHead>
-            <TableRow>
-              {headers.map((header) => (
-                <TableCell key={header} className='RaDatagrid-headerCell'>
-                  {header}
-                </TableCell>
-              ))}
-            </TableRow>
-          </TableHead>
+          <TableHeaders headers={headers} />
           <TableBody>
             {rollouts.length ? (
               rollouts.map((rollout) => (

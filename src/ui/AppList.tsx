@@ -107,7 +107,7 @@ const saveFiltersSx = {
         backgroundColor: 'currentColor',
       },
     },
-    '&::after': { content: t(JSON.stringify(t('Save Filters'))), fontSize: '0.8125rem', marginLeft: `${ICON_GAP}px` },
+    '&::after': { content: JSON.stringify(t('Save Filters')), fontSize: '0.8125rem', marginLeft: `${ICON_GAP}px` },
   },
 };
 

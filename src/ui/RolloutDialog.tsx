@@ -15,6 +15,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import * as React from 'react';
 import { useDataProvider, useGetOne, useNotify, useRefresh } from 'react-admin';
 import type { OpenBalenaDataProvider } from '../dataProvider/openBalenaDataProvider';
+import { errorText } from '../lib/errorText';
 import { latestRunnableRelease, pinFleetData } from '../lib/fleetTarget';
 import { fleetPinField } from '../lib/targetRelease';
 import { refId } from '../lib/varOverrides';
@@ -24,8 +25,6 @@ import { Dialog, DialogTitle } from './AppDialog';
 import { loadReleases } from './fieldChoices';
 import { getSemver } from './SemVerChip';
 import { t, tn } from '../i18n';
-
-export const errorText = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
 const settingFields: Array<{ name: keyof RolloutSettings; label: string; help: string; min: number }> = [
   { name: 'parallel', label: t('Devices at the same time'), help: t('When one is done, the next one starts.'), min: 1 },

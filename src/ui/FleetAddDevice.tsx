@@ -24,6 +24,7 @@ import type {
   FleetImageStatus,
   OpenBalenaDataProvider,
 } from '../dataProvider/openBalenaDataProvider';
+import { errorText } from '../lib/errorText';
 import { FLEET_FILTER } from '../lib/deviceListLink';
 import { fleetImageProgressLabel, provisioningKeyExpiry, type KeyExpiry } from '../lib/fleetAddDevice';
 import { t } from '../i18n';
@@ -31,9 +32,6 @@ import { t } from '../i18n';
 // Fleet "Add device" (like balenaCloud): a balenaOS image preconfigured for the fleet, or only its
 // config.json for an image flashed separately. A new device registers itself on first boot with a
 // provisioning key and gets its own UUID.
-
-const errorMessage = (error: unknown, fallback: string): string =>
-  (error as { body?: { message?: string } })?.body?.message ?? (error instanceof Error ? error.message : fallback);
 
 const saveFile = (href: string, fileName: string) => {
   const link = document.createElement('a');
@@ -89,7 +87,7 @@ const FleetAddDeviceDialog: React.FC<{ fleet?: Record<string, any>; onClose: () 
         setVersion(result.versions[0] || '');
       })
       .catch((error) => {
-        if (!controller.signal.aborted) setLoadError(errorMessage(error, t('Unable to load the balenaOS versions.')));
+        if (!controller.signal.aborted) setLoadError(errorText(error, t('Unable to load the balenaOS versions.')));
       });
     return () => controller.abort();
   }, [dataProvider, applicationId]);
@@ -132,7 +130,7 @@ const FleetAddDeviceDialog: React.FC<{ fleet?: Record<string, any>; onClose: () 
       setTimeout(() => URL.revokeObjectURL(url), 10_000);
       notify(t('config.json downloaded. It contains a new provisioning key.'), { type: 'info' });
     } catch (error) {
-      setActionError(errorMessage(error, t('Unable to generate config.json.')));
+      setActionError(errorText(error, t('Unable to generate config.json.')));
     } finally {
       setBusy(undefined);
     }
@@ -155,7 +153,7 @@ const FleetAddDeviceDialog: React.FC<{ fleet?: Record<string, any>; onClose: () 
         notify(t('The image download started.'), { type: 'info' });
       }
     } catch (error) {
-      setActionError(errorMessage(error, t('Unable to prepare the image.')));
+      setActionError(errorText(error, t('Unable to prepare the image.')));
     } finally {
       setImageStatus(undefined);
       setBusy(undefined);

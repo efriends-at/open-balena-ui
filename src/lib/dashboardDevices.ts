@@ -74,7 +74,8 @@ export interface DeviceAttention {
   since?: string;
 }
 
-const time = (value: unknown): number => new Date(String(value ?? '')).getTime() || 0;
+/** A timestamp in milliseconds; 0 without one. */
+export const time = (value: unknown): number => new Date(String(value ?? '')).getTime() || 0;
 
 /** Newest of the timestamps. */
 const latest = (...values: unknown[]): string | undefined => {

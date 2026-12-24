@@ -63,7 +63,7 @@ const countsOf = ({ devices }: Rollout): RolloutCounts => {
   return counts;
 };
 
-export const summaryOf = (rollout: Rollout, error?: string): RolloutSummary => {
+const summaryOf = (rollout: Rollout, error?: string): RolloutSummary => {
   const { devices: _devices, cursor: _cursor, acceptedFailures: _accepted, ...rest } = rollout;
   return { ...rest, counts: countsOf(rollout), ...(error ? { error } : {}) };
 };

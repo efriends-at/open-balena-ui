@@ -4,6 +4,8 @@ import { Box, IconButton, Switch, Tooltip } from '@mui/material';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 import environment from '../lib/reactAppEnv';
 import { DEFAULT_PUBLIC_URL_TAG, devicePublicUrl, publicUrlState } from '../lib/devicePublicUrl';
+import { errorText } from '../lib/errorText';
+import { refId } from '../lib/varOverrides';
 import type { ResourceRecord } from '../types/resource';
 import { t } from '../i18n';
 
@@ -11,18 +13,11 @@ import { t } from '../i18n';
 // balenaCloud's public device URL toggle) and a link to the URL while it is enabled. Hidden when
 // the deployment has no public device URLs (REACT_APP_DEVICE_PUBLIC_URL unset).
 
-const relationId = (value: unknown): number | undefined => {
-  if (typeof value === 'number') return value;
-  if (Array.isArray(value)) return relationId(value[0]);
-  if (value && typeof value === 'object') return relationId((value as ResourceRecord).id ?? (value as any).__id);
-  return undefined;
-};
-
 export const DevicePublicUrl: React.FC<{ device: ResourceRecord; label: React.ReactNode }> = ({ device, label }) => {
   const base = environment.REACT_APP_DEVICE_PUBLIC_URL;
   const tagKey = environment.REACT_APP_DEVICE_PUBLIC_URL_TAG || DEFAULT_PUBLIC_URL_TAG;
-  const deviceId = relationId(device.id);
-  const fleetId = relationId(device['belongs to-application']);
+  const deviceId = refId(device.id);
+  const fleetId = refId(device['belongs to-application']);
   const notify = useNotify();
   const [create, { isPending: creating }] = useCreate();
   const [update, { isPending: updating }] = useUpdate();
@@ -59,7 +54,7 @@ export const DevicePublicUrl: React.FC<{ device: ResourceRecord; label: React.Re
       onError: (error: unknown) =>
         notify(
           t('Could not change the public device URL: %{error}', {
-            error: error instanceof Error ? error.message : error,
+            error: errorText(error),
           }),
           {
             type: 'error',

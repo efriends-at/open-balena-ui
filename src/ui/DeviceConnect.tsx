@@ -34,9 +34,7 @@ const LegacyDeviceConnect: React.FC<DeviceConnectProps> = ({ record: recordProp 
   const notify = useNotify();
   const theme = useTheme();
 
-  // Get logs background color from theme palette
-  const logsPalette = theme.palette.logs;
-  const logsBgColor = logsPalette?.background ?? (theme.palette.mode === 'dark' ? '#0d1a26' : '#343434');
+  const logsBgColor = theme.palette.logs.background;
 
   const generateSshKeys = async (): Promise<{ publicKeySsh: string; privateKeySsh: string }> => {
     const seed = randomBytes(32);

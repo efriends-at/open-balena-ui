@@ -412,17 +412,23 @@ export const createRemoteAccessBackend = (config = loadRemoteAccessConfig()): Re
       ),
   });
 
+  /** For the file routes, which also work without an Origin header; answers the request if its origin is a foreign one. */
+  const rejectsOrigin = (req: Request, res: Response): boolean => {
+    const origin = req.get('Origin');
+    if (!origin || originAllowed(origin, effectiveRequestOrigin(req, config.publicOrigin), config.allowedOrigins)) {
+      return false;
+    }
+    res.status(403).json({ error: 'invalid_origin', message: 'Remote access origin is not allowed.' });
+    return true;
+  };
+
   router.put('/remote/sftp/upload', ...dosProtect, authorize, async (req, res) => {
     let ssh: SshLease | undefined;
     let uploadedBytes = 0;
     let temporaryPath: string | undefined;
     let uploadSftp: Awaited<ReturnType<typeof openSftp>> | undefined;
     try {
-      const origin = req.get('Origin');
-      if (origin && !originAllowed(origin, effectiveRequestOrigin(req, config.publicOrigin), config.allowedOrigins)) {
-        res.status(403).json({ error: 'invalid_origin', message: 'Remote access origin is not allowed.' });
-        return;
-      }
+      if (rejectsOrigin(req, res)) return;
       const { deviceUuid, remotePath, container } = transferParameters(req, config);
       const lengthHeader = req.get('Content-Length');
       const declaredLength = lengthHeader == null ? undefined : Number(lengthHeader);
@@ -489,11 +495,7 @@ export const createRemoteAccessBackend = (config = loadRemoteAccessConfig()): Re
   const download = async (req: Request, res: Response): Promise<void> => {
     let ssh: SshLease | undefined;
     try {
-      const origin = req.get('Origin');
-      if (origin && !originAllowed(origin, effectiveRequestOrigin(req, config.publicOrigin), config.allowedOrigins)) {
-        res.status(403).json({ error: 'invalid_origin', message: 'Remote access origin is not allowed.' });
-        return;
-      }
+      if (rejectsOrigin(req, res)) return;
       const { deviceUuid, remotePath, container } = transferParameters(req, config);
       const controller = requestAbort(req, res);
       const identity = await identifyAndAuthorize(req, res, config, deviceUuid);

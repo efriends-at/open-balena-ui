@@ -1,12 +1,13 @@
 // Where devices are. A location is a tag ("location") with the value "<latitude>, <longitude>": the device's tag wins
-// over the fleet's, which is usually empty. On the
-// map, devices without a location get an estimated area from their public IP address; it is never saved.
+// over the fleet's, which is usually empty. On the map, devices without a location get an estimated area from their
+// public IP address; it is never saved.
 
 import type { DataProvider } from 'react-admin';
 import type { OpenBalenaDataProvider } from '../dataProvider/openBalenaDataProvider';
 import type { IpLocation, IpLocations } from '../types/ipLocation';
 import { getAll, type ClientSortDataProvider } from './clientSort';
 import { overrideSources, refId } from './varOverrides';
+import { t } from '../i18n';
 
 export const LOCATION_TAG = 'location';
 
@@ -27,7 +28,7 @@ export const parseLocation = (value: unknown): Location | undefined => {
 export const validateLocation = (value: number | string): string | undefined =>
   String(value).trim() === '' || parseLocation(value)
     ? undefined
-    : 'Enter latitude and longitude in degrees, e.g. 48.2082, 16.3738';
+    : t('Enter latitude and longitude in degrees, e.g. 48.2082, 16.3738');
 
 export interface DeviceLocation {
   /** the tag's text, also when it is not a location */
