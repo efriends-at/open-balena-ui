@@ -95,14 +95,21 @@ const SHOWN_DEVICES = 10;
 
 export const AttentionPanel: React.FC = () => {
   const { data, error } = useDevices();
+  const { data: fleets } = useFleets();
   return (
     <Panel title={t('Needs attention')} icon={<WarningAmberIcon />} disablePadding>
       <Loaded data={data && devicesNeedingAttention(data)} error={error}>
         {(entries) =>
           entries.length ? (
             <Limited items={entries} limit={SHOWN_DEVICES}>
-              {({ id, name, state, problems, since }) => (
+              {({ id, name, fleetId, state, problems, since }) => (
                 <PanelRow key={id} end={since && <Ago at={since} />}>
+                  {fleetId != null && (
+                    <>
+                      <Link to={showPath('application', fleetId)}>{fleetName(fleets, fleetId)}</Link>
+                      {' › '}
+                    </>
+                  )}
                   <Link to={showPath('device', id)}>{name}</Link> <DeviceStateText state={state} />
                   {problems.map((problem) => ` · ${t(problem)}`)}
                 </PanelRow>

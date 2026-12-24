@@ -66,6 +66,7 @@ export const PATIENCE_MS = 30 * 60_000;
 export interface DeviceAttention {
   id: number;
   name: string;
+  fleetId?: number;
   /** the device's state, as everywhere (see DeviceStateText) */
   state: string;
   /** what is wrong besides the state */
@@ -100,6 +101,7 @@ const deviceAttention = (device: Device, now: number): DeviceAttention | undefin
   return {
     id: Number(device.id),
     name: String(device['device name'] || t('Unnamed device')),
+    fleetId: refId(device['belongs to-application']),
     state,
     problems,
     since: connection

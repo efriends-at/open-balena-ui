@@ -72,6 +72,14 @@ test('devices that update or were just added get some time', () => {
   assert.equal(ids({ 'is running-release': null, 'last update status event': null, 'created at': ago(1000) }), 0);
 });
 
+test('a device that needs attention comes with its fleet', () => {
+  const [entry] = devicesNeedingAttention(
+    [device(1, { 'overall status': 'disconnected', 'belongs to-application': 7 })],
+    now,
+  );
+  assert.equal(entry.fleetId, 7);
+});
+
 test('versions are counted, the most frequent first, and link to exactly these devices', () => {
   const devices = [
     device(1, { 'os version': 'balenaOS 9.4.3' }),
