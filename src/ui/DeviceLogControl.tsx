@@ -1,36 +1,25 @@
 import * as React from 'react';
-import { useCreate, useDelete, useGetList, useNotify, useUpdate } from 'react-admin';
+import { useCreate, useDelete, useNotify, useUpdate } from 'react-admin';
 import { Box, Switch, Tooltip } from '@mui/material';
 import { errorText } from '../lib/errorText';
 import { LOG_CONTROL_NAMES, logControlChange, logControlState } from '../lib/deviceLogControl';
 import { refId } from '../lib/varOverrides';
 import type { ResourceRecord } from '../types/resource';
+import { useConfigVariables } from './useConfigVariables';
 import { t } from '../i18n';
 
 // Device summary "Logs": a switch for the supervisor's log upload (config variable
 // *_SUPERVISOR_LOG_CONTROL, like the public URL switch next to it). The supervisor picks the change
 // up with its next target state; the log panel polls and shows new lines once they arrive.
 
-const page = { pagination: { page: 1, perPage: 200 }, sort: { field: 'id', order: 'ASC' as const } };
-
 export const DeviceLogControl: React.FC<{ device: ResourceRecord; label: React.ReactNode }> = ({ device, label }) => {
   const deviceId = refId(device.id);
-  const fleetId = refId(device['belongs to-application']);
   const notify = useNotify();
   const [create, { isPending: creating }] = useCreate();
   const [update, { isPending: updating }] = useUpdate();
   const [remove, { isPending: removing }] = useDelete();
 
-  const deviceVars = useGetList(
-    'device config variable',
-    { ...page, filter: { device: deviceId } },
-    { enabled: deviceId != null },
-  );
-  const fleetVars = useGetList(
-    'application config variable',
-    { ...page, filter: { application: fleetId } },
-    { enabled: fleetId != null },
-  );
+  const { deviceVars, fleetVars } = useConfigVariables(device);
 
   if (deviceId == null) return null;
 

@@ -1187,6 +1187,10 @@ export const german: Record<string, string> = {
   '(No services installed)': '(Keine Services installiert)',
   'image %{id}': 'Image %{id}',
   '%{percent}% used': '%{percent}% belegt',
+  '%{size} reserved': '%{size} reserviert',
+  'Memory reserved for graphics': 'Speicher für Grafik reserviert',
+  'The graphics overlay (dtoverlay) reserves memory that apps can only use to a limited extent. Without a screen it is not needed.':
+    'Das Grafik-Overlay (dtoverlay) reserviert Speicher, den Apps nur eingeschränkt nutzen können. Ohne Bildschirm wird es nicht gebraucht.',
   'disconnected': 'nicht verbunden',
   'connecting': 'wird verbunden',
   'connected': 'verbunden',

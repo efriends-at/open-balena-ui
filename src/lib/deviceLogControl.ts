@@ -1,29 +1,29 @@
+import { pickVariable, type ConfigVariable } from './configVariables';
+
 // The supervisor setting that switches a device's log upload on and off (device config variable,
 // also inherited from the fleet). Both prefixes are read; new variables use BALENA_.
 export const LOG_CONTROL_NAMES = ['BALENA_SUPERVISOR_LOG_CONTROL', 'RESIN_SUPERVISOR_LOG_CONTROL'] as const;
 export const LOG_CONTROL_VARIABLE = LOG_CONTROL_NAMES[0];
 
-type Variable = { id?: unknown; name?: unknown; value?: unknown };
-
 const disables = (value: unknown) => typeof value === 'string' && /^(false|0|off|no)$/i.test(value.trim());
-
-const pick = (variables: Variable[] | undefined): Variable | undefined =>
-  LOG_CONTROL_NAMES.map((name) => variables?.find((variable) => variable.name === name)).find(Boolean);
 
 export interface LogControlState {
   enabled: boolean;
   /** where the effective value comes from */
   source: 'device' | 'fleet' | 'default';
   /** the device's own variable, if it has one */
-  deviceVariable?: Variable;
+  deviceVariable?: ConfigVariable;
   /** true when the fleet switches logs off (enabling then needs a device variable "true") */
   fleetDisables: boolean;
 }
 
 /** Effective log upload setting: the device variable wins over the fleet's; default on. */
-export const logControlState = (deviceVariables?: Variable[], fleetVariables?: Variable[]): LogControlState => {
-  const deviceVariable = pick(deviceVariables);
-  const fleetVariable = pick(fleetVariables);
+export const logControlState = (
+  deviceVariables?: ConfigVariable[],
+  fleetVariables?: ConfigVariable[],
+): LogControlState => {
+  const deviceVariable = pickVariable(LOG_CONTROL_NAMES, deviceVariables);
+  const fleetVariable = pickVariable(LOG_CONTROL_NAMES, fleetVariables);
   const fleetDisables = disables(fleetVariable?.value);
   if (deviceVariable)
     return { enabled: !disables(deviceVariable.value), source: 'device', deviceVariable, fleetDisables };
