@@ -39,7 +39,7 @@ const supportsReleaseSemverFields = (): boolean => {
   return !version || semver.gte(version, '0.149.0');
 };
 
-const encodeQueryValue = (value: string): string =>
+export const encodeQueryValue = (value: string): string =>
   encodeURIComponent(value).replace(/%2C/gi, ',').replace(/%2F/gi, '/').replace(/%3A/gi, ':');
 
 const collectionUrl = (

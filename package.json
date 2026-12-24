@@ -93,7 +93,7 @@
     "build:server": "ncc build server/index.ts -o dist/server -m",
     "preview": "vite preview --outDir dist/client",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test src/authProvider/*.test.ts src/components/*.test.ts src/dataProvider/*.test.ts src/i18n/*.test.ts src/lib/*.test.ts src/versions/*.test.ts server/*.test.ts server/remoteAccess/*.test.ts test/*.test.ts",
+    "test": "tsx --test src/authProvider/*.test.ts src/components/*.test.ts src/dataProvider/*.test.ts src/i18n/*.test.ts src/lib/*.test.ts src/versions/*.test.ts server/*.test.ts server/remoteAccess/*.test.ts server/rollouts/*.test.ts test/*.test.ts",
     "prettier": "prettier --write ."
   },
   "browserslist": {

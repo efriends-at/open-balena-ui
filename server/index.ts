@@ -6,6 +6,7 @@ import { createClientRouter } from './routes/clientHtml';
 import { bootstrapGlobalAdminFromEnvironment } from './bootstrapGlobalAdmin';
 import { createRemoteAccessBackend, type RemoteAccessBackend } from './remoteAccess';
 import { attachUnavailableRemoteUpgrade } from './remoteAccess/unavailable';
+import { rolloutService } from './rollouts';
 import { createTrustedProxyPolicy } from './remoteAccess/clientAddress';
 
 dotenv.config();
@@ -37,6 +38,7 @@ const start = async (): Promise<void> => {
   await bootstrapGlobalAdminFromEnvironment();
   server.listen(PORT, HOST, () => {
     console.log(`Running open-balena-ui on http://${HOST}:${PORT}`);
+    rolloutService()?.start();
   });
 };
 
@@ -44,6 +46,7 @@ let stopping = false;
 const shutdown = async (): Promise<void> => {
   if (stopping) return;
   stopping = true;
+  await rolloutService()?.stop();
   await remoteAccess?.shutdown();
   await new Promise<void>((resolve) => server.close(() => resolve()));
 };

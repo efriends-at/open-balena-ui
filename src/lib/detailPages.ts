@@ -7,6 +7,7 @@ export const fleetTabs = {
   summary: { label: t('Summary') },
   devices: { label: t('Devices'), path: 'devices' },
   releases: { label: t('Releases'), path: 'releases' },
+  rollouts: { label: t('Rollouts'), path: 'rollouts' },
   configVars: { label: t('Config Vars'), path: '1' },
   envVars: { label: t('Env Vars'), path: '2' },
   tags: { label: t('Tags'), path: '3' },

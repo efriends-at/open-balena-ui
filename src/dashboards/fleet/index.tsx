@@ -10,6 +10,7 @@ import { FleetDeviceStatus, FleetDeviceTotal } from '../../ui/DeviceStatusCounts
 import { useDocumentTitle } from '../../ui/DocumentTitle';
 import { FieldEditor } from '../../ui/FieldEditor';
 import { FleetAddDeviceRecordButton } from '../../ui/FleetAddDevice';
+import { FleetRollouts, RolloutButton } from '../../ui/FleetRollouts';
 import { FleetMap } from '../../ui/FleetMap';
 import { PAGE_GAP } from '../../ui/layoutSizes';
 import { Panel } from '../../ui/Panel';
@@ -58,6 +59,7 @@ const FleetSummary: React.FC<{ fleetId: number }> = ({ fleetId }) => {
           actions={
             <ActionMenu>
               <FleetAddDeviceRecordButton label={t('Add device')} />
+              <RolloutButton fleetId={fleetId} />
               <DeleteFleetButton size='small' variant='outlined'>
                 {t('Delete fleet')}
               </DeleteFleetButton>
@@ -102,6 +104,9 @@ const FleetTabs: React.FC = () => {
         <TabCard>
           <ReleaseList key={fleetId} fleetId={fleetId} />
         </TabCard>
+      </TabbedShowLayout.Tab>
+      <TabbedShowLayout.Tab {...fleetTabs.rollouts}>
+        <FleetRollouts fleetId={fleetId} />
       </TabbedShowLayout.Tab>
       <TabbedShowLayout.Tab {...fleetTabs.configVars}>
         <TabCard>

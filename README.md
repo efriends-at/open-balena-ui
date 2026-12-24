@@ -114,6 +114,37 @@ one. See [OS_AND_SUPERVISOR_UPDATES.md](OS_AND_SUPERVISOR_UPDATES.md#bulk-update
 
 ![Update host OS dialog with the devices that will be updated and skipped](docs/screenshots/bulk-update.png)
 
+### Rollouts
+
+**Roll out a release** (the fleet page's **Actions** menu, and its **Rollouts** tab) updates the devices of a fleet a
+few at a time: when one device is done, the next one starts. The UI server runs the rollout, so it goes on while nobody
+is signed in and after a restart of the server.
+
+| Setting                    | Default | Meaning                                                                    |
+| -------------------------- | ------- | -------------------------------------------------------------------------- |
+| Devices at the same time   | 10      | can be changed while the rollout runs                                      |
+| Test devices first         | 5       | the other devices wait for an approval; 0: no test                         |
+| Pause after failed devices | 3       | no more devices start; **Continue** goes on until as many more have failed |
+| Time limit per device      | 60 min  | a device that takes longer counts as failed                                |
+
+- A device gets the release by a pin. It is done once it has run the release for five minutes and was online all the
+  time. A device also counts as failed when it reports an aborted or rejected update for ten minutes.
+- Offline devices hold up nobody. They have their turn when they are back, so a rollout with devices that stay offline
+  goes on until somebody finishes or cancels it.
+- When all devices are done, the release becomes the fleet's target release and the rollout removes its pins, so new
+  devices get it too. With failed devices it waits: try them again, or finish it.
+- **Finish** does this at any time. Devices that are not done yet then all get the release at once.
+- **Cancel rollout** starts no more devices. Devices that have started keep the release and their pin; the next rollout
+  recognizes these pins and replaces them.
+- Devices pinned by hand are left out unless selected in the dialog; then they stay pinned, to the new release. A device
+  that somebody pins to another release during the rollout is skipped.
+- A fleet that follows its latest release cannot be updated in steps: every new release goes to all devices without a
+  pin at once. The dialog offers to keep the fleet on its current release first. New releases then only reach the
+  devices with a rollout.
+
+A fleet has one rollout at a time. The server needs `OPEN_BALENA_ROLLOUT_API_KEY` and a bucket, see
+[Configuration](#configuration). Users need the right to change the fleet.
+
 ### Adding devices
 
 **Add device** (fleet list, fleet page, and device list) generates a provisioning configuration for a fleet. The dialog
@@ -327,6 +358,12 @@ prerequisite revisions for complete config-metadata coverage. The coverage pass 
 local release, including an already-local release newer than those imported. Supervisor-only sync and older APIs are
 unchanged. See [OS_AND_SUPERVISOR_UPDATES.md](./OS_AND_SUPERVISOR_UPDATES.md) for storage setup and cache refresh.
 
+- `OPEN_BALENA_ROLLOUT_API_KEY` Optional API key that may change the fleets and their devices, for example a named key
+  of an administrator. It enables [rollouts](#rollouts), which the server runs without a signed-in user. Run only one
+  server with this setting per installation: two would start twice as many devices.
+- `OPEN_BALENA_ROLLOUT_BUCKET` Optional private S3 bucket for the state of the rollouts (objects below `rollouts/`),
+  default `OPEN_BALENA_OS_METADATA_BUCKET`. Rollouts are off without a bucket.
+- `OPEN_BALENA_ROLLOUT_INTERVAL_SECONDS` Optional time between two checks of the running rollouts, default `20`.
 - `REACT_APP_OPEN_BALENA_REMOTE_URL` Optional URL of a legacy `open-balena-remote` instance, for example
   `http://remote.openbalena.local:10000`. When this is non-empty, device Connect windows use the legacy iframe flow.
   Leave it empty or unset to use the built-in terminal and streaming SFTP implementation.

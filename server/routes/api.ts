@@ -7,6 +7,7 @@ import deviceTypeMetadataRoutes from './deviceTypeMetadata';
 import fleetImageRoutes from './fleetImage';
 import serviceStatusRoutes from './serviceStatus';
 import ipLocationRoutes from './ipLocation';
+import rolloutRoutes from './rollouts';
 
 export const createApiRouter = (remoteRouter?: Router): Router => {
   const router = Router();
@@ -25,5 +26,6 @@ export const createApiRouter = (remoteRouter?: Router): Router => {
   router.use(fleetImageRoutes);
   router.use(serviceStatusRoutes);
   router.use(ipLocationRoutes);
+  router.use(rolloutRoutes);
   return router;
 };

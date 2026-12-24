@@ -11,6 +11,15 @@ import { listClientSorted, parseClientSort } from '../lib/clientSort';
 import { getMergedList, isMergedList } from '../lib/mergedLists';
 import type { IpLocations } from '../types/ipLocation';
 import type { ServiceStatus } from '../types/serviceStatus';
+import type {
+  FleetRollouts,
+  RolloutAction,
+  RolloutDevice,
+  RolloutDeviceFilter,
+  RolloutPlan,
+  RolloutSettings,
+  RolloutSummary,
+} from '../types/rollout';
 
 export type BalenaOsSyncMode = 'all' | 'latest-and-in-use' | 'newer-and-in-use' | 'in-use' | 'single';
 
@@ -116,6 +125,35 @@ export type OpenBalenaDataProvider = DataProvider & {
   getFleetConfig(params: FleetImageOptions): Promise<Record<string, unknown>>;
   startFleetImage(params: FleetImageOptions): Promise<FleetImageStatus>;
   getFleetImageStatus(params: { id: string; signal?: AbortSignal }): Promise<FleetImageStatus>;
+  /** Staged rollouts of a fleet's releases, run by the UI server (server/rollouts). */
+  getRollouts(params: { fleetId: number; signal?: AbortSignal }): Promise<FleetRollouts>;
+  getRolloutPlan(params: {
+    fleetId: number;
+    releaseId: number;
+    includePinned: boolean;
+    signal?: AbortSignal;
+  }): Promise<RolloutPlan>;
+  getRolloutDevices(params: {
+    fleetId: number;
+    id: string;
+    state?: RolloutDeviceFilter;
+    page: number;
+    perPage: number;
+    signal?: AbortSignal;
+  }): Promise<{ data: RolloutDevice[]; total: number }>;
+  startRollout(params: {
+    fleetId: number;
+    releaseId: number;
+    includePinned: boolean;
+    settings: RolloutSettings;
+  }): Promise<RolloutSummary>;
+  changeRollout(params: {
+    fleetId: number;
+    id: string;
+    action: RolloutAction;
+    settings?: Partial<RolloutSettings>;
+    deviceIds?: number[];
+  }): Promise<RolloutSummary>;
   authorizeResourceActorDeletions(params: {
     records: Array<{
       resource: 'application' | 'device' | 'user';
@@ -302,6 +340,38 @@ export const openBalenaDataProvider = (
     getIpLocations: async ({ addresses }) => {
       const { json } = await httpClient('/ip-locations', { method: 'POST', body: JSON.stringify({ addresses }) });
       return (json as { locations: IpLocations }).locations;
+    },
+    getRollouts: async ({ fleetId, signal }) => {
+      const { json } = await httpClient(`/rollouts?fleetId=${fleetId}`, { signal });
+      return json as FleetRollouts;
+    },
+    getRolloutPlan: async ({ fleetId, releaseId, includePinned, signal }) => {
+      const query = new URLSearchParams({
+        fleetId: String(fleetId),
+        releaseId: String(releaseId),
+        includePinned: String(includePinned),
+      });
+      const { json } = await httpClient(`/rollouts/plan?${query}`, { signal });
+      return json as RolloutPlan;
+    },
+    getRolloutDevices: async ({ fleetId, id, state, page, perPage, signal }) => {
+      const query = new URLSearchParams({
+        fleetId: String(fleetId),
+        id,
+        page: String(page),
+        perPage: String(perPage),
+        ...(state ? { state } : {}),
+      });
+      const { json } = await httpClient(`/rollouts/devices?${query}`, { signal });
+      return json as { data: RolloutDevice[]; total: number };
+    },
+    startRollout: async (params) => {
+      const { json } = await httpClient('/rollouts', { method: 'POST', body: JSON.stringify(params) });
+      return json as RolloutSummary;
+    },
+    changeRollout: async (params) => {
+      const { json } = await httpClient('/rollouts/action', { method: 'POST', body: JSON.stringify(params) });
+      return json as RolloutSummary;
     },
     getFleetOsVersions: async ({ applicationId, signal }) => {
       const { json } = await httpClient(`/fleet-image/os-versions?applicationId=${applicationId}`, { signal });
