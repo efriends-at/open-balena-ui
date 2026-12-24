@@ -105,6 +105,19 @@ export class RolloutManager {
     return { enabled: true, active: active ? summaryOf(active, this.errors.get(fleetId)) : null, history };
   }
 
+  /** The running rollouts of the fleets that `mayAccess` lets through, the latest first. */
+  async listActive(mayAccess: (fleetId: number) => Promise<boolean>): Promise<RolloutSummary[]> {
+    const rollouts = await Promise.all(
+      (await this.store.activeFleetIds()).map(async (fleetId) =>
+        (await mayAccess(fleetId)) ? this.store.active(fleetId) : undefined,
+      ),
+    );
+    return rollouts
+      .filter((rollout): rollout is Rollout => rollout !== undefined && !isOver(rollout))
+      .map((rollout) => summaryOf(rollout, this.errors.get(rollout.fleetId)))
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }
+
   async devices(
     fleetId: number,
     id: string,

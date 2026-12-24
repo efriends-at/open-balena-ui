@@ -1274,6 +1274,11 @@ export const german: Record<string, string> = {
   'Earlier rollouts': 'Frühere Rollouts',
   'Rollouts are not set up on this server. It needs OPEN_BALENA_ROLLOUT_API_KEY, see the README.':
     'Rollouts sind auf diesem Server nicht eingerichtet. Er braucht OPEN_BALENA_ROLLOUT_API_KEY, siehe README.',
+  'Running processes': 'Laufende Vorgänge',
+  'Nothing is running': 'Gerade läuft nichts',
+  'App update': 'App-Update',
+  'OS update': 'OS-Update',
+  'No rollout is running': 'Es läuft kein Rollout',
   'No rollout is running. A rollout updates the devices of this fleet a few at a time.':
     'Es läuft kein Rollout. Ein Rollout aktualisiert die Geräte dieser Fleet in kleinen Gruppen.',
   'When one is done, the next one starts.': 'Ist eines fertig, startet das nächste.',

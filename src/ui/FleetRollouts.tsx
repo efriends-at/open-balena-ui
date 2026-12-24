@@ -39,6 +39,7 @@ import { StatusDot } from './DeviceStatusCounts';
 import { PageLoading, TableStatusRow } from './emptyAwareList';
 import { Panel, PanelColumn } from './Panel';
 import { errorText, RolloutDialog } from './RolloutDialog';
+import { RolloutBar, rolloutGroups, rolloutParts, RolloutStatusChip } from './RolloutStatus';
 import { formatDateTime, formatElapsedDuration } from '../i18n/dateTime';
 import { t } from '../i18n';
 
@@ -90,63 +91,15 @@ export const RolloutButton: React.FC<{ fleetId: number }> = ({ fleetId }) => {
   );
 };
 
-const statusLabels: Record<RolloutStatus, string> = {
-  running: t('Rollout running'),
-  paused: t('Rollout paused'),
-  approval: t('Waiting for approval'),
-  review: t('Done, with failed devices'),
-  finishing: t('Finishing'),
-  finished: t('Finished'),
-  cancelled: t('Cancelled'),
-};
-
-const statusColors: Record<RolloutStatus, React.ComponentProps<typeof Chip>['color']> = {
-  running: 'primary',
-  paused: 'warning',
-  approval: 'warning',
-  review: 'warning',
-  finishing: 'primary',
-  finished: 'success',
-  cancelled: 'default',
-};
-
-const StatusChip: React.FC<{ status: RolloutStatus }> = ({ status }) => (
-  <Chip size='small' label={statusLabels[status]} color={statusColors[status]} />
-);
-
-const groups: Array<{ filter: RolloutDeviceFilter; label: string; color: string }> = [
-  { filter: 'done', label: t('Done'), color: 'success.main' },
-  { filter: 'updating', label: t('In progress'), color: 'info.main' },
-  { filter: 'failed', label: t('With errors'), color: 'error.main' },
-  { filter: 'waiting', label: t('Waiting'), color: 'text.disabled' },
-  { filter: 'offline', label: t('Offline'), color: 'warning.main' },
-  { filter: 'skipped', label: t('Skipped'), color: 'action.disabled' },
-];
-
 const Progress: React.FC<{
   rollout: RolloutSummary;
   filter?: RolloutDeviceFilter;
   onFilter: (filter?: RolloutDeviceFilter) => void;
 }> = ({ rollout: { counts }, filter, onFilter }) => {
-  const parts = groups
-    .map((group) => ({
-      ...group,
-      // the offline ones are waiting too
-      count: group.filter === 'waiting' ? counts.waiting - counts.offline : counts[group.filter],
-    }))
-    .filter(({ count }) => count > 0);
+  const parts = rolloutParts(counts);
   return (
     <>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-        <Box sx={{ flex: 1, display: 'flex', gap: '2px', height: 24, borderRadius: '4px', overflow: 'hidden' }}>
-          {parts.map(({ filter: state, count, color }) => (
-            <Box key={state} sx={{ flex: `${count} 1 0`, minWidth: 4, bgcolor: color }} />
-          ))}
-        </Box>
-        <Typography sx={{ fontWeight: 500 }}>
-          {counts.done} / {counts.total}
-        </Typography>
-      </Box>
+      <RolloutBar counts={counts} height={24} />
       <Box sx={{ display: 'flex', flexWrap: 'wrap', columnGap: 3, rowGap: 1, fontSize: 14 }}>
         {parts.map((group) => (
           <MuiLink
@@ -176,7 +129,7 @@ const reasonLabels: Record<RolloutDeviceReason, string> = {
 };
 
 const groupOf = (device: RolloutDevice) =>
-  groups.find(
+  rolloutGroups.find(
     ({ filter }) => filter === (device.state === 'waiting' && device.online === false ? 'offline' : device.state),
   )!;
 
@@ -389,7 +342,7 @@ const ActiveRollout: React.FC<{ rollout: RolloutSummary }> = ({ rollout }) => {
     <Panel
       icon={<RocketLaunchIcon />}
       title={rollout.version}
-      status={<StatusChip status={status} />}
+      status={<RolloutStatusChip status={status} />}
       actions={
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, py: 0.5 }}>
           {status === 'running' ? (
@@ -523,7 +476,7 @@ const History: React.FC<{ rollouts: RolloutSummary[] }> = ({ rollouts }) => {
                       </MuiLink>
                     </TableCell>
                     <TableCell>
-                      <StatusChip status={rollout.status} />
+                      <RolloutStatusChip status={rollout.status} />
                     </TableCell>
                     <TableCell>
                       {rollout.counts.done} / {rollout.counts.total}

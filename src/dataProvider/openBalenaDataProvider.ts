@@ -12,6 +12,7 @@ import { getMergedList, isMergedList } from '../lib/mergedLists';
 import type { IpLocations } from '../types/ipLocation';
 import type { ServiceStatus } from '../types/serviceStatus';
 import type {
+  ActiveRollouts,
   FleetRollouts,
   RolloutAction,
   RolloutDevice,
@@ -126,6 +127,7 @@ export type OpenBalenaDataProvider = DataProvider & {
   startFleetImage(params: FleetImageOptions): Promise<FleetImageStatus>;
   getFleetImageStatus(params: { id: string; signal?: AbortSignal }): Promise<FleetImageStatus>;
   /** Staged rollouts of a fleet's releases, run by the UI server (server/rollouts). */
+  getActiveRollouts(params?: { signal?: AbortSignal }): Promise<ActiveRollouts>;
   getRollouts(params: { fleetId: number; signal?: AbortSignal }): Promise<FleetRollouts>;
   getRolloutPlan(params: {
     fleetId: number;
@@ -340,6 +342,10 @@ export const openBalenaDataProvider = (
     getIpLocations: async ({ addresses }) => {
       const { json } = await httpClient('/ip-locations', { method: 'POST', body: JSON.stringify({ addresses }) });
       return (json as { locations: IpLocations }).locations;
+    },
+    getActiveRollouts: async ({ signal } = {}) => {
+      const { json } = await httpClient('/rollouts/active', { signal });
+      return json as ActiveRollouts;
     },
     getRollouts: async ({ fleetId, signal }) => {
       const { json } = await httpClient(`/rollouts?fleetId=${fleetId}`, { signal });

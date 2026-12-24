@@ -125,6 +125,25 @@ test('at the end the release is the fleet’s and the devices are not pinned any
   assert.equal((await w.manager.devices(FLEET, history[0].id, { page: 1, perPage: 3 })).data.length, 3);
 });
 
+test('the running rollouts of all fleets, without those the user may not see', async () => {
+  const w = world(2);
+  await w.start();
+  const rollout = await w.active();
+  await w.store.save({ ...rollout, id: 'later', fleetId: 2, createdAt: '2031-01-01T00:00:00Z' });
+  await w.store.save({ ...rollout, id: 'hidden', fleetId: 3 });
+  // its archiving was interrupted
+  await w.store.save({ ...rollout, id: 'over', fleetId: 4, status: 'cancelled' });
+  const active = await w.manager.listActive(async (fleetId) => fleetId !== 3);
+  assert.deepEqual(
+    active.map(({ id, counts }) => [id, counts.total]),
+    [
+      ['later', 2],
+      [rollout.id, 2],
+    ],
+  );
+  assert.equal('devices' in active[0], false);
+});
+
 test('the test devices go first, the others wait for the go-ahead', async () => {
   const w = world(6, { parallel: 10, testDevices: 2 });
   await w.start();

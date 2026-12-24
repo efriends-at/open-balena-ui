@@ -86,6 +86,20 @@ router.get('/rollouts', ...dosProtect, authorize, (req, res, next) => {
   void fleetRoute(({ manager, fleetId }) => manager.list(fleetId))(req, res, next);
 });
 
+router.get('/rollouts/active', ...dosProtect, authorize, async (req, res) => {
+  const service = rolloutService();
+  if (!service) {
+    res.json({ enabled: false, rollouts: [] });
+    return;
+  }
+  try {
+    const user = rolloutApi(req.headers.authorization!);
+    res.json({ enabled: true, rollouts: await service.manager.listActive((id) => user.canChangeFleet(id)) });
+  } catch (error) {
+    res.status(502).json({ message: error instanceof Error ? error.message : 'The rollouts could not be read.' });
+  }
+});
+
 router.get(
   '/rollouts/plan',
   ...dosProtect,

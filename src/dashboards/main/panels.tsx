@@ -2,6 +2,7 @@ import HistoryIcon from '@mui/icons-material/History';
 import DevicesIcon from '@mui/icons-material/Devices';
 import DnsIcon from '@mui/icons-material/Dns';
 import LayersIcon from '@mui/icons-material/Layers';
+import RocketLaunchIcon from '@mui/icons-material/RocketLaunch';
 import WarningAmberIcon from '@mui/icons-material/WarningAmber';
 import { Box, Tooltip, Typography } from '@mui/material';
 
@@ -18,7 +19,7 @@ import {
   type VersionCount,
 } from '../../lib/dashboardDevices';
 import { deviceListPath, deviceListPathForFleet } from '../../lib/deviceListLink';
-import { showPath } from '../../lib/detailPages';
+import { fleetTabs, fleetUrl, showPath } from '../../lib/detailPages';
 import { PAGE_GAP } from '../../ui/layoutSizes';
 import { deviceOnlineStatusField, deviceStateColor, getDeviceOnlineFilterValue } from '../../lib/deviceStatus';
 import { countDeviceStatuses } from '../../lib/deviceStatusCounts';
@@ -30,6 +31,8 @@ import { DetailLabel } from '../../ui/DetailFields';
 import { DeviceStateText } from '../../ui/DeviceStateText';
 import { StatusBar, StatusDot } from '../../ui/DeviceStatusCounts';
 import { Panel } from '../../ui/Panel';
+import { RolloutBar, rolloutParts, RolloutStatusChip } from '../../ui/RolloutStatus';
+import { useActiveRollouts } from '../../ui/useActiveRollouts';
 import { Limited, Loaded, PanelNote, PanelRow } from './parts';
 import {
   useActivity,
@@ -142,6 +145,48 @@ export const FleetStatusPanel: React.FC = () => {
             ))
           ) : (
             <PanelNote>{t('No devices')}</PanelNote>
+          )
+        }
+      </Loaded>
+    </Panel>
+  );
+};
+
+/** The running rollouts of all fleets. Not shown where the server does not do rollouts. */
+export const RolloutsPanel: React.FC = () => {
+  const { data, error } = useActiveRollouts();
+  const { data: fleets } = useFleets();
+  if (data?.enabled === false) return null;
+  return (
+    <Panel title={t('Rollouts')} icon={<RocketLaunchIcon />} disablePadding>
+      <Loaded data={data?.rollouts} error={error}>
+        {(rollouts) =>
+          rollouts.length ? (
+            rollouts.map(({ id, fleetId, version, status, counts, createdAt, error: checkError }) => (
+              <PanelRow key={id}>
+                <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1, mb: 0.75 }}>
+                  <Link to={fleetUrl(fleetId, fleetTabs.rollouts.path)}>
+                    {String(
+                      fleets?.find((fleet) => fleet.id === fleetId)?.['app name'] ?? t('Fleet %{id}', { id: fleetId }),
+                    )}
+                  </Link>
+                  <span>{version}</span>
+                  <RolloutStatusChip status={status} />
+                  <Box sx={{ ml: 'auto', color: 'text.secondary' }}>
+                    <Ago at={createdAt} />
+                  </Box>
+                </Box>
+                <RolloutBar counts={counts} height={12} />
+                <Box sx={{ mt: 0.5, color: 'text.secondary' }}>
+                  {rolloutParts(counts)
+                    .map(({ label, count }) => `${label} ${count}`)
+                    .join(' · ')}
+                </Box>
+                {checkError && <Box sx={{ mt: 0.5, color: 'error.main' }}>{checkError}</Box>}
+              </PanelRow>
+            ))
+          ) : (
+            <PanelNote>{t('No rollout is running')}</PanelNote>
           )
         }
       </Loaded>

@@ -2,7 +2,15 @@ import { Box } from '@mui/material';
 import * as React from 'react';
 import { PAGE_GAP } from '../../ui/layoutSizes';
 import { PanelColumn } from '../../ui/Panel';
-import { ActivityPanel, AttentionPanel, FleetStatusPanel, KeyFigures, ServicesPanel, VersionsPanel } from './panels';
+import {
+  ActivityPanel,
+  AttentionPanel,
+  FleetStatusPanel,
+  KeyFigures,
+  RolloutsPanel,
+  ServicesPanel,
+  VersionsPanel,
+} from './panels';
 
 /** The start page: does everything run, and what needs a look. */
 const Dashboard: React.FC = () => (
@@ -21,6 +29,7 @@ const Dashboard: React.FC = () => (
         <ActivityPanel />
       </PanelColumn>
       <PanelColumn>
+        <RolloutsPanel />
         <FleetStatusPanel />
         <ServicesPanel />
         <VersionsPanel />

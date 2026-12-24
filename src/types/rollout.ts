@@ -103,6 +103,12 @@ export interface FleetRollouts {
   history: RolloutSummary[];
 }
 
+/** The running rollouts of all fleets that the user may change. */
+export interface ActiveRollouts {
+  enabled: boolean;
+  rollouts: RolloutSummary[];
+}
+
 export type RolloutAction = 'pause' | 'continue' | 'cancel' | 'finish' | 'retry' | 'settings';
 export type RolloutDeviceFilter = RolloutDeviceState | 'offline';
 

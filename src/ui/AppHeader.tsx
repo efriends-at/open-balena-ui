@@ -4,6 +4,7 @@ import React from 'react';
 import { Breadcrumbs } from './Breadcrumbs';
 import LanguageMenu from './LanguageMenu';
 import ThemePreferenceToggle from './ThemePreferenceToggle';
+import ProcessMenu from './ProcessMenu';
 import QuietLoadingIndicator from './QuietLoadingIndicator';
 import { APP_BAR_HEIGHT } from './layoutSizes';
 import { contentScrollTop, onContentScroll } from '../lib/contentScroll';
@@ -66,6 +67,7 @@ const AppHeader: React.FC<AppBarProps> = ({ userMenu, ...rest }) => {
           }}
         >
           <QuietLoadingIndicator sx={{ color: 'inherit' }} />
+          <ProcessMenu />
           <LanguageMenu />
           <ThemePreferenceToggle />
           {resolvedUserMenu}

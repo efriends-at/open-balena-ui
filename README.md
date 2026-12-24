@@ -145,6 +145,9 @@ is signed in and after a restart of the server.
   pin at once. The dialog offers to keep the fleet on its current release first. New releases then only reach the
   devices with a rollout.
 
+The **Status** page lists the running rollouts of all fleets that the user may change. The top bar's menu of running
+processes has them on every page, with the devices that update their app or OS; its icon shows how many run.
+
 A fleet has one rollout at a time. The server needs `OPEN_BALENA_ROLLOUT_API_KEY` and a bucket, see
 [Configuration](#configuration). Users need the right to change the fleet.
 
