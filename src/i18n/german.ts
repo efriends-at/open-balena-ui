@@ -999,6 +999,8 @@ export const german: Record<string, string> = {
   '%{label}. Click to change': '%{label}. Zum Ändern klicken',
   'Loading…': 'Wird geladen…',
   'System version information': 'Versionen des Systems',
+  'Hide the menu': 'Menü ausblenden',
+  'Show the menu': 'Menü einblenden',
   'auth mode: %{mode}': 'Auth-Modus: %{mode}',
   'Overridden on %{count} device': 'Auf %{count} Gerät überschrieben',
   'Overridden on %{count} devices': 'Auf %{count} Geräten überschrieben',

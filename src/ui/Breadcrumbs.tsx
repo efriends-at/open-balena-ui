@@ -13,7 +13,7 @@ import { hasRemoteActivity } from '../lib/remoteActivity';
 import { ConfirmationDialog } from './ConfirmationDialog';
 import { DeviceStateText } from './DeviceStateText';
 import { fleetOptionsFilter } from './FleetFilterInput';
-import { MENU_WIDTH, PAGE_GAP } from './layoutSizes';
+import { MENU_BUTTON_SPACE, MENU_WIDTH, PAGE_GAP } from './layoutSizes';
 import { RecordSwitcher } from './RecordSwitcher';
 import { useDeviceByUuid } from './useDeviceByUuid';
 import { t } from '../i18n';
@@ -232,8 +232,15 @@ export const Breadcrumbs: React.FC = () => {
   }, []);
   return (
     <NavigateContext.Provider value={onNavigate}>
-      {/* starts where the content below does, right of the side menu */}
-      <Box sx={{ flex: 1, minWidth: 0, ml: `${MENU_WIDTH + PAGE_GAP}px`, color: 'common.white' }}>
+      {/* right of the menu's button and logo, which stay when the side menu is hidden */}
+      <Box
+        sx={{
+          flex: 1,
+          minWidth: 0,
+          ml: { xs: `${MENU_BUTTON_SPACE}px`, sm: `${MENU_WIDTH + PAGE_GAP}px` },
+          color: 'common.white',
+        }}
+      >
         <PageTrail />
       </Box>
       {waiting !== undefined ? (

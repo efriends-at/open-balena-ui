@@ -205,6 +205,11 @@ const createCustomTheme = (mode: PaletteMode) => {
             color: ${theme.palette.text.primary};
           }
 
+          /* never wider than the window (react-admin: as wide as its content), wide blocks scroll inside */
+          .layout {
+            min-width: 0 !important;
+          }
+
           .RaLayout-appFrame {
             margin-top: ${APP_BAR_HEIGHT}px !important;
             height: calc(100vh - ${APP_BAR_HEIGHT}px);
@@ -223,6 +228,17 @@ const createCustomTheme = (mode: PaletteMode) => {
             overflow-y: auto;
             /* room for the scrollbar is kept, so content does not shift when a page starts to scroll */
             scrollbar-gutter: stable;
+          }
+
+          .menu-hidden ~ #main-content {
+            margin-left: 0;
+          }
+
+          /* on a phone the side menu lies over the page */
+          ${theme.breakpoints.down('sm')} {
+            #main-content {
+              margin-left: 0;
+            }
           }
 
           .RaShow-main,

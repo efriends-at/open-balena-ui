@@ -1,10 +1,13 @@
 /** The side menu: groups of lists, nested as the resources' options say (lib/navigation). */
+import MenuIcon from '@mui/icons-material/Menu';
+import MenuOpenIcon from '@mui/icons-material/MenuOpen';
+import { Backdrop, IconButton, Tooltip, useMediaQuery, type Theme } from '@mui/material';
 import { styled } from '@mui/material/styles';
 import * as React from 'react';
 import { useLocation } from 'react-router-dom';
 import { MenuItemLink, useResourceDefinitions, useSidebarState } from 'react-admin';
 import CustomMenuItem from './CustomMenuItem';
-import { APP_BAR_HEIGHT, MENU_WIDTH } from './layoutSizes';
+import { APP_BAR_HEIGHT, MENU_BUTTON_SPACE, MENU_WIDTH } from './layoutSizes';
 import logo from '../logo.svg';
 import packageMetadata from '../../package.json';
 import environment from '../lib/reactAppEnv';
@@ -35,12 +38,29 @@ const StyledMenu = styled('div')(({ theme }) => {
     'width': MENU_WIDTH,
     'zIndex': 1101,
 
+    // hidden, only the button and the logo stay, on the top bar
+    '&.menu-hidden': {
+      background: 'none',
+      bottom: 'auto',
+
+      [theme.breakpoints.down('sm')]: {
+        'width': MENU_BUTTON_SPACE,
+
+        '& .menu-logo img': { display: 'none' },
+      },
+    },
+
     '& .menu-logo': {
-      display: 'flex',
-      alignItems: 'center',
-      flexShrink: 0,
-      height: APP_BAR_HEIGHT,
-      padding: '0 12px',
+      'display': 'flex',
+      'alignItems': 'center',
+      'flexShrink': 0,
+      'height': APP_BAR_HEIGHT,
+      'gap': 4,
+      'padding': '0 12px 0 8px',
+      'color': '#ffffff',
+
+      // the file has no size of its own, and WebKit (iOS) then draws it wider than the menu
+      '& img': { flex: 1, minWidth: 0, width: '100%', height: 'auto' },
     },
 
     'li, a': {
@@ -109,7 +129,8 @@ const activeEntry = (pathname: string, definitions: Definitions): string | undef
 };
 
 const TreeMenu: React.FC = () => {
-  const [sidebarIsOpen] = useSidebarState();
+  const [sidebarIsOpen, setSidebarIsOpen] = useSidebarState();
+  const isPhone = useMediaQuery<Theme>((theme) => theme.breakpoints.down('sm'));
   const { context: accessContext, error: accessError, isPending: accessPending } = useAdminAccessContext();
   const authMode = accessPending
     ? t('Loading…')
@@ -148,8 +169,7 @@ const TreeMenu: React.FC = () => {
         (options?.isStartPage || options?.isMenuParent || (hasList && !options?.tabOf)) &&
         (!options?.globalAdminOnly || mayUse),
     );
-  // the closed sidebar has no room to indent the icons
-  const indent = (level: number) => ({ pl: sidebarIsOpen ? 2 + 1.5 * level : 2 });
+  const indent = (level: number) => ({ pl: 2 + 1.5 * level });
 
   const entry = (
     { name, icon: Icon, options }: Pick<Definitions[string], 'name' | 'icon' | 'options'>,
@@ -163,6 +183,8 @@ const TreeMenu: React.FC = () => {
       to={to}
       primaryText={t(options?.menuLabel ?? options?.label ?? name)}
       leftIcon={Icon ? <Icon /> : undefined}
+      // hides the menu on a phone only, where it covers the page; react-admin does so on tablets too
+      onClick={() => setSidebarIsOpen(!isPhone)}
       sx={indent(level)}
     />
   );
@@ -178,7 +200,6 @@ const TreeMenu: React.FC = () => {
           name={t(options.label ?? name)}
           icon={Icon ? <Icon /> : <></>}
           isOpen={openGroups.includes(name)}
-          sidebarIsOpen={sidebarIsOpen}
           onToggle={() => toggle(name)}
           sx={indent(level)}
         >
@@ -187,19 +208,35 @@ const TreeMenu: React.FC = () => {
       );
     });
 
-  return (
-    <StyledMenu>
-      <div className='menu-logo'>
-        <img src={logo} alt='Open Balena' />
-      </div>
+  const toggleSidebar = () => setSidebarIsOpen(!sidebarIsOpen);
+  const toggleLabel = sidebarIsOpen ? t('Hide the menu') : t('Show the menu');
 
-      <div className='menu-entries'>{renderEntries(undefined, 0)}</div>
-      <div className='menu-environment' aria-label={t('System version information')}>
-        <div>ob-ui: {environment.REACT_APP_OPEN_BALENA_UI_VERSION ?? packageMetadata.version}</div>
-        <div>ob-api: {environment.REACT_APP_OPEN_BALENA_API_VERSION ?? t('Unavailable')}</div>
-        <div>{t('auth mode: %{mode}', { mode: authMode })}</div>
-      </div>
-    </StyledMenu>
+  return (
+    <>
+      {/* on a phone the menu lies over the page */}
+      <Backdrop open={isPhone && sidebarIsOpen} onClick={toggleSidebar} sx={{ zIndex: 'appBar' }} />
+      <StyledMenu className={sidebarIsOpen ? undefined : 'menu-hidden'}>
+        <div className='menu-logo'>
+          <Tooltip title={toggleLabel} enterDelay={300}>
+            <IconButton color='inherit' onClick={toggleSidebar} aria-label={toggleLabel} aria-expanded={sidebarIsOpen}>
+              {sidebarIsOpen ? <MenuOpenIcon fontSize='inherit' /> : <MenuIcon fontSize='inherit' />}
+            </IconButton>
+          </Tooltip>
+          <img src={logo} alt='Open Balena' />
+        </div>
+
+        {sidebarIsOpen ? (
+          <>
+            <div className='menu-entries'>{renderEntries(undefined, 0)}</div>
+            <div className='menu-environment' aria-label={t('System version information')}>
+              <div>ob-ui: {environment.REACT_APP_OPEN_BALENA_UI_VERSION ?? packageMetadata.version}</div>
+              <div>ob-api: {environment.REACT_APP_OPEN_BALENA_API_VERSION ?? t('Unavailable')}</div>
+              <div>{t('auth mode: %{mode}', { mode: authMode })}</div>
+            </div>
+          </>
+        ) : null}
+      </StyledMenu>
+    </>
   );
 };
 
