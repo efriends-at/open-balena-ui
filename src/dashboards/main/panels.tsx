@@ -32,7 +32,7 @@ import { DetailLabel } from '../../ui/DetailFields';
 import { DeviceStateText } from '../../ui/DeviceStateText';
 import { StatusBar, StatusDot } from '../../ui/DeviceStatusCounts';
 import { Panel } from '../../ui/Panel';
-import { RolloutBar, rolloutParts, RolloutStatusChip } from '../../ui/RolloutStatus';
+import { RolloutBar, rolloutParts, RolloutStatusChip, rolloutTitle } from '../../ui/RolloutStatus';
 import { useActiveRollouts } from '../../ui/useActiveRollouts';
 import { Limited, Loaded, PanelNote, PanelRow } from './parts';
 import {
@@ -170,11 +170,11 @@ export const RolloutsPanel: React.FC = () => {
       <Loaded data={data?.rollouts} error={error}>
         {(rollouts) =>
           rollouts.length ? (
-            rollouts.map(({ id, fleetId, version, status, counts, createdAt, error: checkError }) => (
+            rollouts.map(({ id, fleetId, kind, version, status, counts, createdAt, error: checkError }) => (
               <PanelRow key={id}>
                 <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1, mb: 0.75 }}>
                   <Link to={fleetUrl(fleetId, fleetTabs.rollouts.path)}>{fleetName(fleets, fleetId)}</Link>
-                  <span>{version}</span>
+                  <span>{rolloutTitle({ kind, version })}</span>
                   <RolloutStatusChip status={status} />
                   <Box sx={{ ml: 'auto', color: 'text.secondary' }}>
                     <Ago at={createdAt} />

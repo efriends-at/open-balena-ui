@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { useGetManyAggregate } from 'react-admin';
 import { Box, Tooltip } from '@mui/material';
-import { normalizeVersion } from '../lib/deviceBulkUpdate';
+import { normalizeVersion } from '../lib/balenaVersion';
 import { isSupervisorTargetRunning, relationshipId } from '../lib/deviceServicePresentation';
 import { isDeviceOnline } from '../lib/deviceStatus';
 import { getDeviceOsUpdateProgress } from '../lib/deviceUpdateProgress';

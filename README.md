@@ -119,16 +119,18 @@ one. See [OS_AND_SUPERVISOR_UPDATES.md](OS_AND_SUPERVISOR_UPDATES.md#bulk-update
 
 ### Rollouts
 
-**Roll out a release** (the fleet page's **Actions** menu, and its **Rollouts** tab) updates the devices of a fleet a
-few at a time: when one device is done, the next one starts. The UI server runs the rollout, so it goes on while nobody
+**Start a rollout** (the fleet page's **Actions** menu, and its **Rollouts** tab) updates the app, the Host OS or the
+Supervisor of a fleet's devices a few at a time: when one device is done, the next one starts. The UI server runs the rollout, so it goes on while nobody
 is signed in and after a restart of the server.
 
-| Setting                    | Default | Meaning                                                                    |
-| -------------------------- | ------- | -------------------------------------------------------------------------- |
-| Devices at the same time   | 10      | can be changed while the rollout runs                                      |
-| Test devices first         | 5       | the other devices wait for an approval; 0: no test                         |
-| Pause after failed devices | 3       | no more devices start; **Continue** goes on until as many more have failed |
-| Time limit per device      | 60 min  | a device that takes longer counts as failed                                |
+| Setting                    | App    | Host OS | Supervisor | Meaning                                                                    |
+| -------------------------- | ------ | ------- | ---------- | -------------------------------------------------------------------------- |
+| Devices at the same time   | 10     | 5       | 10         | can be changed while the rollout runs                                      |
+| Test devices first         | 5      | 3       | 3          | the other devices wait for an approval; 0: no test                         |
+| Pause after failed devices | 3      | 2       | 2          | no more devices start; **Continue** goes on until as many more have failed |
+| Time limit per device      | 60 min | 120 min | 26 h       | a device that takes longer counts as failed                                |
+
+For the app:
 
 - A device gets the release by a pin. It is done once it has run the release for five minutes and was online all the
   time. A device also counts as failed when it reports an aborted or rejected update for ten minutes.
@@ -144,6 +146,21 @@ is signed in and after a restart of the server.
 - A fleet that follows its latest release cannot be updated in steps: every new release goes to all devices without a
   pin at once. The dialog offers to keep the fleet on its current release first. New releases then only reach the
   devices with a rollout.
+
+For the Host OS and the Supervisor:
+
+- You choose a version, not a release. Each device gets the release for its device type, with the latest `+revN` revision.
+  Devices whose type has no release of the version are left out. Host OS versions must be
+  [synchronized](OS_AND_SUPERVISOR_UPDATES.md) first; a missing Supervisor release is imported at the start.
+- Devices that run the version or a newer one are done from the start. There are no downgrades.
+- The rollout sets the device's target. A device is done once it has reported the version, or a newer one, for 15 minutes
+  and was online all the time. A Host OS update also counts as failed when the device reports that for ten minutes; for the
+  Supervisor there is only the time limit.
+- The test devices are of different device types, as far as their number allows.
+- A fleet has no Host OS or Supervisor of its own, so the end of the rollout changes nothing for new devices. **Finish**
+  sends the version to all devices that are not done yet at once, **Cancel rollout** only leaves the targets it has set.
+- A device that somebody gives another target during the rollout is skipped.
+- Fleets that follow their latest release can be updated too: that is only about the app.
 
 The **Status** page lists the running rollouts of all fleets that the user may change. The top bar's menu of running
 processes has them on every page, with the devices that update their app or OS; its icon shows how many run.

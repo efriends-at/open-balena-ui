@@ -20,9 +20,17 @@ import { latestRunnableRelease, pinFleetData } from '../lib/fleetTarget';
 import { fleetPinField } from '../lib/targetRelease';
 import { refId } from '../lib/varOverrides';
 import type { ResourceRecord } from '../types/resource';
-import { defaultRolloutSettings, type RolloutBlocker, type RolloutSettings } from '../types/rollout';
+import {
+  rolloutDefaults,
+  type RolloutBlocker,
+  type RolloutKind,
+  type RolloutRequest,
+  type RolloutSettings,
+} from '../types/rollout';
 import { Dialog, DialogTitle } from './AppDialog';
+import { ChoiceButtons } from './ChoiceButtons';
 import { loadReleases } from './fieldChoices';
+import { rolloutKindLabels } from './RolloutStatus';
 import { getSemver } from './SemVerChip';
 import { t, tn } from '../i18n';
 
@@ -51,7 +59,29 @@ const blockerTexts: Record<Exclude<RolloutBlocker, 'follows-latest'>, string> = 
   'no-devices': t('There are no devices to update.'),
 };
 
-/** Start of a staged rollout: which release, how many devices at a time. */
+const descriptions: Record<RolloutKind, string> = {
+  app: t(
+    'Updates the devices of the fleet a few at a time. When all are done, the release becomes the release of the fleet, also for new devices.',
+  ),
+  os: t(
+    'Updates balenaOS on the devices of the fleet a few at a time. Each device downloads the new version and reboots. There is no way back to an older version.',
+  ),
+  supervisor: t(
+    'Updates the Supervisor on the devices of the fleet a few at a time. The devices look for it once a day, so each one can take a day.',
+  ),
+};
+
+const kindChoices = (Object.keys(descriptions) as RolloutKind[]).map((value) => ({
+  value,
+  label: rolloutKindLabels[value],
+}));
+
+type SettingInputs = Record<keyof RolloutSettings, string>;
+
+const inputsOf = (kind: RolloutKind) =>
+  Object.fromEntries(settingFields.map(({ name }) => [name, String(rolloutDefaults[kind][name])])) as SettingInputs;
+
+/** Start of a staged rollout: what, and how many devices at a time. */
 export const RolloutDialog: React.FC<{ fleetId: number; onClose: () => void; onStarted: () => void }> = ({
   fleetId,
   onClose,
@@ -62,15 +92,11 @@ export const RolloutDialog: React.FC<{ fleetId: number; onClose: () => void; onS
   const notify = useNotify();
   const refresh = useRefresh();
   const { data: fleet } = useGetOne<ResourceRecord>('application', { id: fleetId });
+  const [kind, setKind] = React.useState<RolloutKind>('app');
   const [chosen, setChosen] = React.useState<number>();
+  const [chosenVersion, setChosenVersion] = React.useState<string>();
   const [includePinned, setIncludePinned] = React.useState(false);
-  const [inputs, setInputs] = React.useState(
-    () =>
-      Object.fromEntries(settingFields.map(({ name }) => [name, String(defaultRolloutSettings[name])])) as Record<
-        keyof RolloutSettings,
-        string
-      >,
-  );
+  const [inputs, setInputs] = React.useState(() => inputsOf('app'));
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string>();
 
@@ -78,12 +104,26 @@ export const RolloutDialog: React.FC<{ fleetId: number; onClose: () => void; onS
     queryKey: ['rollout releases', fleetId],
     queryFn: async () =>
       (await loadReleases(dataProvider, fleetId)).filter((release) => latestRunnableRelease([release])),
+    enabled: kind === 'app',
   });
   const releaseId = chosen ?? (releases.data?.[0] ? Number(releases.data[0].id) : undefined);
+  const versions = useQuery({
+    queryKey: ['rollout versions', fleetId, kind],
+    queryFn: ({ signal }) =>
+      kind === 'app' ? Promise.resolve([]) : dataProvider.getRolloutVersions({ fleetId, kind, signal }),
+    enabled: kind !== 'app',
+  });
+  const version = versions.data?.find((option) => option.version === chosenVersion) ?? versions.data?.[0];
+  const choices = kind === 'app' ? releases : versions;
+
+  const request = ((): RolloutRequest | undefined => {
+    if (kind === 'app') return releaseId === undefined ? undefined : { kind, releaseId, includePinned };
+    return version && { kind, version: version.version };
+  })();
   const plan = useQuery({
-    queryKey: ['rollout plan', fleetId, releaseId, includePinned],
-    queryFn: ({ signal }) => dataProvider.getRolloutPlan({ fleetId, releaseId: releaseId!, includePinned, signal }),
-    enabled: releaseId !== undefined,
+    queryKey: ['rollout plan', fleetId, request],
+    queryFn: ({ signal }) => dataProvider.getRolloutPlan({ fleetId, request: request!, signal }),
+    enabled: request !== undefined,
     // devices come and go: never an old preview
     gcTime: 0,
   });
@@ -94,6 +134,13 @@ export const RolloutDialog: React.FC<{ fleetId: number; onClose: () => void; onS
   });
   const currentId = refId(fleet?.[fleetPinField]);
   const current = releases.data?.find((release) => Number(release.id) === currentId);
+
+  const changeKind = (next: RolloutKind) => {
+    setKind(next);
+    setChosenVersion(undefined);
+    setInputs(inputsOf(next));
+    setError(undefined);
+  };
 
   const run = async (action: () => Promise<void>) => {
     setBusy(true);
@@ -117,9 +164,9 @@ export const RolloutDialog: React.FC<{ fleetId: number; onClose: () => void; onS
   const start = () =>
     run(async () => {
       const values = Object.fromEntries(settingFields.map(({ name }) => [name, Number(inputs[name])]));
-      const settings = { ...defaultRolloutSettings, ...values };
+      const settings = { ...rolloutDefaults[kind], ...values };
       settings.stableMinutes = Math.min(settings.stableMinutes, settings.timeLimitMinutes - 1);
-      await dataProvider.startRollout({ fleetId, releaseId: releaseId!, includePinned, settings });
+      await dataProvider.startRollout({ fleetId, request: request!, settings });
       await queryClient.invalidateQueries({ queryKey: ['rollouts', fleetId] });
       notify(t('The rollout has started.'), { type: 'success' });
       onStarted();
@@ -128,18 +175,43 @@ export const RolloutDialog: React.FC<{ fleetId: number; onClose: () => void; onS
   const blocker = plan.data?.blocker;
   return (
     <Dialog open onClose={busy ? undefined : onClose} maxWidth='sm' fullWidth>
-      <DialogTitle>{t('Roll out a release')}</DialogTitle>
+      <DialogTitle>{t('Start a rollout')}</DialogTitle>
       <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: '8px !important' }}>
+        <ChoiceButtons
+          label={t('What is updated')}
+          choices={kindChoices}
+          value={kind}
+          onChange={(next) => !busy && changeKind(next)}
+        />
         <Typography variant='body2' color='text.secondary'>
-          {t(
-            'Updates the devices of the fleet a few at a time. When all are done, the release becomes the release of the fleet, also for new devices.',
-          )}
+          {descriptions[kind]}
         </Typography>
-        {releases.isPending ? <CircularProgress size={24} /> : null}
-        {releases.data?.length === 0 ? (
+        {choices.isPending ? <CircularProgress size={24} /> : null}
+        {kind !== 'app' && versions.data?.length === 0 ? (
+          <Alert severity='info'>{t('There is nothing newer to choose.')}</Alert>
+        ) : null}
+        {kind !== 'app' && version ? (
+          <TextField
+            select
+            label={t('Version')}
+            value={version.version}
+            onChange={(event) => setChosenVersion(event.target.value)}
+            disabled={busy}
+          >
+            {versions.data!.map((option) => (
+              <MenuItem key={option.version} value={option.version}>
+                {option.version}
+              </MenuItem>
+            ))}
+          </TextField>
+        ) : null}
+        {kind !== 'app' && version?.knownIssues ? (
+          <Alert severity='warning'>{t('Known issues: %{issues}', { issues: version.knownIssues.join(' ') })}</Alert>
+        ) : null}
+        {kind === 'app' && releases.data?.length === 0 ? (
           <Alert severity='info'>{t('This fleet has no release that can be rolled out.')}</Alert>
         ) : null}
-        {releases.data?.length ? (
+        {kind === 'app' && releases.data?.length ? (
           <TextField
             select
             label={t('Release')}
@@ -170,16 +242,18 @@ export const RolloutDialog: React.FC<{ fleetId: number; onClose: () => void; onS
             />
           ))}
         </Box>
-        <FormControlLabel
-          control={
-            <Checkbox
-              checked={includePinned}
-              onChange={(event) => setIncludePinned(event.target.checked)}
-              disabled={busy}
-            />
-          }
-          label={t('Also devices that are pinned to a release by hand')}
-        />
+        {kind === 'app' ? (
+          <FormControlLabel
+            control={
+              <Checkbox
+                checked={includePinned}
+                onChange={(event) => setIncludePinned(event.target.checked)}
+                disabled={busy}
+              />
+            }
+            label={t('Also devices that are pinned to a release by hand')}
+          />
+        ) : null}
         {blocker === 'follows-latest' ? (
           <Alert
             severity='warning'
@@ -204,13 +278,16 @@ export const RolloutDialog: React.FC<{ fleetId: number; onClose: () => void; onS
               plan.data.offline ? t('%{count} of them offline now', { count: plan.data.offline }) : '',
               plan.data.already ? t('%{count} already done', { count: plan.data.already }) : '',
               plan.data.pinned ? t('%{count} pinned by hand, left out', { count: plan.data.pinned }) : '',
+              plan.data.unavailable
+                ? t('%{count} left out: not available for their device type', { count: plan.data.unavailable })
+                : '',
             ]
               .filter(Boolean)
               .join(' · ')}
           </Typography>
         ) : null}
-        {error || plan.error || releases.error ? (
-          <Alert severity='error'>{error ?? errorText(plan.error ?? releases.error)}</Alert>
+        {error || plan.error || choices.error ? (
+          <Alert severity='error'>{error ?? errorText(plan.error ?? choices.error)}</Alert>
         ) : null}
       </DialogContent>
       <DialogActions>

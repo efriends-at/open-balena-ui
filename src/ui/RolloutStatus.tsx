@@ -1,9 +1,19 @@
 import { Box, Chip, Typography } from '@mui/material';
 import * as React from 'react';
-import type { RolloutCounts, RolloutDeviceFilter, RolloutStatus } from '../types/rollout';
+import type { RolloutCounts, RolloutDeviceFilter, RolloutKind, RolloutStatus, RolloutSummary } from '../types/rollout';
 import { t } from '../i18n';
 
 /** Status and progress of a rollout, for the fleet's tab and the status page. */
+
+export const rolloutKindLabels: Record<RolloutKind, string> = {
+  app: t('App'),
+  os: t('Host OS'),
+  supervisor: t('Supervisor'),
+};
+
+/** What is rolled out: "1.4.0" of the app, "Host OS 9.4.3". */
+export const rolloutTitle = ({ kind = 'app', version }: Pick<RolloutSummary, 'kind' | 'version'>): string =>
+  kind === 'app' ? version : `${rolloutKindLabels[kind]} ${version}`;
 
 const statusLabels: Record<RolloutStatus, string> = {
   running: t('Rollout running'),

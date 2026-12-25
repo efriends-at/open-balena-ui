@@ -1229,7 +1229,8 @@ export const german: Record<string, string> = {
   'Rollouts': 'Rollouts',
   'Rollouts are not set up on this server.': 'Rollouts sind auf diesem Server nicht eingerichtet.',
   'A rollout is already running in this fleet.': 'In dieser Fleet läuft schon ein Rollout.',
-  'Roll out a release': 'Release ausrollen',
+  'Start a rollout': 'Rollout starten',
+  'What is updated': 'Was aktualisiert wird',
   'Rollout running': 'Läuft',
   'Rollout paused': 'Pausiert',
   'Waiting for approval': 'Wartet auf Freigabe',
@@ -1243,9 +1244,9 @@ export const german: Record<string, string> = {
   'Skipped': 'Übersprungen',
   'Not done within the time limit': 'Im Zeitlimit nicht fertig geworden',
   'The device reports a failed update': 'Das Gerät meldet ein fehlgeschlagenes Update',
-  'Was pinned to another release meanwhile': 'Wurde inzwischen auf einen anderen Release gepinnt',
+  'Was set to another release meanwhile': 'Wurde inzwischen auf einen anderen Release gesetzt',
   'Not in the fleet any more': 'Nicht mehr in der Fleet',
-  'Runs the release, is being watched': 'Release läuft, wird noch beobachtet',
+  'Update done, is being watched': 'Update fertig, wird noch beobachtet',
   'Since': 'Seit',
   'Try again': 'Nochmal',
   'Devices at the same time': 'Geräte gleichzeitig',
@@ -1272,8 +1273,8 @@ export const german: Record<string, string> = {
     'Es starten keine weiteren Geräte. Geräte, die den neuen Release schon haben oder gerade bekommen, behalten ihn.',
   'Finish this rollout?': 'Diesen Rollout abschließen?',
   '%{version} becomes the release of the fleet.': '%{version} wird der Release der Fleet.',
-  '%{count} devices are not done yet: they then all get it at once, as soon as they are online, without any limit.':
-    '%{count} Geräte sind noch nicht fertig: Sie bekommen ihn dann alle gleichzeitig, sobald sie online sind, ohne Begrenzung.',
+  '%{count} devices are not done yet: they then all get %{version} at once, as soon as they are online, without any limit.':
+    '%{count} Geräte sind noch nicht fertig: Sie bekommen %{version} dann alle gleichzeitig, sobald sie online sind, ohne Begrenzung.',
   'Started by': 'Gestartet von',
   'Started': 'Gestartet',
   'Ended': 'Beendet',
@@ -1300,6 +1301,10 @@ export const german: Record<string, string> = {
   'The rollout has started.': 'Der Rollout ist gestartet.',
   'Updates the devices of the fleet a few at a time. When all are done, the release becomes the release of the fleet, also for new devices.':
     'Aktualisiert die Geräte der Fleet in kleinen Gruppen. Sind alle fertig, wird der Release zum Release der Fleet, auch für neue Geräte.',
+  'Updates balenaOS on the devices of the fleet a few at a time. Each device downloads the new version and reboots. There is no way back to an older version.':
+    'Aktualisiert balenaOS auf den Geräten der Fleet in kleinen Gruppen. Jedes Gerät lädt die neue Version und startet neu. Ein Zurück auf eine ältere Version gibt es nicht.',
+  'Updates the Supervisor on the devices of the fleet a few at a time. The devices look for it once a day, so each one can take a day.':
+    'Aktualisiert den Supervisor auf den Geräten der Fleet in kleinen Gruppen. Die Geräte suchen einmal am Tag danach, deshalb kann es pro Gerät einen Tag dauern.',
   'This fleet has no release that can be rolled out.': 'Diese Fleet hat keinen Release, der ausgerollt werden kann.',
   ' (current release of the fleet)': ' (aktueller Release der Fleet)',
   'Also devices that are pinned to a release by hand': 'Auch Geräte, die von Hand auf einen Release gepinnt sind',
@@ -1310,4 +1315,5 @@ export const german: Record<string, string> = {
   '%{count} of them offline now': '%{count} davon gerade offline',
   '%{count} already done': '%{count} schon fertig',
   '%{count} pinned by hand, left out': '%{count} von Hand gepinnt, ausgelassen',
+  '%{count} left out: not available for their device type': '%{count} ausgelassen: für ihren Gerätetyp nicht verfügbar',
 };

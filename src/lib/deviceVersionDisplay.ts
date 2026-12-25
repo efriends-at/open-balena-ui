@@ -1,4 +1,4 @@
-import { compareVersions } from './deviceBulkUpdate';
+import { compareVersions } from './balenaVersion';
 import { t } from '../i18n';
 
 // How a device's OS / Supervisor version is shown. A device that never reported a version (both

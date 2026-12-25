@@ -1,4 +1,5 @@
-import { normalizeVersion, relationId } from './deviceBulkUpdate';
+import { normalizeVersion } from './balenaVersion';
+import { relationId } from './deviceBulkUpdate';
 import { t } from '../i18n';
 
 // A device's Host OS and Supervisor version: the device reports it as text ("balenaOS 6.10.24+rev2",

@@ -18,8 +18,11 @@ import type {
   RolloutDevice,
   RolloutDeviceFilter,
   RolloutPlan,
+  RolloutRequest,
   RolloutSettings,
   RolloutSummary,
+  RolloutVersion,
+  VersionRolloutKind,
 } from '../types/rollout';
 
 export type BalenaOsSyncMode = 'all' | 'latest-and-in-use' | 'newer-and-in-use' | 'in-use' | 'single';
@@ -126,15 +129,15 @@ export type OpenBalenaDataProvider = DataProvider & {
   getFleetConfig(params: FleetImageOptions): Promise<Record<string, unknown>>;
   startFleetImage(params: FleetImageOptions): Promise<FleetImageStatus>;
   getFleetImageStatus(params: { id: string; signal?: AbortSignal }): Promise<FleetImageStatus>;
-  /** Staged rollouts of a fleet's releases, run by the UI server (server/rollouts). */
+  /** Staged rollouts to the devices of a fleet, run by the UI server (server/rollouts). */
   getActiveRollouts(params?: { signal?: AbortSignal }): Promise<ActiveRollouts>;
   getRollouts(params: { fleetId: number; signal?: AbortSignal }): Promise<FleetRollouts>;
-  getRolloutPlan(params: {
+  getRolloutVersions(params: {
     fleetId: number;
-    releaseId: number;
-    includePinned: boolean;
+    kind: VersionRolloutKind;
     signal?: AbortSignal;
-  }): Promise<RolloutPlan>;
+  }): Promise<RolloutVersion[]>;
+  getRolloutPlan(params: { fleetId: number; request: RolloutRequest; signal?: AbortSignal }): Promise<RolloutPlan>;
   getRolloutDevices(params: {
     fleetId: number;
     id: string;
@@ -145,8 +148,7 @@ export type OpenBalenaDataProvider = DataProvider & {
   }): Promise<{ data: RolloutDevice[]; total: number }>;
   startRollout(params: {
     fleetId: number;
-    releaseId: number;
-    includePinned: boolean;
+    request: RolloutRequest;
     settings: RolloutSettings;
   }): Promise<RolloutSummary>;
   changeRollout(params: {
@@ -351,12 +353,14 @@ export const openBalenaDataProvider = (
       const { json } = await httpClient(`/rollouts?fleetId=${fleetId}`, { signal });
       return json as FleetRollouts;
     },
-    getRolloutPlan: async ({ fleetId, releaseId, includePinned, signal }) => {
-      const query = new URLSearchParams({
-        fleetId: String(fleetId),
-        releaseId: String(releaseId),
-        includePinned: String(includePinned),
-      });
+    getRolloutVersions: async ({ fleetId, kind, signal }) => {
+      const { json } = await httpClient(`/rollouts/versions?fleetId=${fleetId}&kind=${kind}`, { signal });
+      return json as RolloutVersion[];
+    },
+    getRolloutPlan: async ({ fleetId, request, signal }) => {
+      const query = new URLSearchParams(
+        Object.entries({ fleetId, ...request }).map(([name, value]) => [name, String(value)]),
+      );
       const { json } = await httpClient(`/rollouts/plan?${query}`, { signal });
       return json as RolloutPlan;
     },
@@ -371,8 +375,11 @@ export const openBalenaDataProvider = (
       const { json } = await httpClient(`/rollouts/devices?${query}`, { signal });
       return json as { data: RolloutDevice[]; total: number };
     },
-    startRollout: async (params) => {
-      const { json } = await httpClient('/rollouts', { method: 'POST', body: JSON.stringify(params) });
+    startRollout: async ({ fleetId, request, settings }) => {
+      const { json } = await httpClient('/rollouts', {
+        method: 'POST',
+        body: JSON.stringify({ fleetId, ...request, settings }),
+      });
       return json as RolloutSummary;
     },
     changeRollout: async (params) => {

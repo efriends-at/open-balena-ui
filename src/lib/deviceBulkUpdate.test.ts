@@ -1,13 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {
-  commonRelation,
-  compareVersions,
-  lowestVersion,
-  normalizeVersion,
-  planVersionTarget,
-  relationId,
-} from './deviceBulkUpdate';
+import { commonRelation, planVersionTarget, relationId } from './deviceBulkUpdate';
+import { baseVersion, compareVersions, lowestVersion, normalizeVersion } from './balenaVersion';
 
 test('relation ids', () => {
   assert.equal(relationId(5), 5);
@@ -44,4 +38,9 @@ test('version targets skip devices on the same or a newer version', () => {
     plan.skip.map(({ name, reason }) => `${name}: ${reason}`),
     ['same: already runs 9.1.0', 'newer: runs newer 9.3.3'],
   );
+});
+
+test('the version without its revision is the same for all device types', () => {
+  assert.equal(baseVersion('balenaOS 9.4.3+rev1'), '9.4.3');
+  assert.equal(baseVersion('9.4.3'), '9.4.3');
 });

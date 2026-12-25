@@ -389,6 +389,12 @@ devices receive the same release ID.
 Devices apply the targets on their own, as described above. Use the **Update pending** filter of the device list to
 follow which devices have not reported their target yet.
 
+## Staged rollouts
+
+A rollout updates the Host OS or the Supervisor of a fleet a few devices at a time, with test devices, a time limit and a
+pause after failures. See [Rollouts](README.md#rollouts). The targets are written with the rollout service's API key; the
+release lookup and the import of a missing Supervisor release use the token of the user who starts the rollout.
+
 ## Permissions and security
 
 - Host OS catalog synchronization requires an Open Balena Admin global administrator.

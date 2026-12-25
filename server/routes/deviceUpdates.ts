@@ -6,7 +6,7 @@ import versions from '../../src/versions';
 import { BalenaOsSyncManager, BalenaOsSyncValidationError } from '../balenaOsSync';
 import { withPermissionHint } from '../../src/lib/httpErrorMessage';
 
-interface UpdateOption {
+export interface UpdateOption {
   id: number | string;
   version: string;
   knownIssues?: string[];
@@ -394,6 +394,24 @@ const resolveDeviceType = async (
   if (typeof cpuArchitectureSlug !== 'string' || cpuArchitectureSlug.length === 0)
     return { missing: 'The device CPU architecture does not exist.' };
   return { slug, cpuArchitectureId, cpuArchitectureSlug };
+};
+
+/** All releases of balenaOS or the Supervisor for a device type, the newest first. */
+export const deviceTypeReleases = async (
+  authorization: string,
+  kind: 'os' | 'supervisor',
+  deviceTypeId: number,
+): Promise<UpdateOption[]> => {
+  const version = odataVersion();
+  const deviceType = await resolveDeviceType(authorization, version, deviceTypeId);
+  if ('missing' in deviceType) throw new Error(deviceType.missing);
+  const { slug, cpuArchitectureId, cpuArchitectureSlug } = deviceType;
+  const from = '0.0.0';
+  const releases =
+    kind === 'os'
+      ? await getOperatingSystemReleases(authorization, version, deviceTypeId, slug, from)
+      : await getSupervisorReleases(authorization, version, deviceTypeId, cpuArchitectureId, cpuArchitectureSlug, from);
+  return newerOptions(releases, from);
 };
 
 router.get('/device-update-options', ...dosProtect, authorize, async (req, res) => {

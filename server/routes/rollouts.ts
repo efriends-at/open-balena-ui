@@ -5,8 +5,9 @@ import authorize, { type AuthorizedLocals } from '../middleware/authorize';
 import dosProtect from '../middleware/dosProtect';
 import { rolloutService } from '../rollouts';
 import { rolloutApi } from '../rollouts/api';
-import { RolloutError, validSettings, type RolloutManager } from '../rollouts/manager';
-import type { RolloutAction, RolloutDeviceFilter } from '../../src/types/rollout';
+import { RolloutError, validSettings, type RolloutManager, type RolloutTargetChoice } from '../rollouts/manager';
+import { importMissing, releasesOfVersion, releaseSource, versionsFor } from '../rollouts/versions';
+import type { RolloutAction, RolloutDeviceFilter, VersionRolloutKind } from '../../src/types/rollout';
 import { databaseReader } from './adminDatabase';
 
 const router = Router();
@@ -42,12 +43,39 @@ const usernameOf = async (authorization: string, auth: JWTPayload): Promise<stri
   return username ?? `user ${userId}`;
 };
 
+const versionKind = (value: unknown): VersionRolloutKind => {
+  if (value !== 'os' && value !== 'supervisor') throw new RolloutError('kind must be app, os or supervisor.');
+  return value;
+};
+
+/** What the request wants to roll out, with the releases that this openBalena has for it. */
+const choiceOf = async (
+  manager: RolloutManager,
+  authorization: string,
+  fleetId: number,
+  { kind = 'app', releaseId, includePinned, version }: Record<string, unknown>,
+): Promise<RolloutTargetChoice> => {
+  if (kind === 'app') {
+    return {
+      kind,
+      releaseId: positiveId(releaseId, 'releaseId'),
+      includePinned: includePinned === true || includePinned === 'true',
+    };
+  }
+  const chosen = versionKind(kind);
+  if (typeof version !== 'string' || !version) throw new RolloutError('A version is required.');
+  const devices = await manager.fleetDevices(fleetId);
+  const releases = await releasesOfVersion(releaseSource(authorization), chosen, devices, version);
+  return { kind: chosen, version, releases };
+};
+
 /** A route about one fleet: checks the access and answers errors. */
 const fleetRoute =
   (
     handle: (request: {
       manager: RolloutManager;
       fleetId: number;
+      authorization: string;
       username: () => Promise<string>;
       input: Record<string, unknown>;
     }) => Promise<unknown>,
@@ -67,6 +95,7 @@ const fleetRoute =
         await handle({
           manager: service.manager,
           fleetId,
+          authorization,
           input,
           username: () => usernameOf(authorization, (res.locals as AuthorizedLocals).auth),
         }),
@@ -104,8 +133,18 @@ router.get(
   '/rollouts/plan',
   ...dosProtect,
   authorize,
-  fleetRoute(({ manager, fleetId, input }) =>
-    manager.plan(fleetId, positiveId(input.releaseId, 'releaseId'), input.includePinned === 'true'),
+  fleetRoute(async ({ manager, fleetId, authorization, input }) =>
+    manager.plan(fleetId, await choiceOf(manager, authorization, fleetId, input)),
+  ),
+);
+
+/** The versions of balenaOS or the Supervisor to choose from. */
+router.get(
+  '/rollouts/versions',
+  ...dosProtect,
+  authorize,
+  fleetRoute(async ({ manager, fleetId, authorization, input }) =>
+    versionsFor(releaseSource(authorization), versionKind(input.kind), await manager.fleetDevices(fleetId)),
   ),
 );
 
@@ -128,15 +167,16 @@ router.post(
   '/rollouts',
   ...dosProtect,
   authorize,
-  fleetRoute(async ({ manager, fleetId, username, input }) =>
-    manager.start({
-      fleetId,
-      releaseId: positiveId(input.releaseId, 'releaseId'),
-      includePinned: input.includePinned === true,
-      settings: validSettings(input.settings),
-      createdBy: await username(),
-    }),
-  ),
+  fleetRoute(async ({ manager, fleetId, authorization, username, input }) => {
+    const settings = validSettings(input.settings);
+    let choice = await choiceOf(manager, authorization, fleetId, input);
+    if (choice.kind === 'supervisor') {
+      // nothing is imported for a rollout that cannot start
+      const { blocker } = await manager.plan(fleetId, choice);
+      if (!blocker) choice = { ...choice, releases: await importMissing(authorization, choice.releases) };
+    }
+    return manager.start({ fleetId, choice, settings, createdBy: await username() });
+  }),
 );
 
 router.post(

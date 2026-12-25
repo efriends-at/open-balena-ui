@@ -1175,6 +1175,33 @@ export class BalenaOsSyncManager {
     if (!device) throw new BalenaOsSyncValidationError('The device does not exist or is not accessible.');
     const deviceTypeId = relationId(device.is_of__device_type);
     if (!deviceTypeId) throw new Error('The device has no device type.');
+    const releaseId = await this.importSupervisorRelease(authorization, deviceTypeId, requestedVersion);
+    if (allowDowngrade) {
+      // the API refuses a target below the reported version; without one there is nothing to compare
+      // (the device reports its version again on its next state report)
+      await this.requestJson(
+        `${this.dependencies.apiUrl()}/${this.dependencies.apiVersion()}/device(${deviceId})`,
+        authorization,
+        { method: 'PATCH', body: JSON.stringify({ supervisor_version: null }) },
+      );
+    }
+    await this.requestJson(
+      `${this.dependencies.apiUrl()}/${this.dependencies.apiVersion()}/device(${deviceId})`,
+      authorization,
+      {
+        method: 'PATCH',
+        body: JSON.stringify({ should_be_managed_by__release: releaseId }),
+      },
+    );
+    return { releaseId, version: requestedVersion };
+  }
+
+  /** Makes sure that openBalena has the Supervisor release for a device type; its ID. */
+  public async importSupervisorRelease(
+    authorization: string,
+    deviceTypeId: number,
+    requestedVersion: string,
+  ): Promise<number> {
     const organizationId = await this.getBalenaOsOrganizationId(authorization);
     if (!organizationId) {
       throw new Error(
@@ -1202,24 +1229,7 @@ export class BalenaOsSyncManager {
     );
     const releaseId = [...releases.entries()].find(([key]) => key.endsWith(`:${requestedVersion}`))?.[1];
     if (!releaseId) throw new Error(`Supervisor release ${requestedVersion} was not synchronized.`);
-    if (allowDowngrade) {
-      // the API refuses a target below the reported version; without one there is nothing to compare
-      // (the device reports its version again on its next state report)
-      await this.requestJson(
-        `${this.dependencies.apiUrl()}/${this.dependencies.apiVersion()}/device(${deviceId})`,
-        authorization,
-        { method: 'PATCH', body: JSON.stringify({ supervisor_version: null }) },
-      );
-    }
-    await this.requestJson(
-      `${this.dependencies.apiUrl()}/${this.dependencies.apiVersion()}/device(${deviceId})`,
-      authorization,
-      {
-        method: 'PATCH',
-        body: JSON.stringify({ should_be_managed_by__release: releaseId }),
-      },
-    );
-    return { releaseId, version: requestedVersion };
+    return releaseId;
   }
 
   private async run(

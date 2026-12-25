@@ -1,15 +1,26 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { defaultRolloutSettings, type Rollout, type RolloutSettings } from '../../src/types/rollout';
+import {
+  defaultRolloutSettings,
+  type Rollout,
+  type RolloutSettings,
+  type VersionRolloutKind,
+} from '../../src/types/rollout';
 import type { DeviceState, RolloutApi } from './api';
 import { RolloutManager, validSettings } from './manager';
 import { RolloutStore, type DocumentStore } from './store';
+import type { VersionReleases } from './versions';
 
 const FLEET = 1;
 const OLD = 10;
 const NEW = 11;
 const HAND = 12;
 const MINUTE = 60_000;
+/** balenaOS 9.4.3 for the device types 1 and 2 */
+const RELEASES: VersionReleases = new Map([
+  [1, { releaseId: NEW, version: '9.4.3+rev1' }],
+  [2, { releaseId: HAND, version: '9.4.3' }],
+]);
 
 const memory = (): DocumentStore & { documents: Map<string, string> } => {
   const documents = new Map<string, string>();
@@ -35,6 +46,9 @@ const world = (count: number, settings: Partial<RolloutSettings> = {}) => {
       pin: null,
       runningReleaseId: OLD,
       updateFailed: false,
+      deviceTypeId: 1,
+      os: { version: 'balenaOS 6.7.7', target: OLD, updateFailed: false },
+      supervisor: { version: '20.1.2', target: OLD, updateFailed: false },
     });
   }
   let time = Date.parse('2030-01-01T00:00:00Z');
@@ -43,12 +57,15 @@ const world = (count: number, settings: Partial<RolloutSettings> = {}) => {
   const api: RolloutApi = {
     fleet: async () => ({ ...fleet }),
     release: async (id) => ({ id, fleetId: FLEET, usable: true, record: { raw_version: `1.0.${id}` } }),
-    fleetDevices: async () => [...devices.values()].map((device) => ({ ...device })),
-    devices: async (_fleetId, ids) => ids.flatMap((id) => (devices.has(id) ? [{ ...devices.get(id)! }] : [])),
-    pin: async (ids, releaseId) => {
+    fleetDevices: async () => [...devices.values()].map((device) => structuredClone(device)),
+    devices: async (_fleetId, ids) => ids.flatMap((id) => (devices.has(id) ? [structuredClone(devices.get(id)!)] : [])),
+    setTarget: async (kind, ids, releaseId) => {
       if (failing.pin) throw new Error('api down');
       pins.push(ids);
-      for (const id of ids) devices.get(id)!.pin = releaseId;
+      for (const id of ids) {
+        if (kind === 'app') devices.get(id)!.pin = releaseId;
+        else devices.get(id)![kind].target = releaseId;
+      }
     },
     unpin: async (ids, releaseId) => {
       for (const id of ids) if (devices.get(id)?.pin === releaseId) devices.get(id)!.pin = null;
@@ -69,11 +86,21 @@ const world = (count: number, settings: Partial<RolloutSettings> = {}) => {
     start: (releaseId = NEW, includePinned = false) =>
       manager.start({
         fleetId: FLEET,
-        releaseId,
-        includePinned,
+        choice: { kind: 'app', releaseId, includePinned },
         createdBy: 'admin',
         settings: { ...defaultRolloutSettings, testDevices: 0, ...settings },
       }),
+    plan: (releaseId: number, includePinned = false) => manager.plan(FLEET, { kind: 'app', releaseId, includePinned }),
+    startVersion: (kind: VersionRolloutKind = 'os', releases = RELEASES) =>
+      manager.start({
+        fleetId: FLEET,
+        choice: { kind, version: '9.4.3', releases },
+        createdBy: 'admin',
+        settings: { ...defaultRolloutSettings, testDevices: 0, ...settings },
+      }),
+    /** the devices whose balenaOS target is the release */
+    targeted: (releaseId = NEW) =>
+      [...devices.values()].filter(({ os }) => os.target === releaseId).map(({ id }) => id),
     active: async () => (await store.active(FLEET)) as Rollout,
     act: async (action: Parameters<RolloutManager['act']>[2], params = {}) =>
       manager.act(FLEET, (await store.active(FLEET))!.id, action, params),
@@ -249,7 +276,7 @@ test('with failed devices at the end it waits: they get there, are tried again, 
 test('devices pinned by hand are left out, or keep their pin on the new release', async () => {
   const w = world(3);
   w.devices.get(2)!.pin = HAND;
-  assert.deepEqual(await w.manager.plan(FLEET, NEW, false), { total: 3, update: 2, offline: 0, already: 0, pinned: 1 });
+  assert.deepEqual(await w.plan(NEW), { total: 3, update: 2, offline: 0, already: 0, pinned: 1, unavailable: 0 });
   await w.start(NEW, true);
   await w.check();
   w.install();
@@ -277,11 +304,11 @@ test('a device that somebody pins to another release meanwhile is left alone', a
 test('it does not start when the devices would get the release at once anyway', async () => {
   const w = world(2);
   w.fleet.tracksLatest = true;
-  assert.equal((await w.manager.plan(FLEET, NEW, false)).blocker, 'follows-latest');
+  assert.equal((await w.plan(NEW)).blocker, 'follows-latest');
   await assert.rejects(w.start(), /follows-latest/);
   w.fleet.tracksLatest = false;
   w.fleet.targetReleaseId = NEW;
-  assert.equal((await w.manager.plan(FLEET, NEW, false)).blocker, 'fleet-target');
+  assert.equal((await w.plan(NEW)).blocker, 'fleet-target');
 });
 
 test('one rollout per fleet', async () => {
@@ -308,7 +335,7 @@ test('cancelling starts no more devices; the next rollout knows the pins it left
   await w.check(60);
   assert.deepEqual(w.pinned(), [1, 2]);
   assert.equal(w.fleet.targetReleaseId, OLD);
-  const plan = await w.manager.plan(FLEET, HAND, false);
+  const plan = await w.plan(HAND);
   assert.deepEqual([plan.update, plan.pinned], [4, 0]);
   await w.start(HAND);
   await w.act('finish');
@@ -363,4 +390,113 @@ test('settings outside their limits are refused', () => {
   assert.throws(() => validSettings({ ...defaultRolloutSettings, maxFailures: 1.5 }), /maxFailures/);
   assert.throws(() => validSettings({ ...defaultRolloutSettings, stableMinutes: 60 }), /less than/);
   assert.deepEqual(validSettings(defaultRolloutSettings), defaultRolloutSettings);
+});
+
+test('balenaOS: each device type gets its release; done is who reports the version; the fleet stays as it is', async () => {
+  const w = world(4);
+  w.devices.get(2)!.deviceTypeId = 2;
+  w.devices.get(3)!.os.version = 'balenaOS 10.0.0';
+  w.devices.get(4)!.deviceTypeId = 3;
+  // the app plays no part
+  w.fleet.tracksLatest = true;
+  w.devices.get(1)!.pin = HAND;
+  const plan = await w.manager.plan(FLEET, { kind: 'os', version: '9.4.3', releases: RELEASES });
+  assert.deepEqual(plan, { total: 4, update: 2, offline: 0, already: 1, pinned: 0, unavailable: 1 });
+  await w.startVersion();
+  await w.check();
+  assert.deepEqual([w.targeted(NEW), w.targeted(HAND)], [[1], [2]]);
+  w.devices.get(1)!.os.version = 'balenaOS 9.4.3';
+  w.devices.get(2)!.os.version = 'balenaOS 9.4.3';
+  await w.check(1);
+  await w.check(5);
+  const states = async () => (await w.active()).devices.map(({ id, state }) => `${id} ${state}`).sort();
+  assert.deepEqual(await states(), ['1 updating', '2 done', '3 done'], 'without its revision it is an older release');
+  w.devices.get(1)!.os.version = 'balenaOS 9.4.3+rev1';
+  await w.check(1);
+  await w.check(5);
+  assert.equal(await w.active(), undefined);
+  const [last] = (await w.manager.list(FLEET)).history;
+  assert.deepEqual([last.kind, last.version, last.status, last.counts.done], ['os', '9.4.3', 'finished', 3]);
+  assert.equal(w.fleet.targetReleaseId, OLD);
+  assert.equal(w.devices.get(1)!.pin, HAND);
+});
+
+test('balenaOS: the test devices are of different types', async () => {
+  const w = world(6, { testDevices: 2 });
+  w.devices.get(6)!.deviceTypeId = 2;
+  await w.startVersion();
+  await w.check();
+  assert.deepEqual([w.targeted(NEW), w.targeted(HAND)], [[1], [6]]);
+});
+
+test('balenaOS: who was updated or given another target meanwhile does not get this one', async () => {
+  const w = world(3, { parallel: 1 });
+  await w.startVersion();
+  await w.check();
+  Object.assign(w.devices.get(2)!.os, { version: 'balenaOS 10.0.0', target: 77 });
+  w.devices.get(3)!.os.target = 77;
+  w.devices.get(1)!.os.version = 'balenaOS 9.4.3+rev1';
+  await w.check(1);
+  await w.check(5);
+  await w.check();
+  const [last] = (await w.manager.list(FLEET)).history;
+  assert.deepEqual([last.counts.done, last.counts.skipped], [2, 1]);
+  assert.deepEqual(w.targeted(77), [2, 3]);
+});
+
+test('balenaOS: only a failure of this update counts, not one the device reported before', async () => {
+  const w = world(2);
+  w.devices.get(1)!.os.updateFailed = true;
+  await w.startVersion();
+  await w.check();
+  w.devices.get(2)!.os.updateFailed = true;
+  await w.check(1);
+  await w.check(10);
+  const stateOf = async (id: number) => (await w.active()).devices.find((device) => device.id === id)!.state;
+  assert.deepEqual([await stateOf(1), await stateOf(2)], ['updating', 'failed']);
+  w.devices.get(1)!.os.updateFailed = false;
+  await w.check(1);
+  w.devices.get(1)!.os.updateFailed = true;
+  await w.check(1);
+  await w.check(10);
+  assert.equal(await stateOf(1), 'failed');
+});
+
+test('balenaOS: finishing early sends the version to the devices that are left, cancelling does not', async () => {
+  const w = world(4, { parallel: 1 });
+  await w.startVersion();
+  await w.check();
+  await w.act('cancel');
+  assert.deepEqual(w.targeted(), [1]);
+  await w.startVersion();
+  w.devices.get(3)!.os.target = 77;
+  await w.act('finish');
+  await w.check();
+  assert.deepEqual(w.targeted(), [1, 2, 4]);
+  assert.equal((await w.manager.list(FLEET)).history[0].status, 'finished');
+});
+
+test('Supervisor: goes by its own version and target; a release that is not imported cannot start', async () => {
+  const w = world(1);
+  await assert.rejects(w.startVersion('supervisor', new Map([[1, { version: '20.2.0' }]])), /missing/);
+  await assert.rejects(w.startVersion('supervisor', new Map()), /no release/);
+  await w.startVersion('supervisor', new Map([[1, { version: '20.2.0', releaseId: NEW }]]));
+  await w.check();
+  assert.equal(w.devices.get(1)!.supervisor.target, NEW);
+  assert.deepEqual(w.targeted(), []);
+  w.devices.get(1)!.supervisor.version = '20.2.0';
+  await w.check(1);
+  await w.check(5);
+  assert.equal(await w.active(), undefined);
+});
+
+test('a cancelled rollout of balenaOS leaves no pins for the next one of the app', async () => {
+  const w = world(2, { parallel: 1 });
+  await w.startVersion();
+  await w.check();
+  await w.act('cancel');
+  w.devices.get(1)!.pin = NEW;
+  const plan = await w.plan(HAND);
+  assert.deepEqual([plan.update, plan.pinned], [1, 1]);
+  await assert.doesNotReject(w.start(HAND));
 });

@@ -7,7 +7,7 @@ import { deviceListPath, OVERALL_STATUS_FILTER } from '../lib/deviceListLink';
 import { fleetTabs, fleetUrl, showPath } from '../lib/detailPages';
 import { loadDeviceUpdates, type DeviceUpdate } from '../lib/deviceUpdates';
 import { fleetName } from '../lib/fleetName';
-import { RolloutBar, RolloutStatusChip } from './RolloutStatus';
+import { RolloutBar, RolloutStatusChip, rolloutTitle } from './RolloutStatus';
 import { processRefreshMs, useActiveRollouts } from './useActiveRollouts';
 import { t } from '../i18n';
 
@@ -68,7 +68,7 @@ export const ProcessMenu: React.FC = () => {
         ) : null}
         {!count && !error ? <MenuItem disabled>{t('Nothing is running')}</MenuItem> : null}
         {rollouts.length ? <ListSubheader>{t('Rollouts')}</ListSubheader> : null}
-        {rollouts.map(({ id, fleetId, version, status, counts }) => (
+        {rollouts.map(({ id, fleetId, kind, version, status, counts }) => (
           <MenuItem
             key={id}
             component={Link}
@@ -78,7 +78,7 @@ export const ProcessMenu: React.FC = () => {
           >
             <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1, mb: 0.5 }}>
               <span>
-                {fleetName(fleets, fleetId)} · {version}
+                {fleetName(fleets, fleetId)} · {rolloutTitle({ kind, version })}
               </span>
               <RolloutStatusChip status={status} />
             </Box>

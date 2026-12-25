@@ -2,7 +2,7 @@ import * as React from 'react';
 import { Chip, Tooltip } from '@mui/material';
 import { Link } from 'react-router-dom';
 import { DEVICE_VERSION, deviceVersionPath, type DeviceVersionKind } from '../lib/deviceVersionRelease';
-import { normalizeVersion } from '../lib/deviceBulkUpdate';
+import { normalizeVersion } from '../lib/balenaVersion';
 import { t } from '../i18n';
 
 /**

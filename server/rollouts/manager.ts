@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { compareVersions, isVersion, normalizeVersion } from '../../src/lib/balenaVersion';
 import { releaseVersionLabel } from '../../src/lib/releaseVersion';
 import type {
   FleetRollouts,
@@ -9,12 +10,15 @@ import type {
   RolloutDevice,
   RolloutDeviceFilter,
   RolloutDeviceReason,
+  RolloutKind,
   RolloutPlan,
   RolloutSettings,
   RolloutSummary,
+  VersionRolloutKind,
 } from '../../src/types/rollout';
 import type { DeviceState, FleetState, RolloutApi } from './api';
 import type { RolloutStore } from './store';
+import type { VersionReleases } from './versions';
 
 /** A request that cannot be fulfilled; the message is for the user. */
 export class RolloutError extends Error {}
@@ -30,7 +34,7 @@ const LIMITS: Record<keyof RolloutSettings, [min: number, max: number]> = {
   parallel: [1, 500],
   testDevices: [0, 1000],
   maxFailures: [1, 1000],
-  timeLimitMinutes: [5, 24 * 60],
+  timeLimitMinutes: [5, 48 * 60],
   stableMinutes: [0, 24 * 60],
 };
 
@@ -70,14 +74,69 @@ const summaryOf = (rollout: Rollout, error?: string): RolloutSummary => {
 
 const isOver = ({ status }: Rollout): boolean => status === 'finished' || status === 'cancelled';
 
+const kindOf = ({ kind = 'app' }: { kind?: RolloutKind }): RolloutKind => kind;
+
+/** The release that the rollout gives the device. */
+const targetIdOf = (rollout: Rollout, device: RolloutDevice): number => device.target?.releaseId ?? rollout.releaseId!;
+
+const byTarget = (rollout: Rollout, devices: RolloutDevice[]): Map<number, RolloutDevice[]> => {
+  const groups = new Map<number, RolloutDevice[]>();
+  for (const device of devices) {
+    const releaseId = targetIdOf(rollout, device);
+    groups.set(releaseId, [...(groups.get(releaseId) ?? []), device]);
+  }
+  return groups;
+};
+
+/** Neither balenaOS nor the Supervisor goes back: a newer version is as good. */
+const runsVersion = (reported: string | null, version: string): boolean =>
+  isVersion(normalizeVersion(reported)) && compareVersions(reported!, version) >= 0;
+
+/** What a device reports about the kind of update that the rollout does. */
+interface Observation {
+  target: number | null;
+  /** it runs the release of the rollout */
+  reached: boolean;
+  updateFailed: boolean;
+  progress?: number;
+}
+
+const observationOf = (rollout: Rollout, device: RolloutDevice, state: DeviceState): Observation => {
+  const kind = kindOf(rollout);
+  if (kind === 'app') {
+    const { pin, runningReleaseId, updateFailed, progress } = state;
+    return { target: pin, reached: runningReleaseId === rollout.releaseId, updateFailed, progress };
+  }
+  const { version, ...rest } = state[kind];
+  return { ...rest, reached: runsVersion(version, device.target!.version) };
+};
+
+/** The device types in turn, so that the test devices are of different types. */
+const mixedTypes = (states: DeviceState[]): DeviceState[] => {
+  const seen = new Map<number, number>();
+  return states
+    .map((state) => {
+      const turn = seen.get(state.deviceTypeId) ?? 0;
+      seen.set(state.deviceTypeId, turn + 1);
+      return { state, turn };
+    })
+    .sort((a, b) => a.turn - b.turn)
+    .map(({ state }) => state);
+};
+
+export type RolloutTargetChoice =
+  | { kind: 'app'; releaseId: number; includePinned: boolean }
+  | { kind: VersionRolloutKind; version: string; releases: VersionReleases };
+
 interface Selection {
   plan: RolloutPlan;
   devices: RolloutDevice[];
 }
 
 /**
- * Updates the devices of a fleet to a release a few at a time, by pinning them. All state is in the store
- * and read again for every step, so a restart of the server continues where it stopped.
+ * Updates the devices of a fleet a few at a time: their app, by pinning them to a release, or their balenaOS or
+ * Supervisor, by setting its target release. All state is in the store and read again for every step, so a restart
+ * of the server continues where it stopped.
  */
 export class RolloutManager {
   private queue: Promise<unknown> = Promise.resolve();
@@ -136,23 +195,24 @@ export class RolloutManager {
   /** Devices left pinned by cancelled rollouts: no one pinned them by hand. */
   private async leftPins(fleetId: number): Promise<Map<number, number>> {
     const pins = new Map<number, number>();
-    for (const { id, status, releaseId } of await this.store.history(fleetId)) {
+    for (const { id, status, kind, releaseId } of await this.store.history(fleetId)) {
+      if (kindOf({ kind }) !== 'app') continue;
       if (status === 'finished') break;
       const rollout = await this.store.finished(fleetId, id);
       for (const device of rollout?.devices ?? []) {
-        if (device.pinned && device.previousPin === null && !pins.has(device.id)) pins.set(device.id, releaseId);
+        if (device.pinned && device.previousPin === null && !pins.has(device.id)) pins.set(device.id, releaseId!);
       }
     }
     return pins;
   }
 
-  private async select(fleet: FleetState, releaseId: number, includePinned: boolean): Promise<Selection> {
+  private async selectForApp(fleet: FleetState, releaseId: number, includePinned: boolean): Promise<Selection> {
     const [states, leftPins, active] = await Promise.all([
       this.api.fleetDevices(fleet.id),
       this.leftPins(fleet.id),
       this.store.active(fleet.id),
     ]);
-    const plan: RolloutPlan = { total: states.length, update: 0, offline: 0, already: 0, pinned: 0 };
+    const plan: RolloutPlan = { total: states.length, update: 0, offline: 0, already: 0, pinned: 0, unavailable: 0 };
     const devices: RolloutDevice[] = [];
     let unpinned = false;
     for (const state of states) {
@@ -196,31 +256,86 @@ export class RolloutManager {
     return { fleet, release };
   }
 
-  async plan(fleetId: number, releaseId: number, includePinned: boolean): Promise<RolloutPlan> {
-    const { fleet } = await this.target(fleetId, releaseId);
-    return (await this.select(fleet, releaseId, includePinned)).plan;
+  private async selectForVersion(
+    fleetId: number,
+    kind: VersionRolloutKind,
+    releases: VersionReleases,
+  ): Promise<Selection> {
+    const [states, active] = await Promise.all([this.api.fleetDevices(fleetId), this.store.active(fleetId)]);
+    const plan: RolloutPlan = { total: states.length, update: 0, offline: 0, already: 0, pinned: 0, unavailable: 0 };
+    const devices: RolloutDevice[] = [];
+    for (const state of mixedTypes(states)) {
+      const release = releases.get(state.deviceTypeId);
+      if (!release) {
+        plan.unavailable++;
+        continue;
+      }
+      const { version, target, updateFailed } = state[kind];
+      const already = runsVersion(version, release.version);
+      if (already) plan.already++;
+      else {
+        plan.update++;
+        if (!state.online) plan.offline++;
+      }
+      devices.push({
+        id: state.id,
+        uuid: state.uuid,
+        name: state.name,
+        state: already ? 'done' : 'waiting',
+        // a preview may be of a release that is not imported yet
+        target: { releaseId: release.releaseId ?? 0, version: release.version },
+        previousPin: target,
+        online: state.online,
+        ...(updateFailed ? { oldFailure: true } : {}),
+      });
+    }
+    const blocker: RolloutBlocker | undefined = active ? 'active' : plan.update ? undefined : 'no-devices';
+    return { plan: { ...plan, ...(blocker ? { blocker } : {}) }, devices };
+  }
+
+  private async select(
+    fleetId: number,
+    choice: RolloutTargetChoice,
+  ): Promise<Selection & Pick<Rollout, 'kind' | 'releaseId' | 'version'>> {
+    if (choice.kind !== 'app') {
+      const { kind, version, releases } = choice;
+      if (!releases.size) throw new RolloutError('There is no release of this version for the devices of the fleet.');
+      return { ...(await this.selectForVersion(fleetId, kind, releases)), kind, version };
+    }
+    const { kind, releaseId, includePinned } = choice;
+    const { fleet, release } = await this.target(fleetId, releaseId);
+    const version = releaseVersionLabel(
+      Object.fromEntries(Object.entries(release.record).map(([name, value]) => [name.replace(/_/g, ' '), value])),
+    );
+    return { ...(await this.selectForApp(fleet, releaseId, includePinned)), kind, releaseId, version };
+  }
+
+  /** The devices of the fleet as they are now. */
+  fleetDevices(fleetId: number): Promise<DeviceState[]> {
+    return this.api.fleetDevices(fleetId);
+  }
+
+  async plan(fleetId: number, choice: RolloutTargetChoice): Promise<RolloutPlan> {
+    return (await this.select(fleetId, choice)).plan;
   }
 
   start(params: {
     fleetId: number;
-    releaseId: number;
-    includePinned: boolean;
+    choice: RolloutTargetChoice;
     settings: RolloutSettings;
     createdBy: string;
   }): Promise<RolloutSummary> {
     return this.exclusive(async () => {
-      const { fleetId, releaseId, settings } = params;
-      const { fleet, release } = await this.target(fleetId, releaseId);
-      const { plan, devices } = await this.select(fleet, releaseId, params.includePinned);
+      const { fleetId, settings } = params;
+      const { plan, devices, ...what } = await this.select(fleetId, params.choice);
       if (plan.blocker) throw new RolloutError(`The rollout cannot start (${plan.blocker}).`);
-      const version = releaseVersionLabel(
-        Object.fromEntries(Object.entries(release.record).map(([name, value]) => [name.replace(/_/g, ' '), value])),
-      );
+      if (devices.some(({ target }) => target && !target.releaseId)) {
+        throw new RolloutError('A release of this version is missing in openBalena.');
+      }
       const rollout: Rollout = {
         id: randomUUID(),
         fleetId,
-        releaseId,
-        version,
+        ...what,
         createdAt: this.time(),
         createdBy: params.createdBy,
         status: 'running',
@@ -253,13 +368,13 @@ export class RolloutManager {
           rollout.pauseReason = 'user';
           break;
         case 'continue':
-          await this.requireFixedFleet(fleetId);
+          await this.requireFixedFleet(rollout);
           // the go-ahead after the test devices
           if (rollout.status === 'approval') rollout.approved = true;
           this.resume(rollout);
           break;
         case 'retry': {
-          await this.requireFixedFleet(fleetId);
+          await this.requireFixedFleet(rollout);
           const ids = params.deviceIds && new Set(params.deviceIds);
           for (const device of rollout.devices) {
             if (device.state !== 'failed' || (ids && !ids.has(device.id))) continue;
@@ -284,7 +399,7 @@ export class RolloutManager {
           rollout.settings = validSettings({ ...rollout.settings, ...(params.settings as object) });
           break;
         case 'finish':
-          await this.requireFixedFleet(fleetId);
+          await this.requireFixedFleet(rollout);
           rollout.status = 'finishing';
           break;
         case 'cancel':
@@ -301,7 +416,9 @@ export class RolloutManager {
     });
   }
 
-  private async requireFixedFleet(fleetId: number): Promise<void> {
+  /** Only a rollout of the app is pointless while every new release goes to all devices. */
+  private async requireFixedFleet({ kind, fleetId }: Rollout): Promise<void> {
+    if (kindOf({ kind }) !== 'app') return;
     if ((await this.api.fleet(fleetId))?.tracksLatest) {
       throw new RolloutError('The fleet follows its latest release. Set it to a fixed release first.');
     }
@@ -338,7 +455,7 @@ export class RolloutManager {
         rollout.finishedAt = this.time();
       } else {
         await this.follow(rollout);
-        if (fleet.tracksLatest && rollout.status !== 'paused') {
+        if (kindOf(rollout) === 'app' && fleet.tracksLatest && rollout.status !== 'paused') {
           rollout.status = 'paused';
           rollout.pauseReason = 'follows-latest';
         }
@@ -364,25 +481,39 @@ export class RolloutManager {
     const devices = rollout.devices.filter(({ state }) => state === 'updating' || state === 'failed');
     if (!devices.length) return;
     const states = await this.statesOf(rollout, devices);
-    const unsent = devices.filter((device) => device.state === 'updating' && !device.pinned && states.has(device.id));
-    // the server stopped before it could pin them
-    await this.pin(rollout, unsent);
+    const unsent = devices.filter((device) => {
+      const state = states.get(device.id);
+      return device.state === 'updating' && !device.pinned && state && !this.isAhead(rollout, device, state);
+    });
+    // the server stopped before it could set their release
+    await this.setTargets(rollout, unsent);
     for (const device of devices) {
       if (unsent.includes(device)) continue;
       const state = states.get(device.id);
       if (!state) this.close(device, 'skipped', 'removed');
-      else if (state.pin !== rollout.releaseId) this.close(device, 'skipped', 'pin-changed');
-      else this.observe(rollout, device, state);
+      else if (
+        observationOf(rollout, device, state).target !== targetIdOf(rollout, device) &&
+        !this.isAhead(rollout, device, state)
+      ) {
+        this.close(device, 'skipped', 'pin-changed');
+      } else this.observe(rollout, device, state);
     }
   }
 
-  private observe({ releaseId, settings }: Rollout, device: RolloutDevice, state: DeviceState): void {
+  /** With balenaOS and the Supervisor a device may already be on the version, or beyond it, by another way. */
+  private isAhead(rollout: Rollout, device: RolloutDevice, state: DeviceState): boolean {
+    return kindOf(rollout) !== 'app' && observationOf(rollout, device, state).reached;
+  }
+
+  private observe(rollout: Rollout, device: RolloutDevice, state: DeviceState): void {
+    const { settings } = rollout;
+    const { reached, updateFailed, progress } = observationOf(rollout, device, state);
     const now = this.now();
     device.online = state.online;
-    if (state.progress === undefined) delete device.progress;
-    else device.progress = state.progress;
+    if (progress === undefined) delete device.progress;
+    else device.progress = progress;
 
-    if (state.runningReleaseId === releaseId && state.online) {
+    if (reached && state.online) {
       device.stableSince ??= this.time();
       if (now - Date.parse(device.stableSince) >= settings.stableMinutes * MINUTE) {
         this.close(device, 'done');
@@ -390,7 +521,8 @@ export class RolloutManager {
       }
     } else delete device.stableSince;
 
-    if (state.updateFailed && state.runningReleaseId !== releaseId) device.errorSince ??= this.time();
+    if (!updateFailed) delete device.oldFailure;
+    if (updateFailed && !device.oldFailure && !reached) device.errorSince ??= this.time();
     else delete device.errorSince;
 
     if (device.state === 'failed') return;
@@ -455,7 +587,8 @@ export class RolloutManager {
         }
         device.online = state.online;
         device.name = state.name;
-        if (!this.pinIsKnown(rollout, device, state)) this.close(device, 'skipped', 'pin-changed');
+        if (this.isAhead(rollout, device, state)) this.close(device, 'done');
+        else if (!this.targetIsKnown(rollout, device, state)) this.close(device, 'skipped', 'pin-changed');
         else if (state.online && next.length < free) next.push(device);
       }
       seen += devices.length;
@@ -469,14 +602,15 @@ export class RolloutManager {
       device.startedAt = this.time();
       delete device.pinned;
     }
-    // first saved, then pinned: after an interruption the pins are set again instead of being forgotten
+    // first saved, then sent: after an interruption the releases are set again instead of being forgotten
     await this.store.save(rollout);
-    await this.pin(rollout, next);
+    await this.setTargets(rollout, next);
   }
 
-  /** Whether the device's pin is the one from before the rollout, or the rollout's own. */
-  private pinIsKnown({ releaseId }: Rollout, device: RolloutDevice, { pin }: DeviceState): boolean {
-    return pin === device.previousPin || pin === releaseId || pin === device.leftPin;
+  /** Whether the device's pin or target is the one from before the rollout, or the rollout's own. */
+  private targetIsKnown(rollout: Rollout, device: RolloutDevice, state: DeviceState): boolean {
+    const { target } = observationOf(rollout, device, state);
+    return target === device.previousPin || target === targetIdOf(rollout, device) || target === device.leftPin;
   }
 
   private async statesOf({ fleetId }: Rollout, devices: RolloutDevice[]): Promise<Map<number, DeviceState>> {
@@ -487,32 +621,55 @@ export class RolloutManager {
     return new Map(states.map((state) => [state.id, state]));
   }
 
-  private async pin({ releaseId }: Rollout, devices: RolloutDevice[]): Promise<void> {
-    if (!devices.length) return;
-    await this.api.pin(
-      devices.map(({ id }) => id),
-      releaseId,
-    );
-    for (const device of devices) device.pinned = true;
+  private async setTargets(rollout: Rollout, devices: RolloutDevice[]): Promise<void> {
+    for (const [releaseId, group] of byTarget(rollout, devices)) {
+      await this.api.setTarget(
+        kindOf(rollout),
+        group.map(({ id }) => id),
+        releaseId,
+      );
+      for (const device of group) device.pinned = true;
+    }
+  }
+
+  private async finish(rollout: Rollout): Promise<void> {
+    if (kindOf(rollout) === 'app') await this.releaseToFleet(rollout, rollout.releaseId!);
+    else await this.sendToWaiting(rollout);
+    rollout.status = 'finished';
+    rollout.finishedAt = this.time();
+  }
+
+  /** A fleet has no balenaOS or Supervisor of its own: the devices that are left get their target now. */
+  private async sendToWaiting(rollout: Rollout): Promise<void> {
+    const waiting = rollout.devices.filter(({ state }) => state === 'waiting');
+    if (!waiting.length) return;
+    const states = await this.statesOf(rollout, waiting);
+    const left: RolloutDevice[] = [];
+    for (const device of waiting) {
+      const state = states.get(device.id);
+      if (!state) this.close(device, 'skipped', 'removed');
+      else if (this.isAhead(rollout, device, state)) this.close(device, 'done');
+      else if (!this.targetIsKnown(rollout, device, state)) this.close(device, 'skipped', 'pin-changed');
+      else left.push(device);
+    }
+    await this.setTargets(rollout, left);
   }
 
   /** The release becomes the fleet's; the devices follow the fleet again, unless they had a pin of their own. */
-  private async finish(rollout: Rollout): Promise<void> {
-    await this.api.setFleetTarget(rollout.fleetId, rollout.releaseId);
+  private async releaseToFleet(rollout: Rollout, releaseId: number): Promise<void> {
+    await this.api.setFleetTarget(rollout.fleetId, releaseId);
     const own = rollout.devices.filter(({ pinned, previousPin }) => pinned && previousPin === null);
     await this.api.unpin(
       own.map(({ id }) => id),
-      rollout.releaseId,
+      releaseId,
     );
     // pins of earlier rollouts, on devices that did not have their turn
     const left = rollout.devices.filter(({ pinned, leftPin }) => !pinned && leftPin !== undefined);
-    for (const releaseId of new Set(left.map(({ leftPin }) => leftPin!))) {
+    for (const pin of new Set(left.map(({ leftPin }) => leftPin!))) {
       await this.api.unpin(
-        left.filter(({ leftPin }) => leftPin === releaseId).map(({ id }) => id),
-        releaseId,
+        left.filter(({ leftPin }) => leftPin === pin).map(({ id }) => id),
+        pin,
       );
     }
-    rollout.status = 'finished';
-    rollout.finishedAt = this.time();
   }
 }

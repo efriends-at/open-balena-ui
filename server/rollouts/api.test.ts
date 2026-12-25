@@ -36,6 +36,13 @@ test('devices are read a hundred at a time, with commas as the api wants them', 
         is_running__release: { __id: 3 },
         is_pinned_on__release: null,
         update_status: 'aborted',
+        is_of__device_type: { __id: 9 },
+        os_version: 'balenaOS 6.7.7',
+        should_be_operated_by__release: { __id: 4 },
+        provisioning_state: 'Running OS update',
+        provisioning_progress: 50,
+        supervisor_version: null,
+        should_be_managed_by__release: null,
       },
     ],
   }));
@@ -53,18 +60,25 @@ test('devices are read a hundred at a time, with commas as the api wants them', 
     pin: null,
     runningReleaseId: 3,
     updateFailed: true,
+    deviceTypeId: 9,
+    os: { version: 'balenaOS 6.7.7', target: 4, updateFailed: false, progress: 50 },
+    supervisor: { version: null, target: null, updateFailed: false },
   });
 });
 
 test('only pins to the release of the rollout are removed', async () => {
   const { api, calls } = recorded(() => ({}));
-  await api.pin([1, 2], 5);
+  await api.setTarget('app', [1, 2], 5);
   await api.unpin([1, 2], 5);
+  await api.setTarget('os', [3], 6);
+  await api.setTarget('supervisor', [3], 7);
   assert.deepEqual(
     calls.map(({ method, url, body }) => [method, decodeURIComponent(url.split('?')[1]), body]),
     [
       ['PATCH', '$filter=id in (1,2)', { is_pinned_on__release: 5 }],
       ['PATCH', '$filter=id in (1,2) and is_pinned_on__release eq 5', { is_pinned_on__release: null }],
+      ['PATCH', '$filter=id in (3)', { should_be_operated_by__release: 6 }],
+      ['PATCH', '$filter=id in (3)', { should_be_managed_by__release: 7 }],
     ],
   );
 });

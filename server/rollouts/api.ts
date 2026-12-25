@@ -1,3 +1,5 @@
+import { getDeviceOsUpdateProgress } from '../../src/lib/deviceUpdateProgress';
+import type { RolloutKind, VersionRolloutKind } from '../../src/types/rollout';
 import versions from '../../src/versions';
 import { apiUrl, encodeQueryValue, odataVersion } from '../routes/deviceUpdates';
 
@@ -15,10 +17,20 @@ export interface ReleaseState {
   record: Record<string, unknown>;
 }
 
-export interface DeviceState {
+/** balenaOS or the Supervisor of a device. */
+export interface VersionState {
+  /** as the device reports it */
+  version: string | null;
+  target: number | null;
+  updateFailed: boolean;
+  progress?: number;
+}
+
+export interface DeviceState extends Record<VersionRolloutKind, VersionState> {
   id: number;
   uuid: string;
   name: string;
+  deviceTypeId: number;
   online: boolean;
   pin: number | null;
   runningReleaseId: number | null;
@@ -33,7 +45,8 @@ export interface RolloutApi {
   fleetDevices(fleetId: number): Promise<DeviceState[]>;
   /** those of the devices that are still in the fleet */
   devices(fleetId: number, ids: number[]): Promise<DeviceState[]>;
-  pin(ids: number[], releaseId: number): Promise<void>;
+  /** app: pins the devices to the release */
+  setTarget(kind: RolloutKind, ids: number[], releaseId: number): Promise<void>;
   /** removes the pin of those devices that are pinned to the release */
   unpin(ids: number[], releaseId: number): Promise<void>;
   setFleetTarget(fleetId: number, releaseId: number): Promise<void>;
@@ -100,21 +113,48 @@ export const rolloutApi = (authorization: string, fetchImpl: typeof fetch = fetc
   };
 
   const pin = pinField();
+  const targetFields: Record<RolloutKind, string> = {
+    app: pin,
+    os: 'should_be_operated_by__release',
+    supervisor: 'should_be_managed_by__release',
+  };
   // only the current OData version belongs to an api that knows update_status
   const reportsUpdateStatus = odataVersion() !== 'v6';
   const deviceFields = [
-    ...['id', 'uuid', 'device_name', 'overall_status', 'overall_progress', 'is_running__release', pin],
+    ...['id', 'uuid', 'device_name', 'overall_status', 'overall_progress', 'is_running__release'],
+    ...['is_of__device_type', 'os_version', 'supervisor_version', 'provisioning_state', 'provisioning_progress'],
+    ...Object.values(targetFields),
     ...(reportsUpdateStatus ? ['update_status'] : []),
   ].join(',');
+  const osOf = (record: ApiRecord): VersionState => {
+    const update = getDeviceOsUpdateProgress({
+      'provisioning state': record.provisioning_state,
+      'provisioning progress': record.provisioning_progress,
+    });
+    return {
+      version: record.os_version ? String(record.os_version) : null,
+      target: relation(record[targetFields.os]),
+      updateFailed: update?.status === 'failed',
+      ...(update?.status === 'active' && update.progress !== undefined ? { progress: update.progress } : {}),
+    };
+  };
   const deviceOf = (record: ApiRecord): DeviceState => ({
     id: Number(record.id),
     uuid: String(record.uuid),
     name: String(record.device_name ?? ''),
+    deviceTypeId: relation(record.is_of__device_type) ?? 0,
     online: !OFFLINE.has(String(record.overall_status)),
     pin: relation(record[pin]),
     runningReleaseId: relation(record.is_running__release),
     updateFailed: record.update_status === 'aborted' || record.update_status === 'rejected',
     ...(record.overall_progress == null ? {} : { progress: Number(record.overall_progress) }),
+    os: osOf(record),
+    supervisor: {
+      version: record.supervisor_version ? String(record.supervisor_version) : null,
+      target: relation(record[targetFields.supervisor]),
+      // devices do not report how the update of their Supervisor goes
+      updateFailed: false,
+    },
   });
 
   return {
@@ -165,8 +205,10 @@ export const rolloutApi = (authorization: string, fetchImpl: typeof fetch = fetc
       }
       return devices;
     },
-    pin: async (ids, releaseId) => {
-      for (const chunk of chunks(ids)) await patch('device', `id in (${chunk.join(',')})`, { [pin]: releaseId });
+    setTarget: async (kind, ids, releaseId) => {
+      for (const chunk of chunks(ids)) {
+        await patch('device', `id in (${chunk.join(',')})`, { [targetFields[kind]]: releaseId });
+      }
     },
     unpin: async (ids, releaseId) => {
       for (const chunk of chunks(ids)) {

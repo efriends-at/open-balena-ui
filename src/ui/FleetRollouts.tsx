@@ -37,7 +37,7 @@ import { StatusDot } from './DeviceStatusCounts';
 import { PageLoading, TableHeaders, TableStatusRow } from './emptyAwareList';
 import { Panel, PanelColumn } from './Panel';
 import { RolloutDialog } from './RolloutDialog';
-import { RolloutBar, rolloutGroups, rolloutParts, RolloutStatusChip } from './RolloutStatus';
+import { RolloutBar, rolloutGroups, rolloutParts, RolloutStatusChip, rolloutTitle } from './RolloutStatus';
 import { formatDateTime, formatElapsedDuration } from '../i18n/dateTime';
 import { t } from '../i18n';
 
@@ -69,7 +69,7 @@ export const RolloutButton: React.FC<{ fleetId: number }> = ({ fleetId }) => {
   return (
     <>
       <ActionMenuItem
-        label={t('Roll out a release')}
+        label={t('Start a rollout')}
         icon={<RocketLaunchIcon />}
         disabled={!data || Boolean(reason)}
         reason={reason}
@@ -122,7 +122,7 @@ const Progress: React.FC<{
 const reasonLabels: Record<RolloutDeviceReason, string> = {
   'time-limit': t('Not done within the time limit'),
   'update-failed': t('The device reports a failed update'),
-  'pin-changed': t('Was pinned to another release meanwhile'),
+  'pin-changed': t('Was set to another release meanwhile'),
   'removed': t('Not in the fleet any more'),
 };
 
@@ -135,7 +135,7 @@ const detailOf = (device: RolloutDevice): string => {
   if (device.reason) return reasonLabels[device.reason];
   if (device.state !== 'updating') return '';
   if (device.online === false) return t('Offline');
-  if (device.stableSince) return t('Runs the release, is being watched');
+  if (device.stableSince) return t('Update done, is being watched');
   return device.progress === undefined ? '' : `${Math.round(device.progress)} %`;
 };
 
@@ -328,10 +328,11 @@ const ActiveRollout: React.FC<{ rollout: RolloutSummary }> = ({ rollout }) => {
 
   const disabled = busy || status === 'finishing';
   const open = counts.waiting + counts.updating + counts.failed;
+  const isApp = (rollout.kind ?? 'app') === 'app';
   return (
     <Panel
       icon={<RocketLaunchIcon />}
-      title={rollout.version}
+      title={rolloutTitle(rollout)}
       status={<RolloutStatusChip status={status} />}
       actions={
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, py: 0.5 }}>
@@ -415,11 +416,11 @@ const ActiveRollout: React.FC<{ rollout: RolloutSummary }> = ({ rollout }) => {
         <ConfirmationDialog
           title={t('Finish this rollout?')}
           content={[
-            t('%{version} becomes the release of the fleet.', { version: rollout.version }),
+            isApp ? t('%{version} becomes the release of the fleet.', { version: rollout.version }) : '',
             open
               ? t(
-                  '%{count} devices are not done yet: they then all get it at once, as soon as they are online, without any limit.',
-                  { count: open },
+                  '%{count} devices are not done yet: they then all get %{version} at once, as soon as they are online, without any limit.',
+                  { count: open, version: rolloutTitle(rollout) },
                 )
               : '',
           ]
@@ -454,7 +455,7 @@ const History: React.FC<{ rollouts: RolloutSummary[] }> = ({ rollouts }) => {
                         aria-expanded={openId === rollout.id}
                         onClick={() => setOpenId(openId === rollout.id ? undefined : rollout.id)}
                       >
-                        {rollout.version}
+                        {rolloutTitle(rollout)}
                       </MuiLink>
                     </TableCell>
                     <TableCell>
@@ -495,7 +496,7 @@ export const FleetRollouts: React.FC<{ fleetId: number }> = ({ fleetId }) => {
   const activeId = data?.active?.id;
   const previousId = React.useRef(activeId);
   React.useEffect(() => {
-    // the rollout has ended: the fleet has another release now
+    // the rollout has ended: the fleet may have another release now
     if (previousId.current && !activeId) refresh();
     previousId.current = activeId;
   }, [activeId, refresh]);
@@ -520,7 +521,7 @@ export const FleetRollouts: React.FC<{ fleetId: number }> = ({ fleetId }) => {
               {t('No rollout is running. A rollout updates the devices of this fleet a few at a time.')}
             </Typography>
             <Button variant='contained' startIcon={<RocketLaunchIcon />} onClick={() => setOpen(true)}>
-              {t('Roll out a release')}
+              {t('Start a rollout')}
             </Button>
           </Box>
         </Panel>

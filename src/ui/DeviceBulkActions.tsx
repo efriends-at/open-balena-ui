@@ -21,7 +21,8 @@ import { getSemver } from './SemVerChip';
 import { errorText } from '../lib/errorText';
 import environment from '../lib/reactAppEnv';
 import versions from '../versions';
-import { allDevices, commonRelation, lowestVersion, planVersionTarget, type BulkPlan } from '../lib/deviceBulkUpdate';
+import { lowestVersion } from '../lib/balenaVersion';
+import { allDevices, commonRelation, planVersionTarget, type BulkPlan } from '../lib/deviceBulkUpdate';
 import { t, tn } from '../i18n';
 
 // Device list toolbar: set the target release, host OS or Supervisor of all selected devices.
