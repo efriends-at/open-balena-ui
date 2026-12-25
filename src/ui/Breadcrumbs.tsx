@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { Box, Breadcrumbs as MuiBreadcrumbs } from '@mui/material';
-import { useGetOne, useResourceDefinitions, type RaRecord } from 'react-admin';
+import { useGetOne, useResourceDefinitions, useSidebarState, type RaRecord } from 'react-admin';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { detailPageOf, deviceTabs, deviceUrl, fleetTabs, fleetUrl, openTabLabel, showPath } from '../lib/detailPages';
 import { FLEET_FILTER } from '../lib/deviceListLink';
@@ -223,6 +223,7 @@ const opensElsewhere = (event: React.MouseEvent) =>
 
 export const Breadcrumbs: React.FC = () => {
   const navigate = useNavigate();
+  const [menuIsOpen] = useSidebarState();
   // the address waiting for the confirmation to end the running sessions
   const [waiting, setWaiting] = React.useState<string>();
   const onNavigate = React.useCallback<Navigate>((event, to) => {
@@ -232,12 +233,20 @@ export const Breadcrumbs: React.FC = () => {
   }, []);
   return (
     <NavigateContext.Provider value={onNavigate}>
-      {/* right of the menu's button and logo, which stay when the side menu is hidden */}
+      {/* right of the menu, or of what stays of it when it is hidden: its button and, with room, the logo */}
       <Box
         sx={{
-          flex: 1,
+          // as wide as its text, so that the bar moves it to a line of its own when it does not fit
+          flex: '1 1 auto',
           minWidth: 0,
-          ml: { xs: `${MENU_BUTTON_SPACE}px`, sm: `${MENU_WIDTH + PAGE_GAP}px` },
+          minHeight: 40,
+          display: 'flex',
+          alignItems: 'center',
+          ml: {
+            xs: `${MENU_BUTTON_SPACE}px`,
+            sm: `${menuIsOpen ? MENU_WIDTH + PAGE_GAP : MENU_BUTTON_SPACE}px`,
+            md: `${MENU_WIDTH + PAGE_GAP}px`,
+          },
           color: 'common.white',
         }}
       >

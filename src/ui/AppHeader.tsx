@@ -41,15 +41,17 @@ const AppHeader: React.FC<AppBarProps> = ({ userMenu, ...rest }) => {
   const resolvedUserMenu = userMenu === false ? null : React.isValidElement(userMenu) ? userMenu : <UserMenu />;
 
   return (
-    <RaAppBar {...rest} toolbar={false} userMenu={false}>
+    <RaAppBar {...rest} position='relative' toolbar={false} userMenu={false}>
       <Toolbar
         variant='dense'
         disableGutters
         sx={{
           minHeight: APP_BAR_HEIGHT,
-          gap: 1,
+          columnGap: 1,
           px: 0,
           display: 'flex',
+          // without room for both, the trail goes below the buttons
+          flexWrap: 'wrap-reverse',
           alignItems: 'center',
           width: '100%',
           flexGrow: 1,
@@ -61,9 +63,11 @@ const AppHeader: React.FC<AppBarProps> = ({ userMenu, ...rest }) => {
             display: 'flex',
             alignItems: 'center',
             flexShrink: 0,
+            minHeight: APP_BAR_HEIGHT,
             gap: 1,
             mr: 2,
-            ml: 2,
+            ml: 'auto',
+            pl: 2,
           }}
         >
           <QuietLoadingIndicator sx={{ color: 'inherit' }} />

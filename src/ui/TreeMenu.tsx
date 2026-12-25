@@ -42,12 +42,7 @@ const StyledMenu = styled('div')(({ theme }) => {
     '&.menu-hidden': {
       background: 'none',
       bottom: 'auto',
-
-      [theme.breakpoints.down('sm')]: {
-        'width': MENU_BUTTON_SPACE,
-
-        '& .menu-logo img': { display: 'none' },
-      },
+      [theme.breakpoints.down('md')]: { width: MENU_BUTTON_SPACE },
     },
 
     '& .menu-logo': {
@@ -60,7 +55,14 @@ const StyledMenu = styled('div')(({ theme }) => {
       'color': '#ffffff',
 
       // the file has no size of its own, and WebKit (iOS) then draws it wider than the menu
-      '& img': { flex: 1, minWidth: 0, width: '100%', height: 'auto' },
+      '& img': {
+        flex: 1,
+        minWidth: 0,
+        width: '100%',
+        height: 'auto',
+        // phones and small tablets need the room for the page's trail
+        [theme.breakpoints.down('md')]: { display: 'none' },
+      },
     },
 
     'li, a': {

@@ -211,12 +211,14 @@ const createCustomTheme = (mode: PaletteMode) => {
           }
 
           .RaLayout-appFrame {
-            margin-top: ${APP_BAR_HEIGHT}px !important;
-            height: calc(100vh - ${APP_BAR_HEIGHT}px);
+            /* the top bar, as high as it needs to be, and below it the content */
+            margin-top: 0 !important;
+            height: 100vh;
+            height: 100dvh; /* without what a phone's browser covers with its own bars */
           }
 
           .RaLayout-contentWithSidebar {
-            height: 100%;
+            flex: 1 1 0;
             min-height: 0;
           }
 
@@ -239,6 +241,10 @@ const createCustomTheme = (mode: PaletteMode) => {
             #main-content {
               margin-left: 0;
             }
+          }
+
+          .RaShow-card {
+            min-width: 0;
           }
 
           .RaShow-main,
@@ -293,9 +299,16 @@ const createCustomTheme = (mode: PaletteMode) => {
           .app-list .RaList-actions {
             position: relative;
             padding-bottom: 48px !important;
+            /* on a phone too the actions are right of the last filters (react-admin: upside down on a card,
+               and squeezed by a long table) */
+            flex-direction: row;
+            flex-shrink: 0;
+            align-items: flex-end !important;
+            background: none;
 
             .MuiToolbar-root {
               position: static;
+              background: none;
             }
 
             .list-filter-row {
@@ -470,6 +483,8 @@ const createCustomTheme = (mode: PaletteMode) => {
 
             td {
               .MuiToolbar-root {
+                /* react-admin fixes a toolbar to the bottom of a phone's screen */
+                position: static;
                 background: none !important;
                 min-height: 0 !important;
                 padding: 0 !important;
@@ -513,7 +528,9 @@ const createCustomTheme = (mode: PaletteMode) => {
             // its shadow on scrolled content is a child below it (AppHeader)
             'boxShadow': 'none',
             'overflow': 'visible',
-            'height': APP_BAR_HEIGHT,
+            'minHeight': APP_BAR_HEIGHT,
+            'flexShrink': 0,
+            'zIndex': theme.zIndex.appBar,
             'justifyContent': 'flex-start',
             'padding': 0,
             'marginLeft': '0 !important',
