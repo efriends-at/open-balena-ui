@@ -6,13 +6,24 @@ export const logFontFamily = 'ui-monospace, SFMono-Regular, Menlo, Monaco, Conso
 export const logPollIntervalMs = 2000;
 export const maximumLogEntries = 5000;
 
+export type LogSeverity = 'error' | 'warning' | 'info' | 'debug' | 'default';
+
 export interface DeviceLogEntry {
   timestamp: string;
   message: string;
+  /** stated by the source; otherwise read from the message */
+  severity?: LogSeverity;
   isStdErr?: boolean;
   isSystem?: boolean;
   serviceId?: number;
 }
+
+/** What a log source sends that is followed on the device itself: a debug container or the host OS. */
+export type StreamedLogEvent =
+  | ({ type: 'log' } & Pick<DeviceLogEntry, 'timestamp' | 'message' | 'severity'>)
+  | { type: 'error'; message: string }
+  | { type: 'end' }
+  | { type: 'ping' };
 
 export interface LogTextStyle {
   color?: string;
@@ -116,7 +127,8 @@ export const plainLogMessage = (message: string): string =>
     .map(({ text }) => text)
     .join('');
 
-export const logSeverity = (entry: DeviceLogEntry): 'error' | 'warning' | 'info' | 'debug' | 'default' => {
+export const logSeverity = (entry: DeviceLogEntry): LogSeverity => {
+  if (entry.severity) return entry.severity;
   if (entry.isStdErr) return 'error';
   const message = plainLogMessage(entry.message).trim();
   if (message.startsWith('{')) {

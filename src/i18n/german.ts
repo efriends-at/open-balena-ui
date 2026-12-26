@@ -362,6 +362,8 @@ export const german: Record<string, string> = {
   'Internal': 'Intern',
   'Unknown service': 'Unbekannter Service',
   'Host OS': 'Host OS',
+  'The operating system journal, read from the device over SSH while selected':
+    'Das Journal des Betriebssystems, per SSH vom Gerät gelesen, solange es ausgewählt ist',
   'Operational': 'In Betrieb',
   'Reduced functionality': 'Eingeschränkt',
   'Configuring': 'Wird konfiguriert',

@@ -4,6 +4,7 @@
 
 import { hostStepsScript, parseHostStepLine, type HostStepEvent } from './hostSteps';
 import { isContainerName } from './remoteTarget';
+import type { StreamedLogEvent } from './deviceLogs';
 import { t } from '../i18n';
 
 // balenaOS calls its engine balena-engine (older: balena); plain docker elsewhere
@@ -332,18 +333,10 @@ export const containerActionScript = (target: ControlTarget, action: ContainerAc
 // ---------------------------------------------------------------------------------------------
 // Logs of a debug container (the supervisor does not send them to the API)
 
-export interface ContainerLogLine {
-  timestamp: string;
-  message: string;
-}
-
-export type ContainerLogEvent =
-  ({ type: 'log' } & ContainerLogLine) | { type: 'error'; message: string } | { type: 'end' } | { type: 'ping' };
-
 export const containerLogsScript = (name: string, tail = 200): string =>
   debugContainerSelection(name) + `exec "$engine" logs -f -t --tail ${tail} "$cid" 2>&1`;
 
-export const parseContainerLogLine = (line: string): ContainerLogEvent | undefined => {
+export const parseContainerLogLine = (line: string): StreamedLogEvent | undefined => {
   const match = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z) ?(.*)$/.exec(line);
   return match ? { type: 'log', timestamp: match[1], message: match[2] } : undefined;
 };

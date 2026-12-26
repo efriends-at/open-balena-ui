@@ -483,8 +483,13 @@ These variables can be supplied through the standard Vite `.env` files (for exam
 ## Device logs
 
 The device dashboard polls logs automatically about every two seconds while at least one source is selected. Use the App
-and Supervisor checklist menus to combine sources; Host OS is the first Supervisor-menu entry. The log buttons in
-service tables toggle the same selections. Clearing all selections empties the viewer and stops polling.
+and Supervisor checklist menus to combine sources. The log buttons in service tables toggle the same selections.
+Clearing all selections empties the viewer and stops polling.
+
+**Host OS** shows the operating system's journal (kernel, systemd, network, VPN, updates) without the containers' output.
+Devices do not send it to the API: it is read over the built-in SSH access, only while selected, so the device must be
+online and its host reachable. balenaOS keeps the journal in memory; it starts anew with each boot unless persistent
+logging is configured.
 
 Log contents use the terminal's monospace font. ANSI colors are preserved safely, and structured JSON `level`/`severity`
 fields color informational, warning, and error messages. Download exports the currently displayed, filtered entries as

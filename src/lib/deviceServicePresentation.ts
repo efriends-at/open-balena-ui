@@ -10,8 +10,9 @@ export const deviceLogServiceEvent = 'open-balena-ui:select-device-log-service';
 export interface DeviceLogServiceSelection {
   serviceId: number;
   serviceName: string;
-  // container: a debug container's logs, read from its engine (the API has only the app's)
-  logSource?: 'service' | 'supervisor' | 'container';
+  // container, host: a debug container's and the host OS's logs, read on the device (the API has only the
+  // app's and the supervisor's)
+  logSource?: 'service' | 'supervisor' | 'container' | 'host';
   deviceId?: number | string;
   serviceGroup?: 'app' | 'supervisor' | 'container';
 }
@@ -24,6 +25,24 @@ export const containerLogSelection = (name: string): DeviceLogServiceSelection =
   let hash = 2166136261;
   for (const character of name) hash = Math.imul(hash ^ character.charCodeAt(0), 16777619) >>> 0;
   return { serviceId: -(hash || 1), serviceName: name, logSource: 'container', serviceGroup: 'container' };
+};
+
+/** Whether a source is followed on the device itself instead of polled from the API. */
+export const isStreamedLogSource = ({ logSource }: Pick<DeviceLogServiceSelection, 'logSource'>): boolean =>
+  logSource === 'container' || logSource === 'host';
+
+/** The host OS journal. Its id is below those of the containers, which have 32 bits. */
+export const HOST_LOG_SELECTION: DeviceLogServiceSelection = {
+  serviceId: -(2 ** 32),
+  serviceName: 'Host OS',
+  logSource: 'host',
+};
+
+/** What the supervisor itself reports to the API; part of its service "core" where the API knows that one. */
+export const SUPERVISOR_LOG_SELECTION: DeviceLogServiceSelection = {
+  serviceId: 0,
+  serviceName: 'Supervisor',
+  serviceGroup: 'supervisor',
 };
 
 export const relationshipId = (value: unknown): number | string | undefined => {

@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   containerLogSelection,
+  HOST_LOG_SELECTION,
+  isStreamedLogSource,
+  SUPERVISOR_LOG_SELECTION,
   deviceServiceTerminalTargets,
   deviceServiceLogSource,
   getServiceColors,
@@ -460,4 +463,18 @@ test('running debug containers are terminal targets and have their own log sourc
   assert.equal(source.logSource, 'container');
   assert.equal(containerLogSelection('net').serviceId, source.serviceId);
   assert.notEqual(containerLogSelection('other').serviceId, source.serviceId);
+});
+
+test('the host OS journal is a source of its own, apart from what the supervisor reports', () => {
+  const fromSupervisor = { message: 'default stream', serviceId: null };
+  const fromHost = { message: 'journal', serviceId: HOST_LOG_SELECTION.serviceId };
+  assert.ok(matchesDeviceServiceLog(fromHost, HOST_LOG_SELECTION));
+  assert.ok(!matchesDeviceServiceLog(fromSupervisor, HOST_LOG_SELECTION));
+  assert.ok(matchesDeviceServiceLog(fromSupervisor, SUPERVISOR_LOG_SELECTION));
+  assert.ok(!matchesDeviceServiceLog(fromHost, SUPERVISOR_LOG_SELECTION));
+  assert.ok(!matchesDeviceServiceLog(fromHost, { serviceId: 21, logSource: 'supervisor' }));
+  assert.deepEqual(
+    [HOST_LOG_SELECTION, containerLogSelection('net'), SUPERVISOR_LOG_SELECTION].map(isStreamedLogSource),
+    [true, true, false],
+  );
 });

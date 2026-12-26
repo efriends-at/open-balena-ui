@@ -47,6 +47,7 @@ test('container structured log levels get severity colors without guessing from 
   assert.equal(logSeverity(entry(1, '{not JSON')), 'default');
   assert.equal(logSeverity({ ...entry(1), isStdErr: true }), 'error');
   assert.equal(logSeverity({ ...entry(1), isSystem: true }), 'warning');
+  assert.equal(logSeverity({ ...entry(1, '{"level":"info"}'), severity: 'error' }), 'error');
 });
 
 test('OSC hyperlinks stop at the first BEL or ESC-backslash terminator and preserve displayed and exported labels', () => {

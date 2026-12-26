@@ -8,6 +8,7 @@ import {
   Box,
   Button,
   Checkbox,
+  FormControlLabel,
   IconButton,
   LinearProgress,
   Menu,
@@ -28,10 +29,13 @@ import type { OpenBalenaAuthProvider } from '../authProvider/openbalenaAuthProvi
 import {
   containerLogSelection,
   deviceServiceLogSource,
+  HOST_LOG_SELECTION,
+  isStreamedLogSource,
+  SUPERVISOR_LOG_SELECTION,
   type DeviceLogServiceSelection,
 } from '../lib/deviceServicePresentation';
 import { useDeviceContainers } from './useDeviceContainers';
-import { useContainerLogs } from './useContainerLogs';
+import { useStreamedLogs } from './useStreamedLogs';
 import {
   clearLogBuffer,
   exportDeviceLogs,
@@ -121,6 +125,36 @@ const SourceMenu: React.FC<{ label: string; choices: DeviceLogServiceSelection[]
   );
 };
 
+/** The host OS journal: a source of its own, so that no "all" checkbox opens a connection to the device. */
+const HostSource: React.FC = () => {
+  const { selected, toggle } = useDeviceLogSelection();
+  return (
+    <Tooltip title={t('The operating system journal, read from the device over SSH while selected')}>
+      <FormControlLabel
+        label={t('Host OS')}
+        control={
+          <Checkbox
+            size='small'
+            checked={selected.some(({ serviceId }) => serviceId === HOST_LOG_SELECTION.serviceId)}
+            onChange={() => toggle(HOST_LOG_SELECTION)}
+          />
+        }
+        // like the menus next to it: a checkbox and a button's label
+        sx={{
+          'm': 0,
+          'pr': 0.5,
+          '& .MuiFormControlLabel-label': {
+            typography: 'button',
+            fontSize: 13,
+            textTransform: 'none',
+            color: 'primary.main',
+          },
+        }}
+      />
+    </Tooltip>
+  );
+};
+
 export const DeviceLogs: React.FC = () => {
   const maximize = usePanelMaximize('logs');
   const collapsible = usePanelOpen('logs');
@@ -139,8 +173,8 @@ export const DeviceLogs: React.FC = () => {
   const follow = React.useRef(true);
   const measuredHeight = React.useRef(0);
   const active = selected.length > 0;
-  // the API has the app's and the supervisor's logs; debug containers are followed on their engine
-  const apiActive = selected.some((source) => source.logSource !== 'container');
+  // the API has the app's and the supervisor's logs; the other sources are followed on the device
+  const apiActive = selected.some((source) => !isStreamedLogSource(source));
   const uuid = record?.uuid;
   const { debugContainers } = useDeviceContainers(record);
   const theme = useTheme();
@@ -160,16 +194,15 @@ export const DeviceLogs: React.FC = () => {
   const distinct = (choices: DeviceLogServiceSelection[]) =>
     choices.filter((entry, index) => choices.findIndex(({ serviceId }) => serviceId === entry.serviceId) === index);
   const appChoices = distinct(presentation.appServices.flatMap(choice));
+  const supervisorServices = presentation.supervisorServices.flatMap(choice);
   const supervisorChoices = distinct([
-    { serviceId: 0, serviceName: 'Host OS', serviceGroup: 'supervisor' },
-    ...presentation.supervisorServices.flatMap(choice),
+    ...(supervisorServices.some(({ logSource }) => logSource === 'supervisor') ? [] : [SUPERVISOR_LOG_SELECTION]),
+    ...supervisorServices,
   ]);
   const containerChoices = debugContainers.map((container) => containerLogSelection(container.name));
   for (const source of selected) {
-    if (
-      [...appChoices, ...containerChoices, ...supervisorChoices].some(({ serviceId }) => serviceId === source.serviceId)
-    )
-      continue;
+    const choices = [HOST_LOG_SELECTION, ...appChoices, ...containerChoices, ...supervisorChoices];
+    if (choices.some(({ serviceId }) => serviceId === source.serviceId)) continue;
     // Keep selected services reachable when the device changes releases or an API relationship disappears.
     const group =
       source.logSource === 'container'
@@ -180,7 +213,7 @@ export const DeviceLogs: React.FC = () => {
     group.push(source);
   }
 
-  useContainerLogs(uuid, selected, (entries) => setBuffer((current) => mergeLogSnapshot(current, entries)), setError);
+  useStreamedLogs(uuid, selected, (entries) => setBuffer((current) => mergeLogSnapshot(current, entries)), setError);
 
   React.useEffect(() => {
     setBuffer({ entries: [] });
@@ -295,6 +328,7 @@ export const DeviceLogs: React.FC = () => {
           <SourceMenu label={t('App')} choices={appChoices} />
           <SourceMenu label={t('Containers')} choices={containerChoices} />
           <SourceMenu label={t('Supervisor')} choices={supervisorChoices} />
+          <HostSource />
           <Tooltip title={showTimestamps ? t('Hide timestamps') : t('Show timestamps')}>
             <IconButton
               size='small'

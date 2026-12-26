@@ -31,8 +31,9 @@ import {
   parseDebugOptions,
   parseDebugStartLine,
   type ContainerAction,
-  type ContainerLogEvent,
 } from '../../src/lib/deviceContainers';
+import type { StreamedLogEvent } from '../../src/lib/deviceLogs';
+import { hostJournalScript, parseHostJournalLine } from '../../src/lib/hostJournal';
 import {
   isResetRequest,
   parseResetLine,
@@ -405,9 +406,22 @@ export const createRemoteAccessBackend = (config = loadRemoteAccessConfig()): Re
     invalid: 'A valid device UUID and container name are required.',
     closeOnAbort: true,
     handle: ({ body, ssh, res }) =>
-      streamEvents<ContainerLogEvent>(
+      streamEvents<StreamedLogEvent>(
         res,
         (send) => runHostLines(ssh.client, containerLogsScript(body.name as string), parseContainerLogLine, send),
+        { heartbeat: true },
+      ),
+  });
+
+  // The host OS journal while its log source is selected.
+  deviceRoute('/remote/host-logs', {
+    isValid: () => true,
+    invalid: 'A valid device UUID is required.',
+    closeOnAbort: true,
+    handle: ({ ssh, res }) =>
+      streamEvents<StreamedLogEvent>(
+        res,
+        (send) => runHostLines(ssh.client, hostJournalScript(), parseHostJournalLine, send),
         { heartbeat: true },
       ),
   });

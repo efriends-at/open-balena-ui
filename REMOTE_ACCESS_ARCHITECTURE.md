@@ -528,25 +528,33 @@ Supervisor entries, without including other application messages.
 
 ## Device log viewer
 
-Logs use the existing openBalena `GET /device/v2/<uuid>/logs` API with the logged-in user's bearer token. They do not
+App and Supervisor logs use the existing openBalena `GET /device/v2/<uuid>/logs` API with the logged-in user's bearer token. They do not
 travel over terminal WebSockets, open an SSH connection, or acquire an ephemeral SSH key. Keeping the log viewer active
 therefore does not postpone SSH-key cleanup after the user's last shell/file operation ends.
 
 The dashboard's device-scoped selection provider is shared by the App/Supervisor checklist menus and the service-table
-log buttons. Buttons toggle sources rather than replacing all other selections. Host OS appears first in the Supervisor
-checklist, followed by the Supervisor services in dashboard order. Group checkboxes select/deselect all their sources.
+log buttons. Buttons toggle sources rather than replacing all other selections. The Supervisor checklist has the
+Supervisor services in dashboard order; without a `core` service among them, a **Supervisor** entry stands for what the
+Supervisor itself reports. Group checkboxes select/deselect all their sources.
 Returning to **Select Container (clear selection)**, or unchecking every source, immediately empties the window and
 stops polling. A new device starts with no selected sources.
 
-While sources are selected, one non-overlapping polling loop fetches the API's combined snapshot immediately and then
+The logs of debug containers and of the **Host OS** are not in the API. While such a source is selected, the browser
+holds one NDJSON response per source (`POST /remote/containers/logs`, `POST /remote/host-logs`), for which ob-ui runs a
+fixed command over the user's SSH access: `journalctl --follow` for the Host OS, starting with its last 500 entries,
+queried without the lines that the engine writes for containers. Deselecting the source closes the response and the SSH
+connection. Host OS is a checkbox of its own, so that no group checkbox opens a connection to the device. Entries are
+colored by their syslog priority.
+
+While API sources are selected, one non-overlapping polling loop fetches the API's combined snapshot immediately and then
 approximately two seconds after each request completes. Selected-source filtering happens in the browser, so the number
 of API requests does not grow with the number of selected sources. Requests are aborted and timers removed when the
 viewer unmounts, the device changes, or all sources are deselected. Failures appear explicitly in an alert; repeated
 identical errors do not flood the console.
 
 Numeric millisecond timestamps and ISO timestamps are normalized to ISO. Snapshots are merged in chronological order,
-deduplicating already captured entries while preserving repeated identical entries within a snapshot. Overlapping Host
-OS/default Supervisor-core selections do not duplicate physical log entries. The browser retains at most 5,000 entries
+deduplicating already captured entries while preserving repeated identical entries within a snapshot. Overlapping
+default Supervisor/Supervisor-core selections do not duplicate physical log entries. The browser retains at most 5,000 entries
 and prevents evicted history from being replayed. This is a bounded tail viewer: messages lost from the API's tail
 between polls cannot be recovered, and a download is not a complete historical device-log archive.
 
