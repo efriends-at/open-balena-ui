@@ -61,9 +61,11 @@ export const isFinished = ({ step }: MigrationJob): boolean =>
 
 /** The job as the steps of HostStepsProgress. */
 export const migrationSteps = (job: MigrationJob): HostStepsState<ShownStep> => {
-  const steps = job.prepareOnly ? PREPARE_STEPS : ALL_STEPS;
   const failed = job.step === 'failed';
   const current = failed ? (job.failedAt ?? 'preparing') : job.step;
+  // a switch that was found running is finished by a job that only prepares, too
+  const switching = current === 'done' || ALL_STEPS.indexOf(current as ShownStep) > 0;
+  const steps = job.prepareOnly && !switching ? PREPARE_STEPS : ALL_STEPS;
   // the prepared device waits before "writing"
   const position =
     current === 'done' || current === 'prepared'
@@ -105,6 +107,13 @@ export const migrationView = ({ status, deviceType, expectedDeviceType, blocker 
   }
   return status.phase === 'new' ? 'ready' : status.phase;
 };
+
+/**
+ * Before the switch the device goes on only up to it: nobody may have confirmed it yet. A switch that already runs is
+ * finished all the same.
+ */
+export const continuesPreparation = ({ status }: MigrationCheck): boolean =>
+  status.phase === 'new' || status.phase === 'prepared';
 
 export type MigrationGroup = 'done' | 'updating' | 'failed' | 'waiting' | 'offline';
 

@@ -323,6 +323,18 @@ download() {
   case "$code" in 0) echo ok ;; 35|51|58|60|77) echo certificates ;; *) echo offline ;; esac
 }
 
+# The log as a terminal would show it: of text that overwrites itself only the last state, curl's meter as a sentence.
+readable() {
+  awk '
+    /^ +% Total +% Received/ || /^ +Dload +Upload/ { next }
+    { n = split($0, part, "\r"); line = part[n]; if (line == "" && n > 1) line = part[n - 1] }
+    split(line, f, " ") == 12 && f[10] ~ /^[0-9-]+:[0-9-]+:[0-9-]+$/ {
+      if (f[2] != "0") printf "[migrate64] downloaded %s of %s (%s %%)%s, %s/s\n", f[4], f[2], f[3], f[11] ~ /[0-9]/ ? ", " f[11] " left" : "", f[12]
+      next
+    }
+    { print line }'
+}
+
 status() {
   local phase problem="" hw="" arch="" running=false lines="" free
   phase=$(phase)
@@ -332,7 +344,7 @@ status() {
   systemctl is-active -q $UNIT && running=true
   arch=$(balena-engine inspect -f '{{.State.Running}} {{.Image}}' balena_supervisor 2>/dev/null \
     | { read -r up image && [ "$up" = true ] && balena-engine image inspect -f '{{.Architecture}}' "$image"; } 2>/dev/null) || true
-  lines=$(tail -n 200 "$(ls -t $LOGDIR/*.log 2>/dev/null | head -n 1)" 2>/dev/null | sed -n '/^----- snapshot/q;p' | tail -n 60) || true
+  lines=$(tail -n 200 "$(ls -t $LOGDIR/*.log 2>/dev/null | head -n 1)" 2>/dev/null | sed -n '/^----- snapshot/q;p' | readable | tail -n 60) || true
   free=$(df -Pk /mnt/data | awk 'NR==2{print $4}')
   jq -cn --arg phase "$phase" --arg model "$(tr -d '\0' </proc/device-tree/model)" --arg kernel "$(uname -m)" \
     --arg deviceType "${hw%%|*}" --arg targetVersion "${hw##*|}" --arg problem "$problem" \

@@ -173,6 +173,27 @@ test('waits while a step runs on the device', async () => {
   assert.equal(calls[calls.length - 1], 'a reboot as raspberrypi3-64');
 });
 
+test('finishes a switch that it finds running, but starts none without the confirmation', async () => {
+  const { devices, calls, manager, rounds, job } = setup();
+  const { status } = devices.get('a')!;
+  Object.assign(status, { phase: 'prepared', running: true });
+  await manager.start(user, ['a'], true);
+  await rounds(2);
+  assert.equal((await job()).step, 'writing');
+  Object.assign(status, { phase: 'committed', running: false });
+  await rounds(1);
+  assert.equal(calls[calls.length - 1], 'a reboot as raspberrypi3-64');
+
+  const second = setup();
+  Object.assign(second.devices.get('a')!.status, { phase: 'prepared', running: true });
+  await second.manager.start(user, ['a'], true);
+  await second.rounds(1);
+  second.devices.get('a')!.status.running = false;
+  await second.rounds(3);
+  assert.equal((await second.job()).step, 'prepared');
+  assert.deepEqual(second.calls, []);
+});
+
 test('a rollback of the device puts its type back and stops the others', async () => {
   const { devices, calls, manager, rounds, job } = setup(['a', 'b']);
   await manager.start(user, ['a', 'b'], false);

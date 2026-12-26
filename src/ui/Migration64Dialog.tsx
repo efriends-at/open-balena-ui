@@ -20,7 +20,14 @@ import { useAuthProvider, useDataProvider, useNotify, useRefresh } from 'react-a
 import type { OpenBalenaDataProvider } from '../dataProvider/openBalenaDataProvider';
 import { remoteTransferUrl, responseError } from '../lib/builtInRemoteAccess';
 import { errorText } from '../lib/errorText';
-import { failureText, isFinished, MIGRATION_STEP_LABEL, migrationSteps, migrationView } from '../lib/migration64';
+import {
+  continuesPreparation,
+  failureText,
+  isFinished,
+  MIGRATION_STEP_LABEL,
+  migrationSteps,
+  migrationView,
+} from '../lib/migration64';
 import { saveBlob } from '../lib/saveFile';
 import type { MigrationCheck, MigrationJob } from '../types/migration64';
 import { formatElapsedDuration } from '../i18n/dateTime';
@@ -306,8 +313,12 @@ export const Migration64Dialog: React.FC<Migration64DialogProps> = ({ device, on
             {t('Prepare')}
           </Button>
         ) : null}
-        {view === 'interrupted' ? (
-          <Button variant='contained' onClick={() => start(false)} disabled={migrations.busy}>
+        {view === 'interrupted' && check.data ? (
+          <Button
+            variant='contained'
+            onClick={() => start(continuesPreparation(check.data))}
+            disabled={migrations.busy}
+          >
             {t('Continue')}
           </Button>
         ) : null}

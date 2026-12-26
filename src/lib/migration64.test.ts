@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { DeviceMigrationStatus, MigrationCheck, MigrationJob } from '../types/migration64';
 import { stepsProgress } from './hostSteps';
-import { migrationCounts, migrationSteps, migrationView } from './migration64';
+import { continuesPreparation, migrationCounts, migrationSteps, migrationView } from './migration64';
 
 const job = (values: Partial<MigrationJob>): MigrationJob => ({
   deviceUuid: 'a',
@@ -55,6 +55,7 @@ test('shows the steps of a migration with the one that runs or failed', () => {
   assert.equal(stepsProgress(done), 100);
   assert.deepEqual([done.finished, done.ok], [true, true]);
   assert.deepEqual(statuses({ step: 'preparing', prepareOnly: true }), ['running']);
+  assert.equal(statuses({ step: 'writing', prepareOnly: true }).length, 7);
 });
 
 test('offers what fits the state of the device', () => {
@@ -72,6 +73,16 @@ test('offers what fits the state of the device', () => {
 test('a type that differs in the middle of a migration is not a wrong one', () => {
   for (const phase of ['committed', 'testing'] as const) {
     assert.equal(migrationView(check({ phase }, { deviceType: 'raspberrypi3-64' })), 'interrupted');
+  }
+});
+
+test('a preparation found running goes on without the switch, which nobody has confirmed', () => {
+  const preparing = check({ running: true });
+  assert.equal(migrationView(preparing), 'interrupted');
+  assert.equal(continuesPreparation(preparing), true);
+  assert.equal(continuesPreparation(check({ phase: 'prepared', running: true })), true);
+  for (const phase of ['committed', 'testing', 'booted'] as const) {
+    assert.equal(continuesPreparation(check({ phase, running: true })), false);
   }
 });
 
