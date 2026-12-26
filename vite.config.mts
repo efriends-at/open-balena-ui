@@ -53,6 +53,7 @@ export default defineConfig(({ mode }) => {
         '/service-status': 'http://127.0.0.1:3001',
         '/ip-locations': 'http://127.0.0.1:3001',
         '/rollouts': 'http://127.0.0.1:3001',
+        '/migrations64': 'http://127.0.0.1:3001',
         '/remote': {
           target: 'http://127.0.0.1:3001',
           ws: true,

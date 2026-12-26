@@ -1320,4 +1320,81 @@ export const german: Record<string, string> = {
   '%{count} already done': '%{count} schon fertig',
   '%{count} pinned by hand, left out': '%{count} von Hand gepinnt, ausgelassen',
   '%{count} left out: not available for their device type': '%{count} ausgelassen: für ihren Gerätetyp nicht verfügbar',
+  'Check device type': 'Gerätetyp prüfen',
+  'Migrate to 64-bit': 'Auf 64 Bit migrieren',
+  'A step on the device failed.': 'Ein Schritt am Gerät ist fehlgeschlagen.',
+  'Change device type, Supervisor and OS': 'Gerätetyp, Supervisor und OS umstellen',
+  'Check and prepare': 'Prüfen und vorbereiten',
+  'Prepared': 'Vorbereitet',
+  'Prepared, waiting for its turn': 'Vorbereitet, wartet bis es dran ist',
+  'Reboot, waiting for the device': 'Neustart, warten auf das Gerät',
+  'Save the logs and clean up': 'Logs sichern und aufräumen',
+  'Switch the Supervisor to 64-bit': 'Supervisor auf 64 Bit wechseln',
+  "Wait for the device's self-test": 'Selbsttest des Geräts abwarten',
+  'The certificates of the device are broken: it cannot download the image.':
+    'Die Zertifikate des Geräts sind kaputt: Es kann das Image nicht laden.',
+  'The device cannot reach the download server.': 'Das Gerät erreicht den Download-Server nicht.',
+  'The device has not come back after the reboot. If it stays away, only the SD card helps: see rollback-32bit/README.txt on its boot partition.':
+    'Das Gerät ist nach dem Neustart nicht zurückgekommen. Bleibt es weg, hilft nur die SD-Karte: siehe rollback-32bit/README.txt auf der Boot-Partition.',
+  'The new system did not pass its self-test. The device runs with 32-bit again, as before.':
+    'Das neue System hat den Selbsttest nicht bestanden. Das Gerät läuft wieder mit 32 Bit, wie vorher.',
+  'The step took too long. The device can be continued from where it is.':
+    'Der Schritt hat zu lange gedauert. Das Gerät kann dort weitermachen, wo es steht.',
+  'There is not enough free space on the device.': 'Am Gerät ist zu wenig Speicherplatz frei.',
+  'This device cannot be migrated.': 'Dieses Gerät kann nicht migriert werden.',
+  'Waiting for the preparation': 'Wartet auf die Vorbereitung',
+  'Write and verify the 64-bit system': '64-Bit-System schreiben und prüfen',
+  'A migration of this device is not complete. It can go on from where the device is.':
+    'Eine Migration dieses Geräts ist nicht abgeschlossen. Sie kann dort weitergehen, wo das Gerät steht.',
+  'Check again': 'Nochmal prüfen',
+  'Checking the device…': 'Gerät wird geprüft …',
+  'Correct device type': 'Gerätetyp korrigieren',
+  'Correct': 'Korrigieren',
+  'Download logs': 'Logs herunterladen',
+  'During the preparation the device goes on as usual: it downloads the image (194 MB), verifies it and backs up its boot partition.':
+    'Während der Vorbereitung läuft das Gerät normal weiter: Es lädt das Image (194 MB), prüft es und sichert die Boot-Partition.',
+  'Enter %{name} to confirm': 'Zum Bestätigen %{name} eingeben',
+  'Free space': 'Speicherplatz frei',
+  'If the new system has problems, the device returns to 32-bit on its own. If it does not start at all, only the SD card on site helps.':
+    'Hat das neue System Probleme, kehrt das Gerät von selbst zu 32 Bit zurück. Startet es gar nicht, hilft nur die SD-Karte vor Ort.',
+  'It passed its self-test, and the Supervisor runs with 64-bit too.':
+    'Der Selbsttest ist bestanden, und auch der Supervisor läuft mit 64 Bit.',
+  'Not possible at the moment, trying again: %{error}': 'Gerade nicht möglich, neuer Versuch folgt: %{error}',
+  'Prepare': 'Vorbereiten',
+  'Target: %{version}.': 'Ziel: %{version}.',
+  'The app is not reachable for a few minutes.': 'Die App ist einige Minuten nicht erreichbar.',
+  'The device already runs with 64-bit, and its device type matches the hardware.':
+    'Das Gerät läuft schon mit 64 Bit, und der Gerätetyp passt zur Hardware.',
+  'The device keeps its system.': 'Das Gerät behält sein System.',
+  'The device runs the balenaOS of another type: it then installs the matching one and reboots. This case has not been tested on a device yet.':
+    'Auf dem Gerät läuft das balenaOS eines anderen Typs: Es installiert danach das passende und startet neu. Dieser Fall wurde noch an keinem Gerät getestet.',
+  'The device runs with 64-bit.': 'Das Gerät läuft mit 64 Bit.',
+  'The device type is corrected.': 'Der Gerätetyp ist korrigiert.',
+  'The logs could not be loaded.': 'Die Logs konnten nicht geladen werden.',
+  'The matching Supervisor and balenaOS releases are set together with the type.':
+    'Das passende Supervisor- und balenaOS-Release werden gemeinsam mit dem Typ gesetzt.',
+  'The migrations are paused.': 'Die Migrationen sind pausiert.',
+  'balenaOS %{version} (64-bit)': 'balenaOS %{version} (64 Bit)',
+  'not possible': 'nicht möglich',
+  'possible': 'möglich',
+  'openBalena has the type %{current}, but the device is a %{expected}.':
+    'In openBalena steht der Typ %{current}, das Gerät ist aber ein %{expected}.',
+  '%{count} selected device is left out: it is not registered as 32-bit.':
+    '%{count} ausgewähltes Gerät wird ausgelassen: Es ist nicht als 32 Bit eingetragen.',
+  '%{count} selected devices are left out: they are not registered as 32-bit.':
+    '%{count} ausgewählte Geräte werden ausgelassen: Sie sind nicht als 32 Bit eingetragen.',
+  'All devices are checked and prepared, then migrated one after the other. If one fails, the others wait until you continue. Devices that are offline wait too.':
+    'Alle Geräte werden geprüft und vorbereitet und dann eines nach dem anderen migriert. Schlägt eines fehl, warten die anderen, bis du weitermachst. Auch Geräte, die offline sind, warten.',
+  'Enter the number of devices (%{count}) to confirm': 'Zum Bestätigen die Anzahl der Geräte (%{count}) eingeben',
+  'Hardware': 'Hardware',
+  'Migrate now': 'Jetzt migrieren',
+  'None of the selected devices is registered as 32-bit.': 'Keines der ausgewählten Geräte ist als 32 Bit eingetragen.',
+  'Paused. A device that is being migrated goes on; no further one starts.':
+    'Pausiert. Ein Gerät, das gerade migriert wird, läuft weiter; es startet kein weiteres.',
+  'Remove finished': 'Fertige entfernen',
+  'Stop after this device': 'Nach diesem Gerät anhalten',
+  'Stopped, because a device failed. Look at it first, then continue with the others.':
+    'Angehalten, weil ein Gerät fehlgeschlagen ist. Sieh es dir zuerst an und mach dann mit den anderen weiter.',
+  'You can close this window, the migration goes on. It is listed under the running processes.':
+    'Du kannst das Fenster schließen, die Migration läuft weiter. Du findest sie unter den laufenden Prozessen.',
 };

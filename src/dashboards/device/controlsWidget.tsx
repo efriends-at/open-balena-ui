@@ -7,6 +7,7 @@ import RestartAltIcon from '@mui/icons-material/RestartAlt';
 import ReplayIcon from '@mui/icons-material/Replay';
 import DeleteSweepIcon from '@mui/icons-material/DeleteSweep';
 import StorageIcon from '@mui/icons-material/Storage';
+import MoveUpIcon from '@mui/icons-material/MoveUp';
 import WifiOffIcon from '@mui/icons-material/WifiOff';
 import RestoreIcon from '@mui/icons-material/Restore';
 import { Box, Tooltip } from '@mui/material';
@@ -21,6 +22,9 @@ import { Panel } from '../../ui/Panel';
 import { DiskCheckDialog } from '../../ui/DiskCheckDialog';
 import { WifiDeleteDialog } from '../../ui/WifiDeleteDialog';
 import { SupervisorResetDialog } from '../../ui/SupervisorResetDialog';
+import { Migration64Dialog } from '../../ui/Migration64Dialog';
+import { useDeviceTypeSlugs } from '../../ui/useDeviceTypeSlugs';
+import { canCheckHardware, runs32Bit } from '../../lib/migration64';
 import { t } from '../../i18n';
 
 type DeviceRecord = RaRecord & {
@@ -44,7 +48,9 @@ const DeviceActionsMenu: React.FC<{
   checkDisks: () => void;
   deleteWifi: () => void;
   resetSupervisor: () => void;
-}> = ({ record, invokeSupervisor, confirm, checkDisks, deleteWifi, resetSupervisor }) => {
+  migrate: () => void;
+}> = ({ record, invokeSupervisor, confirm, checkDisks, deleteWifi, resetSupervisor, migrate }) => {
+  const deviceType = useDeviceTypeSlugs([record])(record);
   const offline = record['is connected to vpn'] !== true;
   const applicationId = record['belongs to-application'];
   const items: { label: string; icon: React.ReactElement; danger?: boolean; onClick: () => void }[] = [
@@ -87,6 +93,15 @@ const DeviceActionsMenu: React.FC<{
           onConfirm: () => invokeSupervisor(record, 'shutdown'),
         }),
     },
+    ...(canCheckHardware(deviceType)
+      ? [
+          {
+            label: runs32Bit(deviceType) ? t('Migrate to 64-bit') : t('Check device type'),
+            icon: <MoveUpIcon />,
+            onClick: migrate,
+          },
+        ]
+      : []),
     ...(applicationId
       ? [
           {
@@ -141,6 +156,7 @@ const ControlsWidget: React.FC<React.PropsWithChildren> = ({ children }) => {
   const [diskCheckOpen, setDiskCheckOpen] = React.useState(false);
   const [wifiDeleteOpen, setWifiDeleteOpen] = React.useState(false);
   const [supervisorResetOpen, setSupervisorResetOpen] = React.useState(false);
+  const [migrationOpen, setMigrationOpen] = React.useState(false);
 
   // command: a Supervisor API path below /v1 (blink, reboot, shutdown) or /v2 (applications/<id>/...)
   const invokeSupervisor = React.useCallback(
@@ -237,6 +253,7 @@ const ControlsWidget: React.FC<React.PropsWithChildren> = ({ children }) => {
             checkDisks={() => setDiskCheckOpen(true)}
             deleteWifi={() => setWifiDeleteOpen(true)}
             resetSupervisor={() => setSupervisorResetOpen(true)}
+            migrate={() => setMigrationOpen(true)}
           />
         }
       >
@@ -251,6 +268,7 @@ const ControlsWidget: React.FC<React.PropsWithChildren> = ({ children }) => {
       {supervisorResetOpen && (
         <SupervisorResetDialog device={record as DeviceRecord} onClose={() => setSupervisorResetOpen(false)} />
       )}
+      {migrationOpen && <Migration64Dialog device={record as DeviceRecord} onClose={() => setMigrationOpen(false)} />}
     </>
   );
 };

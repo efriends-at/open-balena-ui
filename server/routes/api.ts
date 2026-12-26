@@ -8,8 +8,10 @@ import fleetImageRoutes from './fleetImage';
 import serviceStatusRoutes from './serviceStatus';
 import ipLocationRoutes from './ipLocation';
 import rolloutRoutes from './rollouts';
+import { createMigrationRouter } from './migration64';
+import type { MigrationService } from '../migration64';
 
-export const createApiRouter = (remoteRouter?: Router): Router => {
+export const createApiRouter = (remoteRouter?: Router, migrations?: MigrationService): Router => {
   const router = Router();
   if (remoteRouter) {
     router.use(remoteRouter);
@@ -27,5 +29,6 @@ export const createApiRouter = (remoteRouter?: Router): Router => {
   router.use(serviceStatusRoutes);
   router.use(ipLocationRoutes);
   router.use(rolloutRoutes);
+  router.use(createMigrationRouter(migrations));
   return router;
 };

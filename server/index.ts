@@ -7,6 +7,7 @@ import { bootstrapGlobalAdminFromEnvironment } from './bootstrapGlobalAdmin';
 import { createRemoteAccessBackend, type RemoteAccessBackend } from './remoteAccess';
 import { attachUnavailableRemoteUpgrade } from './remoteAccess/unavailable';
 import { rolloutService } from './rollouts';
+import { MigrationService } from './migration64';
 import { createTrustedProxyPolicy } from './remoteAccess/clientAddress';
 
 dotenv.config();
@@ -31,7 +32,8 @@ if (process.env.OPEN_BALENA_TUNNEL_URL) {
 if (!remoteAccess) {
   attachUnavailableRemoteUpgrade(server);
 }
-app.use(createApiRouter(remoteAccess?.router));
+const migrations = remoteAccess && new MigrationService(remoteAccess.hosts);
+app.use(createApiRouter(remoteAccess?.router, migrations));
 app.use(createClientRouter({ clientDir: CLIENT_DIR, remoteAccessEnabled: Boolean(remoteAccess) }));
 
 const start = async (): Promise<void> => {
@@ -39,6 +41,7 @@ const start = async (): Promise<void> => {
   server.listen(PORT, HOST, () => {
     console.log(`Running open-balena-ui on http://${HOST}:${PORT}`);
     rolloutService()?.start();
+    migrations?.start();
   });
 };
 
@@ -46,6 +49,7 @@ let stopping = false;
 const shutdown = async (): Promise<void> => {
   if (stopping) return;
   stopping = true;
+  migrations?.stop();
   await rolloutService()?.stop();
   await remoteAccess?.shutdown();
   await new Promise<void>((resolve) => server.close(() => resolve()));

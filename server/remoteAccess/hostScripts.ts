@@ -48,11 +48,12 @@ export interface ScriptResult {
   disconnected: boolean;
 }
 
-// Runs a fixed host OS script and collects its output and exit code.
+// Runs a fixed host OS script, with `input` as its stdin, and collects its output and exit code.
 export const runHostScript = (
   client: Pick<Client, 'exec'>,
   script: string,
   timeoutMs = 20_000,
+  input?: string,
 ): Promise<ScriptResult> =>
   new Promise((resolve, reject) => {
     client.exec(script, (error: Error | undefined, channel: ClientChannel) => {
@@ -77,5 +78,6 @@ export const runHostScript = (
       });
       channel.on('close', () => finish(exitCode === undefined));
       channel.on('error', () => finish(true));
+      if (input !== undefined) channel.end(input);
     });
   });

@@ -90,10 +90,10 @@
     "dev:local": "vite --mode local",
     "build": "npm run build:client && npm run build:server",
     "build:client": "vite build",
-    "build:server": "ncc build server/index.ts -o dist/server -m",
+    "build:server": "ncc build server/index.ts -o dist/server -m && cp server/migration64/device.sh dist/server/",
     "preview": "vite preview --outDir dist/client",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test src/authProvider/*.test.ts src/components/*.test.ts src/dataProvider/*.test.ts src/i18n/*.test.ts src/lib/*.test.ts src/versions/*.test.ts server/*.test.ts server/remoteAccess/*.test.ts server/rollouts/*.test.ts test/*.test.ts",
+    "test": "tsx --test src/authProvider/*.test.ts src/components/*.test.ts src/dataProvider/*.test.ts src/i18n/*.test.ts src/lib/*.test.ts src/versions/*.test.ts server/*.test.ts server/remoteAccess/*.test.ts server/rollouts/*.test.ts server/migration64/*.test.ts test/*.test.ts",
     "prettier": "prettier --write ."
   },
   "browserslist": {

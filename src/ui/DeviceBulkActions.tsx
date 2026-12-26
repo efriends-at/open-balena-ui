@@ -42,7 +42,7 @@ interface TargetChoice {
   knownIssues?: string[];
 }
 
-const useSelectedDevices = () => {
+export const useSelectedDevices = () => {
   const { selectedIds = [] } = useListContext();
   const { data = [], isPending } = useGetMany<DeviceRecord>(
     'device',

@@ -33,6 +33,7 @@ import { useCreateDevice, useSetServicesForNewDevice } from '../lib/device';
 import CopyChip from '../ui/CopyChip';
 import { DeviceListAddDeviceButton } from '../ui/FleetAddDevice';
 import { BulkOsUpdateButton, BulkReleaseButton, BulkSupervisorUpdateButton } from '../ui/DeviceBulkActions';
+import { BulkMigrate64Button } from '../ui/Migration64Overview';
 import DeleteDeviceButton, { DeleteDeviceButtonProps } from '../ui/DeleteDeviceButton';
 import DeviceConnectButton from '../ui/DeviceConnectButton';
 import DeviceServicesButton from '../ui/DeviceServicesButton';
@@ -142,6 +143,7 @@ const DeviceBulkActionButtons = (
     <BulkReleaseButton />
     <BulkOsUpdateButton />
     <BulkSupervisorUpdateButton />
+    <BulkMigrate64Button />
     <CustomBulkActionButtons />
   </>
 );

@@ -10,6 +10,7 @@ import { OVERRIDES_SORT, listSortedByOverrides, overridesKindOf } from '../lib/v
 import { listClientSorted, parseClientSort } from '../lib/clientSort';
 import { getMergedList, isMergedList } from '../lib/mergedLists';
 import type { IpLocations } from '../types/ipLocation';
+import type { MigrationAction, MigrationCheck, Migrations } from '../types/migration64';
 import type { ServiceStatus } from '../types/serviceStatus';
 import type {
   ActiveRollouts,
@@ -129,6 +130,13 @@ export type OpenBalenaDataProvider = DataProvider & {
   getFleetConfig(params: FleetImageOptions): Promise<Record<string, unknown>>;
   startFleetImage(params: FleetImageOptions): Promise<FleetImageStatus>;
   getFleetImageStatus(params: { id: string; signal?: AbortSignal }): Promise<FleetImageStatus>;
+  /** The move of devices from 32-bit to 64-bit balenaOS, run by the UI server (server/migration64). */
+  getMigrations(params?: { signal?: AbortSignal }): Promise<Migrations>;
+  startMigrations(params: { deviceUuids: string[]; prepareOnly: boolean }): Promise<Migrations>;
+  changeMigrations(params: { action: MigrationAction }): Promise<Migrations>;
+  checkMigration(params: { deviceUuid: string; signal?: AbortSignal }): Promise<MigrationCheck>;
+  /** Sets the device type that matches the hardware, with its balenaOS and Supervisor releases. */
+  correctDeviceType(params: { deviceUuid: string }): Promise<MigrationCheck>;
   /** Staged rollouts to the devices of a fleet, run by the UI server (server/rollouts). */
   getActiveRollouts(params?: { signal?: AbortSignal }): Promise<ActiveRollouts>;
   getRollouts(params: { fleetId: number; signal?: AbortSignal }): Promise<FleetRollouts>;
@@ -227,6 +235,8 @@ export const openBalenaDataProvider = (
   const databaseProvider = postgrestDataProvider('/admin-db', httpClient);
   const deviceSnapshots = new DeviceSnapshots();
   const pinnedReleaseField = versions.resource('isPinnedOnRelease', serverVersion);
+  const postJson = async (path: string, body: unknown, signal?: AbortSignal): Promise<unknown> =>
+    (await httpClient(path, { method: 'POST', body: JSON.stringify(body), signal })).json;
   const route = (resource: string): DataProvider => {
     if (DIRECT_DB_RESOURCES.has(resource)) {
       return databaseProvider;
@@ -345,6 +355,12 @@ export const openBalenaDataProvider = (
       const { json } = await httpClient('/ip-locations', { method: 'POST', body: JSON.stringify({ addresses }) });
       return (json as { locations: IpLocations }).locations;
     },
+    getMigrations: async ({ signal } = {}) => (await httpClient('/migrations64', { signal })).json as Migrations,
+    startMigrations: async (params) => (await postJson('/migrations64', params)) as Migrations,
+    changeMigrations: async (params) => (await postJson('/migrations64/action', params)) as Migrations,
+    checkMigration: async ({ deviceUuid, signal }) =>
+      (await postJson('/migrations64/check', { deviceUuid }, signal)) as MigrationCheck,
+    correctDeviceType: async (params) => (await postJson('/migrations64/device-type', params)) as MigrationCheck,
     getActiveRollouts: async ({ signal } = {}) => {
       const { json } = await httpClient('/rollouts/active', { signal });
       return json as ActiveRollouts;

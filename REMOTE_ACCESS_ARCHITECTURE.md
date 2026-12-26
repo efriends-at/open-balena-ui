@@ -829,6 +829,10 @@ upgrade and when transfer resume need not survive replacement. Multiple replicas
 SSH sockets themselves cannot migrate between processes. A replaced pod closes its terminals and interrupts active
 uploads and downloads; the current upload protocol restarts from byte zero.
 
+The [migration to 64-bit](README.md#32-bit-to-64-bit-migration) (`server/migration64`) keeps its jobs in memory too and
+connects with the token of the user who started them. It needs one replica: several could switch more than one device at a
+time. What runs on a device is a systemd unit there (`obui-migrate64`), so a lost connection or server does not stop it.
+
 ## Configuration
 
 The implementation recognizes the following remote-access settings. Exact parsing and defaults are tested in server

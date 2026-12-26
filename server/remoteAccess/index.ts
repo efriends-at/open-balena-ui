@@ -4,6 +4,7 @@ import { Transform, type Duplex } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { json as jsonBody, Router } from 'express';
 import type { Request, Response } from 'express';
+import type { JWTPayload } from 'jose';
 import type { ClientChannel, Stats } from 'ssh2';
 import { WebSocket, WebSocketServer } from 'ws';
 import authorize, { type AuthorizedLocals } from '../middleware/authorize';
@@ -172,8 +173,18 @@ export const transferParameters = (
   };
 };
 
+/** Fixed commands on the host OS of devices for the server's own jobs, with the rights of the user who started them. */
+export interface DeviceHosts {
+  /** the user of a request, whose token `authorize` has checked */
+  identify(req: Request, auth: JWTPayload): Promise<RemoteIdentity>;
+  /** fails without access to the device's host OS */
+  authorize(identity: RemoteIdentity, deviceUuid: string): Promise<void>;
+  connect<T>(identity: RemoteIdentity, deviceUuid: string, run: (client: SshLease['client']) => Promise<T>): Promise<T>;
+}
+
 export interface RemoteAccessBackend {
   router: Router;
+  hosts: DeviceHosts;
   attach(server: HttpServer): void;
   shutdown(): Promise<void>;
 }
@@ -808,8 +819,22 @@ export const createRemoteAccessBackend = (config = loadRemoteAccessConfig()): Re
     });
   };
 
+  const hosts: DeviceHosts = {
+    identify: (req, auth) => resolveRemoteIdentity(req, auth, config.apiUrl),
+    authorize: (identity, deviceUuid) => authorizeDevice(identity, config.apiUrl, deviceUuid),
+    connect: async (identity, deviceUuid, run) => {
+      const ssh = await connectSsh(config, keys, quota, identity, deviceUuid);
+      try {
+        return await run(ssh.client);
+      } finally {
+        ssh.close();
+      }
+    },
+  };
+
   return {
     router,
+    hosts,
     attach(server) {
       server.on('upgrade', upgrade);
     },

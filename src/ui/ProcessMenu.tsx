@@ -7,8 +7,11 @@ import { deviceListPath, OVERALL_STATUS_FILTER } from '../lib/deviceListLink';
 import { fleetTabs, fleetUrl, showPath } from '../lib/detailPages';
 import { loadDeviceUpdates, type DeviceUpdate } from '../lib/deviceUpdates';
 import { fleetName } from '../lib/fleetName';
+import { isFinished, migrationCounts } from '../lib/migration64';
+import { Migration64Overview } from './Migration64Overview';
 import { RolloutBar, RolloutStatusChip, rolloutTitle } from './RolloutStatus';
 import { processRefreshMs, useActiveRollouts } from './useActiveRollouts';
+import { useMigrations64 } from './useMigrations64';
 import { t } from '../i18n';
 
 const SHOWN_UPDATES = 10;
@@ -31,6 +34,10 @@ export const ProcessMenu: React.FC = () => {
   const close = () => setAnchor(null);
   const rolloutQuery = useActiveRollouts();
   const updateQuery = useDeviceUpdates();
+  const { jobs, error: migrationError } = useMigrations64();
+  const [migrationsOpen, setMigrationsOpen] = React.useState(false);
+  // a failed one stays until it is removed: it needs the user
+  const migrating = jobs.some((job) => !isFinished(job) || job.step === 'failed');
   const rollouts = rolloutQuery.data?.rollouts ?? [];
   const updates = updateQuery.data ?? NO_UPDATES;
   const { data: fleets } = useGetMany(
@@ -38,8 +45,8 @@ export const ProcessMenu: React.FC = () => {
     { ids: rollouts.map(({ fleetId }) => fleetId) },
     { enabled: rollouts.length > 0 },
   );
-  const error = rolloutQuery.error ?? updateQuery.error;
-  const count = rollouts.length + updates.length;
+  const error = rolloutQuery.error ?? updateQuery.error ?? migrationError;
+  const count = rollouts.length + updates.length + (migrating ? 1 : 0);
   const label = t('Running processes');
   return (
     <>
@@ -85,6 +92,18 @@ export const ProcessMenu: React.FC = () => {
             <RolloutBar counts={counts} height={8} />
           </MenuItem>
         ))}
+        {migrating ? <ListSubheader>{t('Migrate to 64-bit')}</ListSubheader> : null}
+        {migrating ? (
+          <MenuItem
+            onClick={() => {
+              close();
+              setMigrationsOpen(true);
+            }}
+            sx={{ display: 'block' }}
+          >
+            <RolloutBar counts={migrationCounts(jobs)} height={8} />
+          </MenuItem>
+        ) : null}
         {updates.length ? <ListSubheader>{t('Updates')}</ListSubheader> : null}
         {updates.slice(0, SHOWN_UPDATES).map(({ id, name, kind, progress }) => (
           <MenuItem key={id} component={Link} to={showPath('device', id)} onClick={close} sx={{ display: 'block' }}>
@@ -114,6 +133,7 @@ export const ProcessMenu: React.FC = () => {
           </MenuItem>
         ) : null}
       </Menu>
+      {migrationsOpen ? <Migration64Overview onClose={() => setMigrationsOpen(false)} /> : null}
     </>
   );
 };

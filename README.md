@@ -168,6 +168,31 @@ processes has them on every page, with the devices that update their app or OS; 
 A fleet has one rollout at a time. The server needs `OPEN_BALENA_ROLLOUT_API_KEY` and a bucket, see
 [Configuration](#configuration). Users need the right to change the fleet.
 
+### 32-bit to 64-bit migration
+
+Moves a Raspberry Pi 3 (Model B/B+) or Zero 2 W from 32-bit balenaOS (`raspberrypi3`) to 64-bit (`raspberrypi3-64` or
+`raspberrypi0-2w-64`) without flashing its SD card. The board itself decides about the type, not its entry in openBalena.
+Needs [remote access](#exposing-device-connection-endpoints).
+
+- **One device**: **Actions > Migrate to 64-bit** on its page checks the hardware, the free space (1 GB) and the
+  download. **Prepare** downloads and verifies the image while the device goes on as usual. **Migrate now**, after its
+  name is entered, writes the system, changes type, Supervisor and OS in openBalena, and reboots.
+- **Several devices**: select them in the device list. Up to four are prepared at the same time, but only one is
+  switched. If one fails after that point, the others wait for **Continue**. Offline devices wait for up to a day.
+- **Device type**: for the 64-bit types the entry is called **Check device type**. If openBalena has another type than
+  the hardware, **Correct** sets the right one with its Supervisor and balenaOS releases.
+
+What happens when something goes wrong:
+
+- A new system that fails its self-test (up to 15 minutes) goes back to 32-bit on its own; the migration then sets the
+  type in openBalena back too.
+- A new system that does not boot at all needs the SD card: `rollback-32bit/README.txt` on its boot partition says how.
+- The progress is on the device, the list of migrations only in the memory of the UI server. After a restart of the
+  server open the dialog of the device again and choose **Continue**.
+- The logs stay on the device in `/mnt/data/migrate64-logs`; the dialog downloads them.
+
+The migration installs balenaOS 6.10.24. Newer versions come with a [rollout](#rollouts) afterwards.
+
 ### Adding devices
 
 **Add device** (fleet list, fleet page, and device list) generates a provisioning configuration for a fleet. The dialog

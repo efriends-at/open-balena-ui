@@ -24,11 +24,14 @@ export const succeeded = (state: HostStepsState<string>): boolean => !!state.ok 
 export const HostStepsProgress = <S extends string>({
   state,
   labels,
+  notes,
   success,
   failure,
 }: {
   state: HostStepsState<S>;
   labels: Record<S, string>;
+  /** shown at the right of a step */
+  notes?: Partial<Record<S, string>>;
   success: React.ReactNode;
   failure: React.ReactNode;
 }) => {
@@ -60,13 +63,18 @@ export const HostStepsProgress = <S extends string>({
               color: entry.status === 'pending' || entry.status === 'skipped' ? 'text.secondary' : 'text.primary',
             }}
           >
-            <Box sx={{ width: 20, display: 'flex', justifyContent: 'center' }}>
+            <Box sx={{ width: 20, flexShrink: 0, display: 'flex', justifyContent: 'center' }}>
               <StepIcon status={entry.status} />
             </Box>
             <Typography variant='body2'>
               {labels[entry.step]}
               {entry.status === 'skipped' ? t(' (skipped)') : ''}
             </Typography>
+            {notes?.[entry.step] ? (
+              <Typography variant='body2' color='text.secondary' sx={{ ml: 'auto', whiteSpace: 'nowrap' }}>
+                {notes[entry.step]}
+              </Typography>
+            ) : null}
           </Box>
         ))}
       </Box>

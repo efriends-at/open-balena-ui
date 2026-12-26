@@ -27,20 +27,12 @@ import type {
 import { errorText } from '../lib/errorText';
 import { FLEET_FILTER } from '../lib/deviceListLink';
 import { fleetImageProgressLabel, provisioningKeyExpiry, type KeyExpiry } from '../lib/fleetAddDevice';
+import { saveBlob, saveFile } from '../lib/saveFile';
 import { t } from '../i18n';
 
 // Fleet "Add device" (like balenaCloud): a balenaOS image preconfigured for the fleet, or only its
 // config.json for an image flashed separately. A new device registers itself on first boot with a
 // provisioning key and gets its own UUID.
-
-const saveFile = (href: string, fileName: string) => {
-  const link = document.createElement('a');
-  link.href = href;
-  link.download = fileName;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-};
 
 const FleetAddDeviceDialog: React.FC<{ fleet?: Record<string, any>; onClose: () => void }> = ({ fleet, onClose }) => {
   const dataProvider = useDataProvider<OpenBalenaDataProvider>();
@@ -125,9 +117,7 @@ const FleetAddDeviceDialog: React.FC<{ fleet?: Record<string, any>; onClose: () 
     setActionError(undefined);
     try {
       const config = await dataProvider.getFleetConfig(options());
-      const url = URL.createObjectURL(new Blob([JSON.stringify(config, null, 2)], { type: 'application/json' }));
-      saveFile(url, 'config.json');
-      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      saveBlob(new Blob([JSON.stringify(config, null, 2)], { type: 'application/json' }), 'config.json');
       notify(t('config.json downloaded. It contains a new provisioning key.'), { type: 'info' });
     } catch (error) {
       setActionError(errorText(error, t('Unable to generate config.json.')));
