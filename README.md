@@ -175,7 +175,8 @@ Moves a Raspberry Pi 3 (Model B/B+) or Zero 2 W from 32-bit balenaOS (`raspberry
 Needs [remote access](#exposing-device-connection-endpoints).
 
 - **One device**: **Actions > Migrate to 64-bit** on its page checks the hardware, the free space (1 GB) and the
-  download. **Prepare** downloads and verifies the image while the device goes on as usual. **Migrate now**, after its
+  download. **Prepare** downloads the image from `files.balena-cloud.com` and verifies it while the device goes on as
+  usual; a lost connection continues where it was, also when **Prepare** is started again. **Migrate now**, after its
   name is entered, writes the system, changes type, Supervisor and OS in openBalena, and reboots.
 - **Several devices**: select them in the device list. Up to four are prepared at the same time, but only one is
   switched. If one fails after that point, the others wait for **Continue**. Offline devices wait for up to a day.

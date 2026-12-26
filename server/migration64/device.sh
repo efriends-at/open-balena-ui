@@ -25,20 +25,32 @@
 #    If the new OS does not boot at all there is NO remote rollback: SD card to a PC, see rollback-32bit/README.txt.
 set -euo pipefail
 
-# the 64-bit image for the hardware (see checks): device type, version, checksums of the download and its root partition
+# balena's image download (api.balena-cloud.com/download) always starts at the beginning. The same file can be put
+# together from the parts of the image, which are served with ranges: a gzip header, the parts one after the other, and
+# the end of the gzip file (last block, checksum, size). So a broken download continues where it is.
+FILES=https://files.balena-cloud.com
+GZ_START='\037\213\010\000\000\000\000\000\000\377'
+
+# the 64-bit image for the hardware (see checks): device type, version, checksums of the download and its root partition,
+# sizes of the parts of the download
 image_for() { # <raspberrypi3-64|raspberrypi0-2w-64>
   DT64=$1
   case "$DT64" in
     raspberrypi3-64)
       VERSION="6.10.24+rev2"
       GZ_SHA256="66d9ea7436aed65d3f12ca870647ba8b0c792cd765d8058c65ccc2b51184fbbd"
+      PARTS="4242 5272054 154138114 338457 4126 22391 4115 44053505"
+      GZ_END='\003\000\263\006\343\344\000\000\300\070'
       ROOT_SHA256="b64bd4fcff6335beb16186fdf717b5afad6813945e39986b3053ddafa1e58395" ;;
     raspberrypi0-2w-64)
       VERSION="6.10.24+rev1"
       GZ_SHA256="8ebe46adcf43455b1477d540047351d12f189a33ce80404a87df5d83a1db2586"
+      PARTS="4241 5252515 148184460 338445 4126 22387 4115 44057326"
+      GZ_END='\003\000\110\341\241\257\000\000\300\070'
       ROOT_SHA256="52c9642011f132bc691cd60eeaa864c371ca1bee5f97d82026896c1dfaa2bd99" ;;
   esac
-  URL="https://api.balena-cloud.com/download?deviceType=$DT64&version=${VERSION/+/%2B}&fileType=.gz"
+  URL="$FILES/images/$DT64/${VERSION/+/%2B}/compressed"
+  GZ_SIZE=$((${PARTS// /+} + 20))
 }
 # partition layout of the images (sectors of 512 bytes), identical to balenaOS raspberrypi3 devices
 P1_START=8192;  P1_SIZE=81920
@@ -50,6 +62,7 @@ MIN_ROOT_SIZE=638976
 WORK=/mnt/data/migrate64
 LOGDIR=/mnt/data/migrate64-logs
 UNIT=obui-migrate64
+RETRY_SECONDS=15
 # "<command> <exit code>" of the last run
 LAST=$LOGDIR/last-run
 # prepare is done / commit has switched the boot path (it stays after a rollback to 32-bit)
@@ -127,15 +140,56 @@ check_image() {
   log "image: $DT64 $VERSION, has $DTB"
 }
 
+size_of() { stat -c %s "$1" 2>/dev/null || echo 0; }
+
+# Downloads what is still missing of the image. Lost connections are normal on slow lines: it only gives up when nothing
+# more has arrived in ten attempts.
+fetch_image() { # <file>
+  local file=$1 have before size start=10 number=0 attempts=0
+  have=$(size_of "$file")
+  if [ "$have" -lt 10 ] || [ "$have" -gt "$GZ_SIZE" ]; then
+    printf "$GZ_START" > "$file"; have=10
+  else
+    log "continuing at $((have / 1048576)) MB"
+  fi
+  for size in $PARTS; do
+    while [ "$have" -lt $((start + size)) ]; do
+      before=$have
+      curl -fsS --connect-timeout 30 --speed-limit 500 --speed-time 60 \
+        -r $((have - start))-$((size - 1)) "$URL/part-$number.deflate" >> "$file" || true
+      have=$(size_of "$file")
+      if [ "$have" -ge $((start + size)) ]; then break; fi
+      if [ "$have" -gt "$before" ]; then attempts=0; else attempts=$((attempts + 1)); fi
+      [ $attempts -lt 10 ] || die "the download does not get any further, $((have / 1048576)) of $((GZ_SIZE / 1048576)) MB are there"
+      log "connection lost at $((have / 1048576)) MB, continuing"
+      sleep $RETRY_SECONDS
+    done
+    start=$((start + size)); number=$((number + 1))
+  done
+  printf "$GZ_END" | tail -c +$((have - start + 1)) >> "$file"
+}
+
+# while the image is on its way
+download_progress() {
+  local have
+  [ -f $WORK/image.img.gz.part ] || return 0
+  hardware >/dev/null 2>&1
+  have=$(size_of $WORK/image.img.gz.part)
+  log "downloaded $((have / 1048576)) of $((GZ_SIZE / 1048576)) MB ($((have * 100 / GZ_SIZE)) %)"
+}
+
 prepare() {
   checks
   mkdir -p $WORK; cd $WORK
   if ! echo "$GZ_SHA256  image.img.gz" | sha256sum -c --status 2>/dev/null; then
     log "downloading $DT64 $VERSION"
-    curl -fSL --retry 5 -o image.img.gz.part "$URL"
+    fetch_image image.img.gz.part
+    if ! echo "$GZ_SHA256  image.img.gz.part" | sha256sum -c; then
+      rm -f image.img.gz.part # nothing to continue from
+      die "image checksum"
+    fi
     mv image.img.gz.part image.img.gz
   fi
-  echo "$GZ_SHA256  image.img.gz" | sha256sum -c || die "image checksum"
   if ! echo "$ROOT_SHA256  rootA64.img" | sha256sum -c --status 2>/dev/null; then
     # One pass, page cache bypassed, lowest IO priority: a burst of dirty pages flushing to the SD card
     # starves disk-watchdogd (WatchdogSec=30s, reboot-force), which rebooted the first test device.
@@ -319,20 +373,8 @@ phase() {
 # whether the image can be downloaded: ok, certificates (the host's CA bundle is broken) or offline
 download() {
   local code=0
-  curl -sS -o /dev/null -m 20 https://api.balena-cloud.com/ping 2>/dev/null || code=$?
+  curl -sSI -o /dev/null -m 20 $FILES/ 2>/dev/null || code=$?
   case "$code" in 0) echo ok ;; 35|51|58|60|77) echo certificates ;; *) echo offline ;; esac
-}
-
-# The log as a terminal would show it: of text that overwrites itself only the last state, curl's meter as a sentence.
-readable() {
-  awk '
-    /^ +% Total +% Received/ || /^ +Dload +Upload/ { next }
-    { n = split($0, part, "\r"); line = part[n]; if (line == "" && n > 1) line = part[n - 1] }
-    split(line, f, " ") == 12 && f[10] ~ /^[0-9-]+:[0-9-]+:[0-9-]+$/ {
-      if (f[2] != "0") printf "[migrate64] downloaded %s of %s (%s %%)%s, %s/s\n", f[4], f[2], f[3], f[11] ~ /[0-9]/ ? ", " f[11] " left" : "", f[12]
-      next
-    }
-    { print line }'
 }
 
 status() {
@@ -344,7 +386,8 @@ status() {
   systemctl is-active -q $UNIT && running=true
   arch=$(balena-engine inspect -f '{{.State.Running}} {{.Image}}' balena_supervisor 2>/dev/null \
     | { read -r up image && [ "$up" = true ] && balena-engine image inspect -f '{{.Architecture}}' "$image"; } 2>/dev/null) || true
-  lines=$(tail -n 200 "$(ls -t $LOGDIR/*.log 2>/dev/null | head -n 1)" 2>/dev/null | sed -n '/^----- snapshot/q;p' | readable | tail -n 60) || true
+  lines=$(tail -n 200 "$(ls -t $LOGDIR/*.log 2>/dev/null | head -n 1)" 2>/dev/null | sed -n '/^----- snapshot/q;p' | tail -n 60) || true
+  [ "$running:$phase" != true:new ] || lines="$lines"$'\n'"$(download_progress)"
   free=$(df -Pk /mnt/data | awk 'NR==2{print $4}')
   jq -cn --arg phase "$phase" --arg model "$(tr -d '\0' </proc/device-tree/model)" --arg kernel "$(uname -m)" \
     --arg deviceType "${hw%%|*}" --arg targetVersion "${hw##*|}" --arg problem "$problem" \
