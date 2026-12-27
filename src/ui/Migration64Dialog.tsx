@@ -52,7 +52,7 @@ const CheckTable: React.FC<{ check: MigrationCheck }> = ({ check }) => {
     {
       label: t('System'),
       value: `balenaOS ${status.osVersion} (${status.kernel === 'aarch64' ? '64' : '32'} Bit)`,
-      ok: blocker?.code !== 'unsupported',
+      ok: blocker?.code !== 'unsupported' && blocker?.code !== 'newer-os',
     },
     ...(status.phase === 'new'
       ? [

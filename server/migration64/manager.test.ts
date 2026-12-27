@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { DeviceMigrationStatus } from '../../src/types/migration64';
 import type { DeviceCommand } from './device';
+import { ChangeRefusedError } from './deviceType';
 import { blockerOf, MigrationManager, type DeviceHost } from './manager';
 
 const user = { userId: 1, username: 'alice', token: 'token' };
@@ -70,9 +71,11 @@ const setup = (uuids: string[] = ['a']) => {
     {
       current: async (_authorization, uuid) => ({ name: `Device ${uuid}`, deviceType: devices.get(uuid)!.type }),
       verify: async (_authorization, uuid) => {
+        if (failing.has(`${uuid} verify refused`)) throw new ChangeRefusedError('downgrade');
         if (failing.has(`${uuid} verify`)) throw new Error('not allowed');
       },
       change: async (_authorization, uuid, type, version) => {
+        if (failing.has(`${uuid} change refused`)) throw new ChangeRefusedError('downgrade');
         if (failing.has(`${uuid} change`)) throw new Error('api down');
         const device = devices.get(uuid)!;
         if (device.type !== type) calls.push(`${uuid} type ${type} ${version}`);
@@ -143,6 +146,36 @@ test('does not touch the boot path if the change in openBalena is not possible',
   assert.equal((await job()).step, 'waiting');
   assert.equal((await job()).problem, 'not allowed');
   assert.deepEqual(calls, ['a prepare']);
+});
+
+test('never writes to a device with a newer OS, also if it was updated after the preparation', async () => {
+  const { devices, calls, manager, rounds, job } = setup();
+  await manager.start(user, ['a'], true);
+  await rounds(3);
+  devices.get('a')!.status.osVersion = '9.4.3+rev1';
+  await manager.start(user, ['a'], false);
+  await rounds(3);
+  assert.deepEqual((await job()).failure, { code: 'newer-os', detail: '9.4.3+rev1 > 6.10.24+rev2' });
+  assert.equal((await manager.list(user)).paused, undefined);
+  assert.deepEqual(calls, ['a prepare']);
+});
+
+test('stops at once when openBalena refuses the change', async () => {
+  const before = setup();
+  before.failing.add('a verify refused');
+  await before.manager.start(user, ['a'], false);
+  await before.rounds(4);
+  assert.deepEqual((await before.job()).failure, { code: 'refused', detail: 'downgrade' });
+  assert.deepEqual(before.calls, ['a prepare']);
+
+  const after = setup(['a', 'b']);
+  after.failing.add('a change refused');
+  await after.manager.start(user, ['a', 'b'], false);
+  await after.rounds(4);
+  assert.deepEqual((await after.job()).failure, { code: 'refused', detail: 'downgrade' });
+  assert.equal((await after.job()).failedAt, 'switching');
+  assert.equal((await after.manager.list(user)).paused, 'failure');
+  assert.ok(!after.calls.some((call) => call.includes('reboot') || call === 'b commit'));
 });
 
 test('a new server continues where the device is', async () => {
@@ -287,6 +320,13 @@ test('names what is in the way before a migration', () => {
     detail: 'hardware is not',
   });
   assert.equal(blockerOf({ ...fresh(), freeMb: 500 })?.code, 'space');
+  for (const phase of ['new', 'prepared', 'rolled-back'] as const) {
+    assert.equal(blockerOf({ ...fresh(), phase, osVersion: '9.4.3+rev1' })?.code, 'newer-os', phase);
+  }
+  assert.equal(blockerOf({ ...fresh(), phase: 'booted', osVersion: '9.4.3+rev1' }), undefined);
+  for (const osVersion of ['6.7.7+rev2', '6.10.24', '6.10.24+rev2']) {
+    assert.equal(blockerOf({ ...fresh(), osVersion }), undefined, osVersion);
+  }
   assert.equal(blockerOf({ ...fresh(), download: 'certificates' })?.code, 'certificates');
   assert.equal(blockerOf({ ...fresh(), phase: 'prepared', freeMb: 500, download: 'offline' }), undefined);
 });

@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import test, { type TestContext } from 'node:test';
-import { deviceTypeApi } from './deviceType';
+import { ChangeRefusedError, deviceTypeApi } from './deviceType';
 
 const AUTH = 'Bearer token';
 
 /** openBalena with one 32-bit device, and what was changed. */
-const fakeApi = (t: TestContext, osVersions: string[]) => {
+const fakeApi = (t: TestContext, osVersions: string[], { osVersion = 'balenaOS 6.7.7', answer: status = 200 } = {}) => {
   process.env.REACT_APP_OPEN_BALENA_API_URL = 'https://api.example.test';
   process.env.REACT_APP_OPEN_BALENA_API_VERSION = 'v53.0.0';
   const patches: Array<{ url: string; body: unknown }> = [];
@@ -18,7 +18,7 @@ const fakeApi = (t: TestContext, osVersions: string[]) => {
     const url = new URL(String(input));
     if (init?.method === 'PATCH') {
       patches.push({ url: url.pathname, body: JSON.parse(String(init.body)) });
-      return new Response('OK');
+      return status === 200 ? new Response('OK') : new Response('"Attempt to downgrade"', { status });
     }
     const filter = url.searchParams.get('$filter') ?? '';
     const resource = url.pathname.split('/').pop();
@@ -28,6 +28,7 @@ const fakeApi = (t: TestContext, osVersions: string[]) => {
           {
             id: 7,
             device_name: 'demo',
+            os_version: osVersion,
             supervisor_version: '20.1.2',
             is_of__device_type: { __id: 1 },
             belongs_to__application: { __id: 3 },
@@ -78,4 +79,20 @@ test('a device with the image of another type gets the same version in the revis
   const patches = fakeApi(t, ['9.4.3', '6.10.24+rev1']);
   await deviceTypeApi.change(AUTH, 'a', 'raspberrypi3-64', '6.10.24+rev2', true);
   assert.equal((patches[0].body as Record<string, number>).should_be_operated_by__release, 61);
+});
+
+test('tells a refusal, which stays, from an error that can pass', async (t) => {
+  fakeApi(t, ['6.10.24+rev2'], { answer: 400 });
+  const change = () => deviceTypeApi.change(AUTH, 'a', 'raspberrypi3-64', '6.10.24+rev2');
+  await assert.rejects(change(), (error) => error instanceof ChangeRefusedError && /downgrade/.test(error.message));
+  fakeApi(t, ['6.10.24+rev2'], { answer: 503 });
+  await assert.rejects(change(), (error) => !(error instanceof ChangeRefusedError));
+});
+
+test('finds out before the switch that openBalena knows the device with a newer OS', async (t) => {
+  fakeApi(t, ['6.10.24+rev2'], { osVersion: 'balenaOS 9.4.3+rev1' });
+  await assert.rejects(
+    deviceTypeApi.verify(AUTH, 'a', 'raspberrypi3-64', '6.10.24+rev2'),
+    (error) => error instanceof ChangeRefusedError && /9\.4\.3\+rev1/.test(error.message),
+  );
 });

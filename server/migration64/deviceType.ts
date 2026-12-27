@@ -1,7 +1,11 @@
 import { fetchRecords, deviceTypeReleases, apiUrl, matchingRelease, odataVersion } from '../routes/deviceUpdates';
 import { importMissing } from '../rollouts/versions';
 import { rolloutApi } from '../rollouts/api';
+import { compareVersions } from '../../src/lib/balenaVersion';
 import { withPermissionHint } from '../../src/lib/httpErrorMessage';
+
+/** openBalena does not allow the change; trying again does not help. */
+export class ChangeRefusedError extends Error {}
 
 /** What the device type of a device in openBalena depends on. */
 export interface DeviceTypeApi {
@@ -28,7 +32,7 @@ const quoted = (value: string): string => `'${value.replace(/'/g, "''")}'`;
 const deviceOf = async (authorization: string, deviceUuid: string) => {
   const [device] = await fetchRecords(authorization, odataVersion(), 'device', {
     $filter: `uuid eq ${quoted(deviceUuid)}`,
-    $select: 'id,device_name,supervisor_version,is_of__device_type,belongs_to__application',
+    $select: 'id,device_name,os_version,supervisor_version,is_of__device_type,belongs_to__application',
   });
   if (!device) throw new Error('The device does not exist or is not accessible.');
   return {
@@ -36,6 +40,7 @@ const deviceOf = async (authorization: string, deviceUuid: string) => {
     name: String(device.device_name ?? ''),
     typeId: relation(device.is_of__device_type),
     fleetId: relation(device.belongs_to__application),
+    osVersion: String(device.os_version ?? ''),
     supervisorVersion: String(device.supervisor_version ?? ''),
   };
 };
@@ -87,6 +92,10 @@ export const deviceTypeApi: DeviceTypeApi = {
   },
   verify: async (authorization, deviceUuid, deviceType, osVersion) => {
     const { device } = await targetOf(authorization, deviceUuid, deviceType, osVersion);
+    // what openBalena checks too, with the version that it knows
+    if (device.osVersion && compareVersions(device.osVersion, osVersion) > 0) {
+      throw new ChangeRefusedError(`openBalena knows the device with ${device.osVersion}, newer than ${osVersion}.`);
+    }
     if (!(await rolloutApi(authorization).canChangeFleet(device.fleetId))) {
       throw new Error('You may not change the devices of this fleet.');
     }
@@ -124,9 +133,9 @@ export const deviceTypeApi: DeviceTypeApi = {
     });
     if (!response.ok) {
       const detail = (await response.text()).replace(/^"|"$/g, '').slice(0, 300);
-      throw new Error(
-        withPermissionHint(`The device type could not be changed (${response.status}): ${detail}`, response.status),
-      );
+      const message = `The device type could not be changed (${response.status}): ${detail}`;
+      if (response.status === 400 || response.status === 403) throw new ChangeRefusedError(message);
+      throw new Error(withPermissionHint(message, response.status));
     }
   },
 };

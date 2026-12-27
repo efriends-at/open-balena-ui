@@ -1341,6 +1341,10 @@ export const german: Record<string, string> = {
   'The step took too long. The device can be continued from where it is.':
     'Der Schritt hat zu lange gedauert. Das Gerät kann dort weitermachen, wo es steht.',
   'There is not enough free space on the device.': 'Am Gerät ist zu wenig Speicherplatz frei.',
+  'The device runs a newer balenaOS than the migration installs. openBalena does not allow a downgrade.':
+    'Am Gerät läuft ein neueres balenaOS, als die Migration installiert. openBalena erlaubt kein Downgrade.',
+  'openBalena refused the change of type, Supervisor and OS. If the device still runs with 32-bit after writing, its app is paused: do not restart it.':
+    'openBalena hat die Änderung von Typ, Supervisor und OS abgelehnt. Läuft das Gerät nach dem Schreiben noch mit 32 Bit, ist seine App angehalten: nicht neu starten.',
   'This device cannot be migrated.': 'Dieses Gerät kann nicht migriert werden.',
   'Waiting for the preparation': 'Wartet auf die Vorbereitung',
   'Write and verify the 64-bit system': '64-Bit-System schreiben und prüfen',

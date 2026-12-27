@@ -42,6 +42,10 @@ const ALL_STEPS: ShownStep[] = ['preparing', 'writing', 'switching', 'rebooting'
 
 const FAILURES: Record<MigrationFailureCode, string> = {
   'unsupported': t('This device cannot be migrated.'),
+  'newer-os': t('The device runs a newer balenaOS than the migration installs. openBalena does not allow a downgrade.'),
+  'refused': t(
+    'openBalena refused the change of type, Supervisor and OS. If the device still runs with 32-bit after writing, its app is paused: do not restart it.',
+  ),
   'space': t('There is not enough free space on the device.'),
   'certificates': t('The certificates of the device are broken: it cannot download the image.'),
   'offline': t('The device cannot reach the download server.'),

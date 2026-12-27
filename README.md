@@ -40,10 +40,10 @@ Pending changes settle only from device/install requests started strictly after 
 merely finish later. Supervisor version choices use the release ID resolved by the save endpoint before acknowledgment,
 so completing a version-based update returns polling to its steady-state interval.
 
-Managed dashboard widgets use the refresh owner's current installation snapshot, loading state, and errors rather
-than a second permanently fresh installation query. External container state and release changes therefore update
-service statuses, terminal/file-transfer choices, and log sources without manual invalidation. Standalone widgets keep
-their own adaptive polling when no matching refresh owner is present.
+Managed dashboard widgets use the refresh owner's current installation snapshot, loading state, and errors rather than a
+second permanently fresh installation query. External container state and release changes therefore update service
+statuses, terminal/file-transfer choices, and log sources without manual invalidation. Standalone widgets keep their own
+adaptive polling when no matching refresh owner is present.
 
 - Device lists and the devices on the Status page refresh every 30 seconds. Visible rows reporting configuration or
   deployment activity refresh in batched requests approximately every second, without refetching the entire list or
@@ -65,10 +65,10 @@ their own adaptive polling when no matching refresh owner is present.
   deployment; unrelated historical installs are excluded. Missing progress is shown as an indeterminate download rather
   than an invented percentage, and completed updates return to a single state/release.
 - Supervisor services (18.2+) also show current and incoming container states, releases, and image download progress.
-  The current release is resolved from the reported Supervisor version within the target release's application.
-  Host OS updates show the updater's reported stage and `provisioning progress` below Host OS Version; this is coarse
-  stage-based progress rather than an image download percentage. Initial provisioning is not shown as an OS update,
-  and a reported failure at 100% is displayed as an error. See [OS_AND_SUPERVISOR_UPDATES.md](OS_AND_SUPERVISOR_UPDATES.md).
+  The current release is resolved from the reported Supervisor version within the target release's application. Host OS
+  updates show the updater's reported stage and `provisioning progress` below Host OS Version; this is coarse
+  stage-based progress rather than an image download percentage. Initial provisioning is not shown as an OS update, and
+  a reported failure at 100% is displayed as an error. See [OS_AND_SUPERVISOR_UPDATES.md](OS_AND_SUPERVISOR_UPDATES.md).
 - Periodic device polling runs only while the browser page is in the foreground. Log polling remains independent at
   approximately two seconds while sources are selected; device refreshes do not reconnect SSH terminals.
 - Device field editors initialize their draft and load choices once per opening. Background refreshes continue without
@@ -91,15 +91,15 @@ The columns (**Manage columns**) and the rows per page are kept for each list in
 after signing out.
 
 Creating and editing variables, tags, devices, and fleets opens a dialog instead of navigating away from the list.
-Saving closes the dialog and refreshes the list behind it. Lists embedded in a device page (variables, tags) prefill
-the device and return to that page after saving.
+Saving closes the dialog and refreshes the list behind it. Lists embedded in a device page (variables, tags) prefill the
+device and return to that page after saving.
 
 ### Device list filters
 
 Besides the structured filter keys, the device filter dialog offers:
 
-- **Device status**: balenaCloud's overall status values (Operational, Updating, Configuring, Post-provisioning,
-  Reduced functionality, Disconnected). openBalena never reports Inactive.
+- **Device status**: balenaCloud's overall status values (Operational, Updating, Configuring, Post-provisioning, Reduced
+  functionality, Disconnected). openBalena never reports Inactive.
 - **Update pending**: devices whose target release, Host OS, or Supervisor is set but not yet reported by the device.
   The OS and Supervisor columns show `current → target` with the same icons as the release column while a target is
   pending.
@@ -120,8 +120,8 @@ one. See [OS_AND_SUPERVISOR_UPDATES.md](OS_AND_SUPERVISOR_UPDATES.md#bulk-update
 ### Rollouts
 
 **Start a rollout** (the fleet page's **Actions** menu, and its **Rollouts** tab) updates the app, the Host OS or the
-Supervisor of a fleet's devices a few at a time: when one device is done, the next one starts. The UI server runs the rollout, so it goes on while nobody
-is signed in and after a restart of the server.
+Supervisor of a fleet's devices a few at a time: when one device is done, the next one starts. The UI server runs the
+rollout, so it goes on while nobody is signed in and after a restart of the server.
 
 | Setting                    | App    | Host OS | Supervisor | Meaning                                                                    |
 | -------------------------- | ------ | ------- | ---------- | -------------------------------------------------------------------------- |
@@ -149,13 +149,13 @@ For the app:
 
 For the Host OS and the Supervisor:
 
-- You choose a version, not a release. Each device gets the release for its device type, with the latest `+revN` revision.
-  Devices whose type has no release of the version are left out. Host OS versions must be
+- You choose a version, not a release. Each device gets the release for its device type, with the latest `+revN`
+  revision. Devices whose type has no release of the version are left out. Host OS versions must be
   [synchronized](OS_AND_SUPERVISOR_UPDATES.md) first; a missing Supervisor release is imported at the start.
 - Devices that run the version or a newer one are done from the start. There are no downgrades.
-- The rollout sets the device's target. A device is done once it has reported the version, or a newer one, for 15 minutes
-  and was online all the time. A Host OS update also counts as failed when the device reports that for ten minutes; for the
-  Supervisor there is only the time limit.
+- The rollout sets the device's target. A device is done once it has reported the version, or a newer one, for 15
+  minutes and was online all the time. A Host OS update also counts as failed when the device reports that for ten
+  minutes; for the Supervisor there is only the time limit.
 - The test devices are of different device types, as far as their number allows.
 - A fleet has no Host OS or Supervisor of its own, so the end of the rollout changes nothing for new devices. **Finish**
   sends the version to all devices that are not done yet at once, **Cancel rollout** only leaves the targets it has set.
@@ -171,8 +171,8 @@ A fleet has one rollout at a time. The server needs `OPEN_BALENA_ROLLOUT_API_KEY
 ### 32-bit to 64-bit migration
 
 Moves a Raspberry Pi 3 (Model B/B+) or Zero 2 W from 32-bit balenaOS (`raspberrypi3`) to 64-bit (`raspberrypi3-64` or
-`raspberrypi0-2w-64`) without flashing its SD card. The board itself decides about the type, not its entry in openBalena.
-Needs [remote access](#exposing-device-connection-endpoints).
+`raspberrypi0-2w-64`) without flashing its SD card. The board itself decides about the type, not its entry in
+openBalena. Needs [remote access](#exposing-device-connection-endpoints).
 
 - **One device**: **Actions > Migrate to 64-bit** on its page checks the hardware, the free space (1 GB) and the
   download. **Prepare** downloads the image from `files.balena-cloud.com` and verifies it while the device goes on as
@@ -192,7 +192,8 @@ What happens when something goes wrong:
   server open the dialog of the device again and choose **Continue**.
 - The logs stay on the device in `/mnt/data/migrate64-logs`; the dialog downloads them.
 
-The migration installs balenaOS 6.10.24. Newer versions come with a [rollout](#rollouts) afterwards.
+The migration installs balenaOS 6.10.24. Newer versions come with a [rollout](#rollouts) afterwards, not before:
+openBalena refuses a downgrade, so a 32-bit device that already runs a newer version cannot be migrated.
 
 ### Adding devices
 
@@ -201,12 +202,12 @@ asks for the balenaOS version, network (Ethernet only, or Wi-Fi + Ethernet with 
 interval, provisioning key expiry, development mode, and optional SSH public keys. It then offers two downloads:
 
 - **config.json** only, for an image that is flashed separately. Copy it onto the image's boot partition.
-- **Download image**: a balenaOS image with that `config.json` already written into its boot partition, as a gzip
-  file ready for balenaEtcher.
+- **Download image**: a balenaOS image with that `config.json` already written into its boot partition, as a gzip file
+  ready for balenaEtcher.
 
 The offered balenaOS versions are the Host OS releases known to this openBalena installation (Services > BalenaOS), so
-new devices start on an OS version the installation can update and report. Both downloads contain a new provisioning
-key for the fleet, generated by open-balena-api's `/download-config` with the user's own token.
+new devices start on an OS version the installation can update and report. Both downloads contain a new provisioning key
+for the fleet, generated by open-balena-api's `/download-config` with the user's own token.
 
 The UI server downloads the unmodified base image once per device type and version from
 `OPEN_BALENA_OS_IMAGE_SOURCE_URL`, keeps it decompressed in `OPEN_BALENA_OS_IMAGE_CACHE_DIR`, and writes `config.json`
@@ -219,10 +220,10 @@ GB); the cache keeps the `OPEN_BALENA_OS_IMAGE_CACHE_MAX_IMAGES` most recently u
 
 ### Fleet variable and tag overrides
 
-Fleet environment variables, configuration variables, and tags show how many devices override them. The badge opens
-an **Overrides of NAME** dialog listing each device (and device service) value. When the list is filtered by one fleet,
-variables that exist only as device overrides are listed above it. A device's variables page shows the inherited
-fleet variables next to its own, with an **Override** button that prefills a device variable.
+Fleet environment variables, configuration variables, and tags show how many devices override them. The badge opens an
+**Overrides of NAME** dialog listing each device (and device service) value. When the list is filtered by one fleet,
+variables that exist only as device overrides are listed above it. A device's variables page shows the inherited fleet
+variables next to its own, with an **Override** button that prefills a device variable.
 
 ![Environment variables of a device with fleet and device values](docs/screenshots/device-variables.png)
 
@@ -230,25 +231,25 @@ fleet variables next to its own, with an **Override** button that prefills a dev
 
 When `REACT_APP_DEVICE_PUBLIC_URL` is set, the device summary shows a **Public Device URL** switch and a link to
 `<REACT_APP_DEVICE_PUBLIC_URL>/<uuid>/`. The switch is a tag (default key `public-url`, see
-`REACT_APP_DEVICE_PUBLIC_URL_TAG`) with the value `true` or `false`. A device tag takes precedence over a fleet tag
-with the same key, so a fleet can enable public URLs for all devices and single devices can opt out. Serving these
-URLs is not part of this project: the deployment needs a proxy that routes `<uuid>` to the device, for example through
-the openBalena VPN, and checks the tag.
+`REACT_APP_DEVICE_PUBLIC_URL_TAG`) with the value `true` or `false`. A device tag takes precedence over a fleet tag with
+the same key, so a fleet can enable public URLs for all devices and single devices can opt out. Serving these URLs is
+not part of this project: the deployment needs a proxy that routes `<uuid>` to the device, for example through the
+openBalena VPN, and checks the tag.
 
 ### Fleet map
 
 The fleet page shows its devices on a map (OpenStreetMap), in their status color. A location is the tag `location` with
 the value `<latitude>, <longitude>` in degrees, e.g. `48.2082, 16.3738`; it can also be set on the device page. A device
-tag takes precedence over a fleet tag. The browser loads the map from `tile.openstreetmap.org`, which sees the
-shown area but no device data.
+tag takes precedence over a fleet tag. The browser loads the map from `tile.openstreetmap.org`, which sees the shown
+area but no device data.
 
 With `OPEN_BALENA_IP_LOCATION_ENABLED=true`, devices without a location are shown in a dashed circle around the place of
 their public IP address. This is an estimate: the circle's radius (25 km around a town, 100 km for a region) is an
-assumption, and mobile connections are often located at their provider. An empty device tag `location` excludes a device.
-The app's server looks the addresses up in its own copy of [DB-IP City Lite](https://db-ip.com/db/download/ip-to-city-lite)
-(CC BY 4.0), so they are not sent to anyone. It downloads the database from `download.db-ip.com` when it is first needed
-and again every month: about 60 MB, 125 MB on disk and in memory.
-Estimates are not saved.
+assumption, and mobile connections are often located at their provider. An empty device tag `location` excludes a
+device. The app's server looks the addresses up in its own copy of
+[DB-IP City Lite](https://db-ip.com/db/download/ip-to-city-lite) (CC BY 4.0), so they are not sent to anyone. It
+downloads the database from `download.db-ip.com` when it is first needed and again every month: about 60 MB, 125 MB on
+disk and in memory. Estimates are not saved.
 
 ### Device view
 
@@ -415,9 +416,9 @@ unchanged. See [OS_AND_SUPERVISOR_UPDATES.md](./OS_AND_SUPERVISOR_UPDATES.md) fo
 - `OPEN_BALENA_ROLLOUT_INTERVAL_SECONDS` Optional time between two checks of the running rollouts, default `20`.
 - `REACT_APP_OPEN_BALENA_REMOTE_URL` Optional URL of a legacy `open-balena-remote` instance, for example
   `http://remote.openbalena.local:10000`. When this is non-empty, device Connect windows use the legacy iframe flow.
-  Leave it empty or unset to use the built-in terminal and streaming SFTP implementation.
-  An explicitly empty runtime value overrides a legacy URL embedded at build time; an absent runtime setting retains
-  the build-time default. Legacy mode retains its fullscreen control even when the built-in gateway is also configured.
+  Leave it empty or unset to use the built-in terminal and streaming SFTP implementation. An explicitly empty runtime
+  value overrides a legacy URL embedded at build time; an absent runtime setting retains the build-time default. Legacy
+  mode retains its fullscreen control even when the built-in gateway is also configured.
 
 - `REACT_APP_OPEN_BALENA_API_URL` The URL (accessible to API) of the `open-balena-api` instance, i.e.
   `https://api.openbalena.local`
@@ -450,8 +451,8 @@ Device image downloads (**Add device** > **Download image**) use these server-on
 - `OPEN_BALENA_OS_IMAGE_CACHE_DIR` Directory for the decompressed base images. Defaults to
   `<os tmpdir>/open-balena-ui-os-images`. Use a volume with enough space (typically 1-2 GB per image); it does not need
   to survive restarts.
-- `OPEN_BALENA_OS_IMAGE_CACHE_MAX_IMAGES` Number of base images kept, least recently used removed first. Defaults
-  to `3`.
+- `OPEN_BALENA_OS_IMAGE_CACHE_MAX_IMAGES` Number of base images kept, least recently used removed first. Defaults to
+  `3`.
 
 Built-in remote access uses these server-only variables:
 
@@ -467,24 +468,24 @@ Built-in remote access uses these server-only variables:
 - `OPEN_BALENA_SSH_ALLOW_UNVERIFIED_HOST_KEYS` Compatibility escape hatch for devices without managed host-key pins.
   Defaults to `false`. An explicitly configured pin still rejects a mismatching key.
 - `OPEN_BALENA_REMOTE_PUBLIC_ORIGIN` Optional explicit browser-facing HTTP(S) origin, for example
-  `https://admin.example.test`. Set this when TLS terminates at a reverse proxy rather than the ob-ui socket.
-  Without it, the effective origin comes from the direct socket's HTTP/HTTPS scheme and Host header. Forwarded headers
-  are not trusted automatically.
+  `https://admin.example.test`. Set this when TLS terminates at a reverse proxy rather than the ob-ui socket. Without
+  it, the effective origin comes from the direct socket's HTTP/HTTPS scheme and Host header. Forwarded headers are not
+  trusted automatically.
 - `OPEN_BALENA_REMOTE_ALLOWED_ORIGINS` Optional comma-separated additional browser origins allowed for terminal and
   transfer requests. Same-origin checks compare scheme, hostname, and effective port; a different scheme is not
   implicitly allowed. Additional origins must be configured explicitly.
 - `OPEN_BALENA_REMOTE_TRUSTED_PROXIES` Optional comma-separated trusted proxy IPs/CIDRs, for example
   `10.0.0.10/32,10.0.0.11/32`. Empty trusts none. HTTP and WebSocket client addresses follow `X-Forwarded-For` only
   through explicitly trusted hops, stopping at the nearest untrusted address. Configure only actual ingress/proxy
-  addresses; do not trust arbitrary forwarded headers or all client networks. Blanket IPv4/IPv6 `/0` policies are rejected.
-  This address policy does not replace `OPEN_BALENA_REMOTE_PUBLIC_ORIGIN` for TLS-offload origin checks.
+  addresses; do not trust arbitrary forwarded headers or all client networks. Blanket IPv4/IPv6 `/0` policies are
+  rejected. This address policy does not replace `OPEN_BALENA_REMOTE_PUBLIC_ORIGIN` for TLS-offload origin checks.
 - `OPEN_BALENA_REMOTE_CONNECT_TIMEOUT_MS` Tunnel/SSH connection timeout and deadline for each key-store HTTP operation,
   including its response body. Defaults to `15000`.
 - `OPEN_BALENA_REMOTE_TICKET_TTL_MS` Lifetime of single-use WebSocket tickets. Defaults to `30000`.
 - `OPEN_BALENA_REMOTE_MAX_PENDING_TICKETS_PER_USER` Maximum unconsumed terminal tickets per user. Defaults to `8`.
 - `OPEN_BALENA_REMOTE_MAX_PENDING_TICKETS` Maximum unconsumed terminal tickets per server process. Defaults to `1024`.
-  Exceeding either pending-ticket limit returns HTTP `429` with `Retry-After`. Expired tickets are removed automatically,
-  without requiring another request, and consumption releases their slots.
+  Exceeding either pending-ticket limit returns HTTP `429` with `Retry-After`. Expired tickets are removed
+  automatically, without requiring another request, and consumption releases their slots.
 - `OPEN_BALENA_REMOTE_MAX_OPERATIONS_PER_USER` Maximum concurrent terminal/SFTP operations per user. Defaults to `8`.
 - `OPEN_BALENA_REMOTE_MAX_WEBSOCKETS_PER_IP` Pre-authentication bound on simultaneous terminal WebSockets per resolved
   client IP. Defaults to `8`. Trusted-proxy configuration prevents all browsers behind an ingress from sharing its IP
@@ -498,9 +499,9 @@ Built-in remote access uses these server-only variables:
 The built-in gateway also requires `OPEN_BALENA_POSTGREST_URL`, `OPEN_BALENA_JWT_SECRET`, and
 `REACT_APP_OPEN_BALENA_API_URL`, which are shared with the existing authenticated UI server routes. See
 [REMOTE_ACCESS_ARCHITECTURE.md](REMOTE_ACCESS_ARCHITECTURE.md) for protocol details, trust boundaries, host-key
-management, deployment, and troubleshooting.
-Missing JWT verification configuration prevents gateway initialization, so the UI reports built-in access as
-unconfigured rather than advertising a gateway whose requests would all fail authentication.
+management, deployment, and troubleshooting. Missing JWT verification configuration prevents gateway initialization, so
+the UI reports built-in access as unconfigured rather than advertising a gateway whose requests would all fail
+authentication.
 
 These variables can be supplied through the standard Vite `.env` files (for example `.env`, `.env.local`, or
 `.env.<mode>` when invoking `vite --mode <mode>`). The active mode is already set for the provided `npm run dev` and
@@ -512,10 +513,10 @@ The device dashboard polls logs automatically about every two seconds while at l
 and Supervisor checklist menus to combine sources. The log buttons in service tables toggle the same selections.
 Clearing all selections empties the viewer and stops polling.
 
-**Host OS** shows the operating system's journal (kernel, systemd, network, VPN, updates) without the containers' output.
-Devices do not send it to the API: it is read over the built-in SSH access, only while selected, so the device must be
-online and its host reachable. balenaOS keeps the journal in memory; it starts anew with each boot unless persistent
-logging is configured.
+**Host OS** shows the operating system's journal (kernel, systemd, network, VPN, updates) without the containers'
+output. Devices do not send it to the API: it is read over the built-in SSH access, only while selected, so the device
+must be online and its host reachable. balenaOS keeps the journal in memory; it starts anew with each boot unless
+persistent logging is configured.
 
 Log contents use the terminal's monospace font. ANSI colors are preserved safely, and structured JSON `level`/`severity`
 fields color informational, warning, and error messages. Download exports the currently displayed, filtered entries as
@@ -1092,11 +1093,11 @@ the UI has a token in local storage; authenticated API requests explicitly send 
 cookie or token-in-URL mechanism is introduced.
 
 Explicit HTML entrypoints, including percent-encoded forms of `index.html`, use the same protected runtime-injected
-response as SPA navigation; they are not served as raw static assets. Remote streaming routes are mounted before
-general JSON parsers so JSON file uploads are neither buffered nor consumed by unrelated API middleware.
+response as SPA navigation; they are not served as raw static assets. Remote streaming routes are mounted before general
+JSON parsers so JSON file uploads are neither buffered nor consumed by unrelated API middleware.
 
-Credential verification runs inside each limiter's asynchronous key generator, so the limiter is the first middleware
-on these routes rather than a separate authentication handler preceding it. Only verified JWT claims select an
+Credential verification runs inside each limiter's asynchronous key generator, so the limiter is the first middleware on
+these routes rather than a separate authentication handler preceding it. Only verified JWT claims select an
 authenticated bucket; header presence alone never grants authentication or an exemption. Missing credentials remain
 anonymous on public routes, while supplied invalid credentials are rejected after their request is counted.
 

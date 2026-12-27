@@ -56,7 +56,16 @@ export type MigrationStep =
   | 'failed';
 
 export type MigrationFailureCode =
-  'unsupported' | 'space' | 'certificates' | 'offline' | 'script' | 'time-limit' | 'not-back' | 'rolled-back';
+  | 'unsupported'
+  | 'newer-os'
+  | 'refused'
+  | 'space'
+  | 'certificates'
+  | 'offline'
+  | 'script'
+  | 'time-limit'
+  | 'not-back'
+  | 'rolled-back';
 
 export interface MigrationFailure {
   code: MigrationFailureCode;

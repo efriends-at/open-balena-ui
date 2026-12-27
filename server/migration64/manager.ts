@@ -8,9 +8,10 @@ import type {
   Migrations,
   MigrationStep,
 } from '../../src/types/migration64';
+import { compareVersions } from '../../src/lib/balenaVersion';
 import type { RemoteIdentity } from '../remoteAccess/auth';
 import type { DeviceCommand } from './device';
-import type { DeviceTypeApi } from './deviceType';
+import { ChangeRefusedError, type DeviceTypeApi } from './deviceType';
 
 /** A request that cannot be fulfilled; the message is for the user. */
 export class MigrationError extends Error {}
@@ -64,11 +65,16 @@ const isOver = ({ step }: MigrationJob): boolean => step === 'done' || step === 
 const expectedType = (status: DeviceMigrationStatus): string | undefined =>
   status.deviceType ? (status.kernel === 'aarch64' ? status.deviceType : TYPE_32) : undefined;
 
-/** Why the device cannot be prepared. */
+/** Why the device cannot be migrated from where it is. */
 export const blockerOf = (status: DeviceMigrationStatus): MigrationFailure | undefined => {
-  if (status.phase !== 'new' && status.phase !== 'prepared') return undefined;
+  const { phase, osVersion, targetVersion } = status;
+  if (phase !== 'new' && phase !== 'prepared' && phase !== 'rolled-back') return undefined;
   if (status.problem) return { code: 'unsupported', detail: status.problem };
-  if (status.phase === 'prepared') return undefined;
+  // openBalena refuses a downgrade, and that only after the device has switched its boot path
+  if (targetVersion && compareVersions(osVersion, targetVersion) > 0) {
+    return { code: 'newer-os', detail: `${osVersion} > ${targetVersion}` };
+  }
+  if (phase !== 'new') return undefined;
   if (status.freeMb < NEEDED_MB) return { code: 'space', detail: `${status.freeMb} MB` };
   if (status.download !== 'ok') return { code: status.download };
   return undefined;
@@ -230,7 +236,8 @@ export class MigrationManager {
       job.problem = undefined;
       await this.next(entry, status);
     } catch (error) {
-      job.problem = messageOf(error);
+      if (error instanceof ChangeRefusedError) this.fail(entry, 'refused', error.message);
+      else job.problem = messageOf(error);
     }
     if (isOver(job)) return;
     const elapsed = this.now() - Date.parse(job.stepSince);
