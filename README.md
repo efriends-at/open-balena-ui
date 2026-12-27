@@ -192,8 +192,9 @@ What happens when something goes wrong:
   server open the dialog of the device again and choose **Continue**.
 - The logs stay on the device in `/mnt/data/migrate64-logs`; the dialog downloads them.
 
-The migration installs balenaOS 6.10.24. Newer versions come with a [rollout](#rollouts) afterwards, not before:
-openBalena refuses a downgrade, so a 32-bit device that already runs a newer version cannot be migrated.
+The migration installs balenaOS 6.10.24; newer versions come with a [rollout](#rollouts) afterwards. openBalena refuses
+a downgrade, so a device that already runs a newer 32-bit version gets 9.4.3 (Raspberry Pi 3: 9.4.3+rev1), and one with
+a version above that cannot be migrated. The images and their checksums are in `server/migration64/device.sh`.
 
 ### Adding devices
 

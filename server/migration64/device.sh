@@ -31,23 +31,40 @@ set -euo pipefail
 FILES=https://files.balena-cloud.com
 GZ_START='\037\213\010\000\000\000\000\000\000\377'
 
+os_version() { sed -n 's/^VERSION="\(.*\)"$/\1/p' /etc/os-release; }
+version_number() { local a b c; IFS=. read -r a b c <<<"${1%%[+-]*}"; echo $((10#${a:-0} * 1000000 + 10#${b:-0} * 1000 + 10#${c:-0})); }
+
 # the 64-bit image for the hardware (see checks): device type, version, checksums of the download and its root partition,
-# sizes of the parts of the download
+# sizes of the parts of the download. openBalena refuses a downgrade, so a device with a newer OS gets a newer image.
 image_for() { # <raspberrypi3-64|raspberrypi0-2w-64>
   DT64=$1
-  case "$DT64" in
-    raspberrypi3-64)
+  local series=6.10.24
+  [ "$(version_number "$(os_version)")" -le "$(version_number $series)" ] || series=9.4.3
+  case "$DT64 $series" in
+    "raspberrypi3-64 6.10.24")
       VERSION="6.10.24+rev2"
       GZ_SHA256="66d9ea7436aed65d3f12ca870647ba8b0c792cd765d8058c65ccc2b51184fbbd"
       PARTS="4242 5272054 154138114 338457 4126 22391 4115 44053505"
       GZ_END='\003\000\263\006\343\344\000\000\300\070'
       ROOT_SHA256="b64bd4fcff6335beb16186fdf717b5afad6813945e39986b3053ddafa1e58395" ;;
-    raspberrypi0-2w-64)
+    "raspberrypi0-2w-64 6.10.24")
       VERSION="6.10.24+rev1"
       GZ_SHA256="8ebe46adcf43455b1477d540047351d12f189a33ce80404a87df5d83a1db2586"
       PARTS="4241 5252515 148184460 338445 4126 22387 4115 44057326"
       GZ_END='\003\000\110\341\241\257\000\000\300\070'
       ROOT_SHA256="52c9642011f132bc691cd60eeaa864c371ca1bee5f97d82026896c1dfaa2bd99" ;;
+    "raspberrypi3-64 9.4.3")
+      VERSION="9.4.3+rev1"
+      GZ_SHA256="2e224ae2d3b0508c7229b80d58a640dbdeaaeb021201600ddbb42bfd0df808a0"
+      PARTS="4242 5126070 139196962 337041 4127 21030 4115 46165039"
+      GZ_END='\003\000\110\336\073\052\000\000\300\070'
+      ROOT_SHA256="0c859db89fea888de2ef67c2370455eb404a57b027b03f5d9bf1ca96cf75aa41" ;;
+    "raspberrypi0-2w-64 9.4.3")
+      VERSION="9.4.3"
+      GZ_SHA256="304c3891d49b0d074f87575f5d533c265215bc0929c0dc6ea3bd31a3f695e3e1"
+      PARTS="4241 5111761 134272241 336995 4127 21033 4115 46164072"
+      GZ_END='\003\000\361\115\273\222\000\000\300\070'
+      ROOT_SHA256="e78098092fc708723727002bebfbc0bcca0e12ae1bb0e5453418f305da655a18" ;;
   esac
   URL="$FILES/images/$DT64/${VERSION/+/%2B}/compressed"
   GZ_SIZE=$((${PARTS// /+} + 20))
@@ -65,7 +82,7 @@ UNIT=obui-migrate64
 RETRY_SECONDS=15
 # "<command> <exit code>" of the last run
 LAST=$LOGDIR/last-run
-# prepare is done / commit has switched the boot path (it stays after a rollback to 32-bit)
+# prepare is done (for the image and the 32-bit system in it, see prepared_for) / commit has switched the boot path (it stays after a rollback to 32-bit)
 PREPARED=$WORK/prepared
 COMMITTED=$WORK/committed
 BOOT=/mnt/boot
@@ -142,6 +159,11 @@ check_image() {
 
 size_of() { stat -c %s "$1" 2>/dev/null || echo 0; }
 
+# the 32-bit system that the boot files belong to: a host OS update or a rollback changes it
+running_system() { echo "$(os_version) $(grep '^resin_root_part=' $BOOT/resinOS_uEnv.txt)"; }
+prepared_for() { (hardware >/dev/null 2>&1; echo "$DT64 $VERSION on $(running_system)"); }
+is_prepared() { [ -s $PREPARED ] && [ "$(cat $PREPARED)" = "$(prepared_for)" ]; }
+
 # Downloads what is still missing of the image. Lost connections are normal on slow lines: it only gives up when nothing
 # more has arrived in ten attempts.
 fetch_image() { # <file>
@@ -181,6 +203,14 @@ download_progress() {
 prepare() {
   checks
   mkdir -p $WORK; cd $WORK
+  is_prepared || rm -f $PREPARED
+  # files of another image; without the note they are from the time when there was only this one
+  if [ "$(cat image-version 2>/dev/null || echo 6.10.24)" != "${VERSION%%+*}" ]; then
+    [ ! -e image.img.gz ] || log "removing the files of another image"
+    if mountpoint -q boot64; then umount boot64; fi
+    rm -f image.img.gz image.img.gz.part boot64.img rootA64*
+  fi
+  echo "${VERSION%%+*}" > image-version
   if ! echo "$GZ_SHA256  image.img.gz" | sha256sum -c --status 2>/dev/null; then
     log "downloading $DT64 $VERSION"
     fetch_image image.img.gz.part
@@ -224,6 +254,8 @@ prepare() {
   [ "$ROOT_IMG" = rootA64.img ] || sha256sum -c "$ROOT_IMG.sha256" || die "shrunk root checksum"
   check_image
   log "backing up the boot partition"
+  [ -f $BOOT/kernel7.img ] || die "no kernel7.img on $BOOT: these are not the 32-bit boot files"
+  if [ "$(cat $RB/.complete 2>/dev/null)" != "$(running_system)" ]; then rm -rf $RB boot32-backup.tar; fi
   [ -f boot32-backup.tar ] || tar -C $BOOT -cf boot32-backup.tar --exclude ./rollback-32bit .
   # complete copy of the 32-bit boot partition on the boot partition itself, so the way back by SD card works with
   # any PC (FAT); commit also replaces firmware, device trees and overlays
@@ -234,7 +266,8 @@ prepare() {
     [ "$free" -gt $((used * 2 + 4096)) ] || die "boot partition: ${free}K free, need room for a ${used}K copy plus the 64-bit files"
     rm -rf $RB; mkdir -p $RB
     tar -C $BOOT -cf - --exclude ./rollback-32bit . | tar -C $RB -xf -
-    touch $RB/.complete
+    sync -f $BOOT
+    running_system > $RB/.complete
   fi
   cat > $RB/README.txt <<EOF2
 Back to 32-bit by hand (SD card in a PC, FAT partition resin-boot):
@@ -245,7 +278,7 @@ Then switch the device back in the API (raspberrypi3, armv7hf Supervisor, its 32
 Also on the device: $WORK/boot32-backup.tar
 EOF2
   sync -f $BOOT
-  touch $PREPARED
+  prepared_for > $PREPARED
   log "prepare done. Free on boot: $(df -h $BOOT | awk 'NR==2{print $4}')"
 }
 
@@ -272,6 +305,7 @@ resume_supervisor() {
 
 commit() {
   checks
+  is_prepared || die "run prepare first"
   cd $WORK
   echo "$ROOT_SHA256  rootA64.img" | sha256sum -c || die "run prepare first"
   local sha=$ROOT_SHA256
@@ -365,7 +399,7 @@ phase() {
     if grep -q '^upgrade_available=1' $BOOT/resinOS_uEnv.txt 2>/dev/null; then echo testing; else echo booted; fi
   elif [ ! -e $BOOT/kernel7.img ] && [ -f $BOOT/kernel8.img ]; then echo committed
   elif [ -f $COMMITTED ]; then echo rolled-back
-  elif [ -f $PREPARED ]; then echo prepared
+  elif is_prepared; then echo prepared
   else echo new
   fi
 }
@@ -392,7 +426,7 @@ status() {
   jq -cn --arg phase "$phase" --arg model "$(tr -d '\0' </proc/device-tree/model)" --arg kernel "$(uname -m)" \
     --arg deviceType "${hw%%|*}" --arg targetVersion "${hw##*|}" --arg problem "$problem" \
     --arg osSlug "$(sed -n 's/^SLUG="\(.*\)"$/\1/p' /etc/os-release)" \
-    --arg osVersion "$(sed -n 's/^VERSION="\(.*\)"$/\1/p' /etc/os-release)" \
+    --arg osVersion "$(os_version)" \
     --arg supervisorArch "$arch" --argjson running $running --argjson leftover "$([ -d $WORK ] && echo true || echo false)" --argjson freeMb $((free / 1024)) \
     --arg download "$(case "$phase" in new) download ;; *) echo ok ;; esac)" \
     --arg last "$(cat $LAST 2>/dev/null)" --arg output "$lines" \
