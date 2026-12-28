@@ -25,6 +25,8 @@ import { SupervisorResetDialog } from '../../ui/SupervisorResetDialog';
 import { Migration64Dialog } from '../../ui/Migration64Dialog';
 import { useDeviceTypeSlugs } from '../../ui/useDeviceTypeSlugs';
 import { canCheckHardware, runs32Bit } from '../../lib/migration64';
+import { getDeviceOsUpdateProgress } from '../../lib/deviceUpdateProgress';
+import { abortsOsUpdate } from '../../ui/OsUpdateWarning';
 import { t } from '../../i18n';
 
 type DeviceRecord = RaRecord & {
@@ -53,6 +55,8 @@ const DeviceActionsMenu: React.FC<{
   const deviceType = useDeviceTypeSlugs([record])(record);
   const offline = record['is connected to vpn'] !== true;
   const applicationId = record['belongs to-application'];
+  const duringOsUpdate = (question: string) =>
+    getDeviceOsUpdateProgress(record)?.status === 'active' ? `${abortsOsUpdate()} ${question}` : question;
   const items: { label: string; icon: React.ReactElement; danger?: boolean; onClick: () => void }[] = [
     { label: t('Blink'), icon: <LightModeIcon />, onClick: () => invokeSupervisor(record, 'blink') },
     { label: t('Check disks'), icon: <StorageIcon />, onClick: checkDisks },
@@ -79,7 +83,7 @@ const DeviceActionsMenu: React.FC<{
       onClick: () =>
         confirm({
           title: t('Reboot Device'),
-          content: t('Are you sure you want to reboot this device?'),
+          content: duringOsUpdate(t('Are you sure you want to reboot this device?')),
           onConfirm: () => invokeSupervisor(record, 'reboot'),
         }),
     },
@@ -89,7 +93,7 @@ const DeviceActionsMenu: React.FC<{
       onClick: () =>
         confirm({
           title: t('Shutdown Device'),
-          content: t('Are you sure you want to shut down this device?'),
+          content: duringOsUpdate(t('Are you sure you want to shut down this device?')),
           onConfirm: () => invokeSupervisor(record, 'shutdown'),
         }),
     },

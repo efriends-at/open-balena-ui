@@ -1,6 +1,7 @@
 import * as React from 'react';
 import {
   AutocompleteInput,
+  BulkDeleteButton,
   Create,
   Edit,
   ReferenceField,
@@ -23,12 +24,16 @@ import { DialogListActions, EditDialogButton } from '../ui/FormDialog';
 import VarNameInput from '../ui/VarNameInput';
 import { t } from '../i18n';
 
+// Changes of these variables can be declined in a question (lib/osUpdateGuard), so nothing may report success before.
+const mutationMode = 'pessimistic';
+
 const searchFilters = [<SearchInput key='search' source='#name,value,device/device name@ilike' alwaysOn />];
 
 export const DeviceConfigVarList: React.FC = () => {
   return (
     <List
       filters={searchFilters}
+      bulkActions={<BulkDeleteButton label='Delete' mutationMode={mutationMode} />}
       title={t('Device Config Vars')}
       actions={<DialogListActions title={t('Create Device Config Var')} form={<DeviceConfigVarForm />} />}
     >
@@ -43,7 +48,7 @@ export const DeviceConfigVarList: React.FC = () => {
 
         <Toolbar>
           <EditDialogButton title={t('Edit Device Config Var')} form={<DeviceConfigVarForm />} />
-          <RowDeleteButton redirect={false} />
+          <RowDeleteButton redirect={false} mutationMode={mutationMode} />
         </Toolbar>
       </Datagrid>
     </List>
@@ -81,7 +86,7 @@ export const DeviceConfigVarCreate: React.FC = () => (
 );
 
 export const DeviceConfigVarEdit: React.FC = () => (
-  <Edit redirect={useReturnTo()} title={t('Edit Device Config Var')}>
+  <Edit mutationMode={mutationMode} redirect={useReturnTo()} title={t('Edit Device Config Var')}>
     <DeviceConfigVarForm />
   </Edit>
 );

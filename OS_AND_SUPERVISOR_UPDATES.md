@@ -367,6 +367,24 @@ at a time; selecting another replaces the previous target.
 See [Queued OS updates managed by the Supervisor](https://blog.balena.io/queued-os-updates-managed-by-the-supervisor/)
 for the upstream behavior.
 
+### Changes during an update
+
+A reboot during the installation aborts it. The Supervisor starts again, but gives up after three attempts. A changed
+configuration variable (`RESIN_HOST_CONFIG_*`, also one of the fleet) reboots the device at once, and another OS target
+interrupts the update. The dashboard therefore asks before it
+
+- creates, changes or deletes a configuration variable of the device or its fleet,
+- changes the device's Host OS target, or
+- moves the device to another fleet
+
+while the device reports an OS update, or is connected and has not reached its Host OS target yet. The second condition
+is needed because a Supervisor that starts during the update clears the reported stage. It also applies to a device
+whose Supervisor gave up. Reboot and shutdown on the device page mention a reported update as well. The question does
+not cover changes made elsewhere, such as with the balena CLI or the API.
+
+Change the variables first, wait for the reboot, and set the OS target last. To start again after the Supervisor gave
+up, set the OS target to the version the device runs, wait about two minutes, and set the new version again.
+
 ## Bulk updates from the device list
 
 Select devices in the device list and open the **Actions** menu:

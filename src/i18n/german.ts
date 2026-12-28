@@ -1401,4 +1401,16 @@ export const german: Record<string, string> = {
     'Angehalten, weil ein Gerät fehlgeschlagen ist. Sieh es dir zuerst an und mach dann mit den anderen weiter.',
   'You can close this window, the migration goes on. It is listed under the running processes.':
     'Du kannst das Fenster schließen, die Migration läuft weiter. Du findest sie unter den laufenden Prozessen.',
+  '%{count} more': '%{count} weitere',
+  'A Host OS update is running on this device. A reboot now aborts it, and the Supervisor gives up after three attempts.':
+    'Auf diesem Gerät läuft ein Host-OS-Update. Ein Neustart bricht es ab, und nach drei Versuchen gibt der Supervisor auf.',
+  'Change anyway': 'Trotzdem ändern',
+  'Host OS update in progress': 'Host-OS-Update läuft',
+  'Not changed, because of the Host OS update.': 'Nicht geändert, wegen des Host-OS-Updates.',
+  'These devices are installing a new balenaOS or are about to: %{devices}.':
+    'Diese Geräte installieren gerade ein neues balenaOS oder beginnen gleich damit: %{devices}.',
+  'This change can reboot the device and abort the update. The Supervisor gives up after three attempts. It is better to wait until the update is done.':
+    'Diese Änderung kann das Gerät neu starten und das Update abbrechen. Nach drei Versuchen gibt der Supervisor auf. Warte besser, bis das Update fertig ist.',
+  'This device is installing a new balenaOS or is about to: %{devices}.':
+    'Dieses Gerät installiert gerade ein neues balenaOS oder beginnt gleich damit: %{devices}.',
 };

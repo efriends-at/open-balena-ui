@@ -1,4 +1,5 @@
 import SuccessNotifications from './ui/SuccessNotifications';
+import { confirmDuringOsUpdate, OsUpdateWarning } from './ui/OsUpdateWarning';
 import { CssBaseline } from '@mui/material';
 import AccountTreeIcon from '@mui/icons-material/AccountTree';
 import AdminPanelSettingsIcon from '@mui/icons-material/AdminPanelSettings';
@@ -60,6 +61,7 @@ import userKey from './components/userKey';
 import balenaOs from './components/balenaOs';
 import DeviceDashboard, { DeviceByUuid } from './dashboards/device';
 import { deviceUrl } from './lib/detailPages';
+import { withOsUpdateGuard } from './lib/osUpdateGuard';
 import FleetDashboard from './dashboards/fleet';
 import ReleaseByVersion from './ui/ReleaseByVersion';
 import MainDashboard from './dashboards/main';
@@ -86,11 +88,14 @@ const httpClient = (url: string, options: Options = {}): ReturnType<typeof fetch
   return fetchUtils.fetchJson(url, { ...options, headers });
 };
 
-const dataProvider = openBalenaDataProvider(
-  environment.REACT_APP_OPEN_BALENA_API_URL,
-  httpClient,
-  environment.REACT_APP_OPEN_BALENA_API_VERSION,
-  environment.REACT_APP_OPEN_BALENA_ODATA_VERSION,
+const dataProvider = withOsUpdateGuard(
+  openBalenaDataProvider(
+    environment.REACT_APP_OPEN_BALENA_API_URL,
+    httpClient,
+    environment.REACT_APP_OPEN_BALENA_API_VERSION,
+    environment.REACT_APP_OPEN_BALENA_ODATA_VERSION,
+  ),
+  confirmDuringOsUpdate,
 );
 
 const store = keepViewSettings(localStorageStore());
@@ -136,6 +141,7 @@ const treeLayout: React.FC<React.ComponentProps<typeof Layout>> = (props) => {
           <ScrollContentToTop />
           <ListTabs />
           <SuccessNotifications>{props.children}</SuccessNotifications>
+          <OsUpdateWarning />
         </Layout>
       </DocumentTitleProvider>
       <CssBaseline />
