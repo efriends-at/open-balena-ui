@@ -711,6 +711,13 @@ const createCustomTheme = (mode: PaletteMode) => {
               marginRight: 4,
             },
 
+            // the icon at the end is as wide as react-admin's clear button, which takes its place as soon as there
+            // is text: the field keeps its width and the icon its position
+            '.MuiInputAdornment-positionEnd': {
+              minWidth: 24,
+              justifyContent: 'center',
+            },
+
             '&.Mui-focused .MuiInputAdornment-root': {
               color: theme.palette.primary.main,
             },
