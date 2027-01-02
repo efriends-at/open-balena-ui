@@ -666,6 +666,10 @@ const createCustomTheme = (mode: PaletteMode) => {
               paddingTop: '0 !important',
               paddingBottom: '0 !important',
             },
+            // the arrow is as far from the right edge as the text from the left one
+            '.MuiAutocomplete-endAdornment': {
+              right: '7px !important',
+            },
           },
         },
       },
@@ -695,6 +699,10 @@ const createCustomTheme = (mode: PaletteMode) => {
             borderWidth: '1px !important',
             borderColor: theme.palette.text.disabled,
           },
+          // with the free space around the icon this is the 10px the text has on the left (input, below)
+          adornedEnd: {
+            paddingRight: 4,
+          },
           root: {
             'borderRadius': 5,
             'height': CONTROL_HEIGHT,
@@ -715,6 +723,7 @@ const createCustomTheme = (mode: PaletteMode) => {
             // is text: the field keeps its width and the icon its position
             '.MuiInputAdornment-positionEnd': {
               minWidth: 24,
+              flexShrink: 0,
               justifyContent: 'center',
             },
 
@@ -730,7 +739,7 @@ const createCustomTheme = (mode: PaletteMode) => {
 
             // an icon button in the field (show password, clear) fits inside the field's height
             '.MuiInputAdornment-root .MuiIconButton-root': {
-              padding: 4,
+              padding: '4px 6px',
             },
 
             '.MuiSelect-select': {
